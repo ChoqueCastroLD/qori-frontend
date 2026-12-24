@@ -38,7 +38,7 @@ const welcome = Astro.url.searchParams.get("bienvenida") === "1";
     ) : (
       <section>
         <h2 class="sr-only">Abiertos</h2>
-        <div class="mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{active.map((r, i) => <RaffleCard raffle={r} eager={i < 3} class={i < 3 ? "enter" : "reveal"} style={`--i:${(i % 3) + 1}`} />)}</div>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{active.map((r, i) => <RaffleCard raffle={r} eager={i === 0} class={i < 3 ? "enter" : "reveal"} style={`--i:${(i % 3) + 1}`} />)}</div>
       </section>
     )}
 
@@ -46,7 +46,7 @@ const welcome = Astro.url.searchParams.get("bienvenida") === "1";
       <section class="section" id="finalizados">
         <h2 class="reveal t-title text-slate-900">Ya realizados</h2>
         <p class="reveal mt-2 text-slate-600">Mira cómo fue cada uno y comprueba el resultado.</p>
-        <div class="mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{past.slice(0, shown).map((r, i) => <RaffleCard raffle={r} class="reveal" style={`--i:${i % 3}`} />)}</div>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">{past.slice(0, shown).map((r, i) => <RaffleCard raffle={r} eager={!active.length && i === 0} class="reveal" style={`--i:${i % 3}`} />)}</div>
         {past.length > shown && <div class="mt-9 text-center"><a href={`/sorteos?ver=${shown + 12}`} data-astro-history="replace" data-astro-prefetch="false" class="btn btn-line" id="mas">Ver más</a></div>}
       </section>
     )}

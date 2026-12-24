@@ -9,7 +9,7 @@ import Lingotes from "./ui/Lingotes.astro";
 import { num, pct, unitName } from "../lib/format";
 import { raffleHref } from "../lib/links";
 import { timeLeft } from "../lib/time";
-interface Props { raffle: Raffle; eager?: boolean; class?: string; style?: string; }
+interface Props { raffle: Raffle; /** The first photo on the screen: ahead of everything else. Only one per page, or they compete. */ eager?: boolean; class?: string; style?: string; }
 const { raffle: r, eager, class: cls = "", style } = Astro.props;
 const live = r.status === "DRAWING" || r.status === "CLOSED";
 const open = r.status === "OPEN" && !r.blocked;

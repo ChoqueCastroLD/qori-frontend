@@ -63,6 +63,11 @@ export interface Raffle {
   winners: Winner[];
 }
 
+/** How many different people have won: some have more than once. */
+export const peopleOf = (raffles: Raffle[]): number => new Set(raffles.flatMap((r) => r.winners.map((w) => w.userId ?? w.username ?? w.nickname ?? `${r.slug} ${w.ticketNumber}`))).size;
+/** Raffles come back with the same name: once they're over, the day tells them apart (in the browser's tab, in Google). */
+export const pageName = (r: Raffle, day: (d: string) => string): string => { const over = r.status === "DRAWN" ? r.drawnAt : r.status === "CANCELLED" ? r.closesAt : null; return over ? `${r.title}, ${day(over)}` : r.title; };
+
 export interface Me {
   id: string;
   email: string;

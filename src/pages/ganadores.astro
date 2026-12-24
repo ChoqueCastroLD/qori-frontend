@@ -3,14 +3,14 @@ import Layout from "../layouts/Layout.astro";
 import Icon from "../components/Icon.astro";
 import Avatar from "../components/ui/Avatar.astro";
 import RaffleImage from "../components/RaffleImage.astro";
-import { ssr, type Raffle } from "../lib/api";
+import { peopleOf, ssr, type Raffle } from "../lib/api";
 import { num, usd } from "../lib/format";
 import { limaDate } from "../lib/time";
 
 const { data: raffles } = await ssr<Raffle[]>("/raffles");
 if (!raffles) return Astro.rewrite("/500");
 const drawn = raffles.filter((r) => r.status === "DRAWN" && r.winners.length).sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
-const people = drawn.reduce((s, r) => s + r.winners.length, 0);
+const people = peopleOf(drawn);
 const total = drawn.reduce((s, r) => s + r.prizeValue, 0);
 const months = Map.groupBy(drawn, (r) => new Intl.DateTimeFormat("es", { month: "long", year: "numeric", timeZone: "America/Lima" }).format(new Date(r.drawnAt!)));
 ---

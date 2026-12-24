@@ -10,7 +10,7 @@ import Faq from "../components/Faq.astro";
 import Countdown from "../components/Countdown.tsx";
 import NotifyMe from "../components/ui/NotifyMe.tsx";
 import LiveProof from "../components/LiveProof.tsx";
-import { ssr, ssrGet, type Raffle } from "../lib/api";
+import { peopleOf, ssr, ssrGet, type Raffle } from "../lib/api";
 import { approx } from "../lib/currency";
 import { num, pct, unitName, usd } from "../lib/format";
 import { raffleHref } from "../lib/links";
@@ -39,7 +39,7 @@ const isLive = !!hero && live.includes(hero);
 const others = [...live, ...open].filter((r) => r !== hero);
 const rest = others.slice(0, others.length >= 6 ? 6 : 3);
 const lastDraw = drawn.find((r) => !r.legacy);
-const totals = { raffles: drawn.length, winners: drawn.reduce((s, r) => s + r.winners.length, 0), usd: drawn.reduce((s, r) => s + r.prizeValue, 0) };
+const totals = { raffles: drawn.length, winners: peopleOf(drawn), usd: drawn.reduce((s, r) => s + r.prizeValue, 0) };
 const heroHref = hero ? raffleHref(hero) : "/sorteos";
 const nextBingo = open.find((r) => r.kind === "BINGO") ?? null;
 

@@ -13,9 +13,9 @@ import StickyBuy from "../../components/raffle/StickyBuy.tsx";
 import ShowPlayer from "../../components/ShowPlayer.tsx";
 import RaffleChat from "../../components/RaffleChat.tsx";
 import Share from "../../components/ui/Share.tsx";
-import { ssr, ssrGet, type Raffle } from "../../lib/api";
+import { pageName, ssr, ssrGet, type Raffle } from "../../lib/api";
 import { GAME_DESC, GAME_ICON, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
-import { limaDate, timeLeft } from "../../lib/time";
+import { limaDate, limaDay, timeLeft } from "../../lib/time";
 import { img } from "../../lib/img";
 
 const slug = Astro.params.slug!, path = `/raffles/${encodeURIComponent(slug)}`;
@@ -69,7 +69,7 @@ const jsonLd = open && r.closesAt ? [{
 const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : ""}${free ? "Participar es gratis. " : ""}${open && r.closesAt ? `Se sortea en vivo el ${limaDate(r.closesAt)} (hora Perú).` : drawn && r.winners[0] ? `Ganó ${r.winners[0].nickname ?? "un participante"}. Mira la repetición y comprueba el resultado.` : "Sorteo en vivo que puedes comprobar tú mismo."}`;
 ---
 
-<Layout title={`${r.title} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
+<Layout title={`${pageName(r, limaDay)} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
   {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-950">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.{bingo && <> <a href={`/bingo/${slug}`} class="underline">Mira cómo quedará su sala</a>.</>}</p>}
 
   {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
