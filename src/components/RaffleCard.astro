@@ -7,13 +7,14 @@ import RaffleImage from "./RaffleImage.astro";
 import Avatar from "./ui/Avatar.astro";
 import Lingotes from "./ui/Lingotes.astro";
 import { num, pct, unitName } from "../lib/format";
+import { raffleHref } from "../lib/links";
 import { timeLeft } from "../lib/time";
 interface Props { raffle: Raffle; eager?: boolean; }
 const { raffle: r, eager } = Astro.props;
 const live = r.status === "DRAWING" || r.status === "CLOSED";
 const open = r.status === "OPEN" && !r.blocked;
 const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED";
-const href = r.kind === "BINGO" && r.status === "DRAWING" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}`;
+const href = raffleHref(r);
 const w = r.winners[0];
 const cta = live ? "Entrar" : open ? (r.ticketPrice === 0 ? "Participar" : "Comprar") : drawn ? "Ver resultado" : "Ver detalle";
 const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finalizado" : cancelled ? "Cancelado" : null;

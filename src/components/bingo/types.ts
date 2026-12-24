@@ -25,13 +25,13 @@ export interface Participant {
   won?: boolean;
 }
 export interface MyCard extends BingoCard { seq: number; }
-export interface BingoWinner { userId: string | null; nickname: string; avatarUrl: string | null; shareUsd: number; cards: number; message?: string | null; }
+export interface BingoWinner { userId: string | null; nickname: string; avatarUrl: string | null; shareUsd: number; cards: number; message?: string | null; /** The card that won. */ card?: MyCard | null; }
 export interface MyWin { shareUsd: number; claimCodes: string[]; prizeStatus: string; cards?: number; }
 
 /** Something that just happened, in words. Shown between the chat's messages. */
 export interface Moment {
   id: string; /** ISO, to place it among the messages. */ at: string;
-  kind: "start" | "ball" | "near" | "lead" | "mine" | "join" | "bingo";
+  kind: "start" | "ball" | "near" | "lead" | "mine" | "note" | "join" | "bingo";
   text: string;
   /** For a ball: which one, and how many cards had it. */
   ball?: Ball; cards?: number;
@@ -70,7 +70,7 @@ export interface Room {
   status: "lobby" | "drawing" | "finished";
   title: string;
   prizeUsd: number;
-  theme: Theme;
+  theme: Theme; /** The one a New Year's hall celebrates. */ year: number;
   /** The clock, for whatever moves on every frame. */
   pulse: () => Pulse;
   /** Balls already called, in order. The one being revealed isn't in yet. */
@@ -112,7 +112,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 export interface HallOptions {
   /** Asked on every frame. Null while loading. */
   read: () => Pulse | null;
-  theme: Theme;
+  theme: Theme; /** For the New Year's hall. */ year: number;
   /** The visitor asked their device for less movement. */
   calm: boolean;
   /** Somebody tapped an avatar (a tap, not a drag). */
@@ -139,7 +139,8 @@ export interface Hall {
   follow: (userId: string, el: HTMLElement) => () => void;
   /** The camera moves by itself. */
   setDrift: (on: boolean) => void;
-  /** A picture of the hall right now, framed for `w` x `h` px (the winner once there is one), panels not included. Null if it can't be taken. */
+  /** A picture of the hall right now, framed for `w` x `h` px (the winner once there is one), panels not included.
+   * Null if it can't be taken. */
   photo: (w: number, h: number) => Promise<Blob | null>;
   dispose: () => void;
 }

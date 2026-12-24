@@ -27,9 +27,9 @@ export default function DrawStage(p: Props) {
   const [here, setHere] = useState(false); // the show opened on top of this page
   const [again, setAgain] = useState(false);
   useEffect(() => setAgain(justTried()), []);
-  // Have the player downloaded by the time it's needed.
+  // Have the show downloaded by the time it's needed.
   const soon = left <= 60_000;
-  useEffect(() => { if (soon && p.kind !== "BINGO") void player().catch(() => {}); }, [soon, p.kind]);
+  useEffect(() => { if (soon) void (p.kind === "BINGO" ? import("../bingo/BingoPage") : player()).catch(() => {}); }, [soon, p.kind]);
 
   useEffect(() => { if (here) document.documentElement.style.overflow = "hidden"; }, [here]);
 
@@ -49,7 +49,8 @@ export default function DrawStage(p: Props) {
       if (res.ok) {
         syncClock(res.data.serverNow, sent);
         const d = res.data;
-        if (d.status === "DRAWING") { if (!enterShow(p.slug, d.kind)) setHere(true); return; }
+        // The rest of the wait for a bingo is in its hall, with everybody.
+        if (d.status === "DRAWING" || (d.status === "CLOSED" && d.kind === "BINGO" && !d.blocked)) { if (!enterShow(p.slug, d.kind)) setHere(true); return; }
         if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && Date.parse(d.closesAt) > Date.parse(p.closesAt) + 1000)) { askAgain(); return; }
         setR({ ...p, status: d.status, round: d.fairness.drandRound, roundAt: d.fairness.drandRoundAt ?? null, root: d.fairness.ticketsRoot });
       }
@@ -101,6 +102,7 @@ export default function DrawStage(p: Props) {
       <p className="text-sm font-bold text-gold-300">Empieza en</p>
       <div key={Math.ceil(left / 1000)} className="nums qori-pop font-display text-8xl font-extrabold leading-none">{Math.ceil(left / 1000)}</div>
       <p className="mt-2 text-sm text-white/70">No cierres esta página: el show arranca solo.</p>
+      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className="btn btn-gold mt-4 w-full">Entrar a la sala</a>}
     </div>
   );
 
@@ -110,6 +112,7 @@ export default function DrawStage(p: Props) {
       <Countdown to={p.closesAt} />
       <p className="mt-4 text-sm text-slate-600 first-letter:uppercase">{now ? localDate(p.closesAt) : "\u00a0"}</p>
       {left <= 300_000 && <p className="mt-3 rounded-xl bg-gold-50 px-3.5 py-2.5 text-sm font-semibold text-gold-800">Falta muy poco. Deja esta página abierta.</p>}
+      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className={`btn mt-4 w-full ${left <= 900_000 ? "btn-dark" : "btn-line"}`}><Icon name="users" className="h-4.5 w-4.5" /> {left <= 900_000 ? "Entrar a la sala" : "Ver la sala"}</a>}
     </div>
   );
 }

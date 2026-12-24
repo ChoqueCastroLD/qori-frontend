@@ -1,6 +1,7 @@
 // What's open and what's live, shared by the bar, the rail and the widgets. One
 // small request, refreshed by server events and, as a safety net, by a timer.
 import { live } from "./live";
+export { raffleHref } from "./links";
 import { serverNow, syncClock } from "./time";
 
 export interface RaffleLite {
@@ -76,13 +77,10 @@ export function watchSelling(slug: string, closesAt: string | null, tell: (s: "o
   return () => { off(); window.clearInterval(id); };
 }
 
-export const isLiveNow = (r: RaffleLite): boolean => r.status === "DRAWING" || r.status === "CLOSED";
+export const isLiveNow = (r: { status: string }): boolean => r.status === "DRAWING" || r.status === "CLOSED";
 /** Whatever is on right now. */
 export const liveRaffles = (rs: RaffleLite[]): RaffleLite[] => rs.filter((r) => isLiveNow(r) && !r.blocked);
 /** Open for entries, soonest draw first. */
 export const openByClosing = (rs: RaffleLite[]): RaffleLite[] => rs
   .filter((r) => r.status === "OPEN" && !r.blocked && r.closesAt && new Date(r.closesAt).getTime() > serverNow() - 60_000)
   .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime());
-
-export const raffleHref = (r: { slug: string; kind: string; status: string }): string =>
-  r.kind === "BINGO" && r.status === "DRAWING" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}`;

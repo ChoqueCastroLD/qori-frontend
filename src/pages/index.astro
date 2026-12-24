@@ -12,6 +12,7 @@ import NotifyMe from "../components/ui/NotifyMe.tsx";
 import LiveProof from "../components/LiveProof.tsx";
 import { ssr, ssrGet, type Raffle } from "../lib/api";
 import { num, pct, unitName, usd } from "../lib/format";
+import { raffleHref } from "../lib/links";
 import { limaDate } from "../lib/time";
 import { FAQS } from "../lib/faq";
 
@@ -39,7 +40,7 @@ const rest = others.slice(0, others.length >= 6 ? 6 : 3);
 const lastDraw = drawn.find((r) => !r.legacy);
 const winners = drawn.flatMap((r) => r.winners.map((w) => ({ r, w }))).slice(0, 14);
 const totals = { raffles: drawn.length, winners: drawn.reduce((s, r) => s + r.winners.length, 0), usd: drawn.reduce((s, r) => s + r.prizeValue, 0) };
-const heroHref = hero ? (hero.kind === "BINGO" && isLive ? `/bingo/${hero.slug}` : `/sorteos/${hero.slug}`) : "/sorteos";
+const heroHref = hero ? raffleHref(hero) : "/sorteos";
 
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "Organization", name: "qori", url: "https://qori.cc", logo: "https://qori.cc/icons/icon-512.png", email: "support@qori.cc" },

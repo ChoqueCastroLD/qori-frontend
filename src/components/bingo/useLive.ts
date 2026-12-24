@@ -8,7 +8,7 @@ import { serverNow, syncClock } from "../../lib/time";
 import { scaleFor, type Pulse } from "./clock";
 import { useBeat, type Frame } from "./engine";
 import { useMoments } from "./moments";
-import { themeOf } from "./theme";
+import { themeOf, yearOf } from "./theme";
 import { ballOf, perLetter, type MyWin, type Room } from "./types";
 import { useGuess, type GuessState } from "./useGuess";
 
@@ -49,7 +49,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
         const x = r.data, gap = x.meta.intervalSec * 1000, was = game.current;
         syncClock(x.serverNow, sent);
         if (x.status === "waiting") {
-          if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its page tells why
+          if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its own page tells why
           const startsAt = x.meta.raffleStatus === "OPEN" && x.meta.closesAt ? Date.parse(x.meta.closesAt) : null, left = startsAt ? startsAt - x.serverNow : 0;
           lobby.current = { gap, startsAt };
           late.current = false;
@@ -103,7 +103,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
   return {
     state, late: !!late.current,
     room: {
-      mode: "live", slug, status: waiting ? "lobby" : now.finished ? "finished" : "drawing", title: d.prize.title, prizeUsd: d.prize.valueUsd, theme: themeOf(d.prize.title, d.meta.closesAt), pulse: () => read()!,
+      mode: "live", slug, status: waiting ? "lobby" : now.finished ? "finished" : "drawing", title: d.prize.title, prizeUsd: d.prize.valueUsd, theme: themeOf(d.prize.title, d.meta.closesAt), year: yearOf(d.prize.title, d.meta.closesAt), pulse: () => read()!,
       lobby: waiting ? { closesAt: d.meta.closesAt, open: d.meta.raffleStatus === "OPEN", free: d.meta.ticketPrice === 0, sold: d.meta.soldCards, total: d.meta.totalCards } : null,
       balls, ball: now.phase && now.out ? ballOf(d.drawnBalls[now.out - 1]) : null, phase: now.phase,
       intervalSec: d.meta.intervalSec, secondsLeft: () => { const left = read()?.left ?? 0; return Number.isFinite(left) ? Math.max(0, left / 1000) : 0; },

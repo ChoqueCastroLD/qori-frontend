@@ -26,7 +26,7 @@ export function PlayCard({ card, drawn, last, finished, daubs, circles, onCell, 
         {LETTERS.map((L, c) => { const full = cols[c].every((v) => v === null || drawn.has(v)); return <span key={L} className={`flex h-7 items-center justify-center rounded-lg font-display font-extrabold ${full ? "text-white" : "bg-slate-100 text-slate-500"}`} style={full ? { background: LETTER_COLORS[L] } : undefined}>{L}</span>; })}
         {[0, 1, 2, 3, 4].map((r) => cols.map((col, c) => {
           const n = col[r];
-          if (n === null) return <span key={`${r}${c}`} className="flex h-10 w-10 items-center justify-center rounded-lg bg-gold-400 text-slate-900 sm:h-11 sm:w-11"><Icon name="clover" className="h-6 w-6" /></span>;
+          if (n === null) return <span key="libre" className="flex h-10 w-10 items-center justify-center rounded-lg bg-gold-400 text-slate-900 sm:h-11 sm:w-11"><Icon name="clover" className="h-6 w-6" /></span>;
           const on = drawn.has(n), key = markKey(card.seq, n);
           return (
             <button key={n} type="button" onClick={() => onCell(n)} aria-label={`${n}${on ? ", ya salió" : ""}`} className={`nums relative flex h-10 w-10 items-center justify-center rounded-lg font-bold sm:h-11 sm:w-11 ${on ? "bg-emerald-700 text-white" : near ? "bg-gold-100 text-gold-800 ring-2 ring-gold-400" : "bg-slate-100 text-slate-700"}`}>

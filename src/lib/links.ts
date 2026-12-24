@@ -1,6 +1,10 @@
 // Links that carry context: back to where you were after signing in, and
 // invitations that credit whoever shared them.
 
+/** Where a raffle is to be seen: once its list is closed, a bingo happens in its hall. */
+export const raffleHref = (r: { slug: string; kind: string; status: string }): string =>
+  `/${r.kind === "BINGO" && (r.status === "CLOSED" || r.status === "DRAWING") ? "bingo" : "sorteos"}/${r.slug}`;
+
 /** Sign-in link that brings the visitor back here afterwards. */
 export function loginHref(path: "/entrar" | "/registro" = "/entrar", next?: string): string {
   const here = next ?? (typeof location === "undefined" ? "" : location.pathname + location.search);

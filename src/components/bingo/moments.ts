@@ -2,7 +2,7 @@
 // messages, so whoever is reading or typing doesn't miss anything.
 import { useEffect, useRef, useState } from "react";
 import { usd } from "../../lib/format";
-import { ballOf, type BingoWinner, type Moment, type Participant } from "./types";
+import { ballOf, letterOf, type BingoWinner, type Moment, type Participant } from "./types";
 
 const FULL = 25;
 const cards = (n: number) => `${n} ${n === 1 ? "tarjeta" : "tarjetas"}`;
@@ -16,11 +16,19 @@ export function names(list: { nickname: string }[]): string {
 export interface Scene { players: Participant[]; meId: string | null; }
 const leader = (s: Scene): Participant | null => (s.players[0] && s.players[0].marks > (s.players[1]?.marks ?? 0) ? s.players[0] : null);
 
-/** What a ball changed: `before` is null when nobody saw it (they had just come in). */
-export function momentsOf(o: { index: number; number: number; at: string; had: number; before: Scene | null; after: Scene }): Moment[] {
-  const { index, number, at, before, after } = o, ball = ballOf(number), id = `b${index}`;
+/** How many of the last balls had the same letter. */
+const inARow = (balls: number[]): number => { const L = letterOf(balls.at(-1)!); let k = 1; while (k < balls.length && letterOf(balls[balls.length - 1 - k]) === L) k++; return k; };
+
+/** What the last of these balls changed: `before` is null when nobody saw it (they had just come in). */
+export function momentsOf(o: { balls: number[]; at: string; had: number; before: Scene | null; after: Scene }): Moment[] {
+  const { balls, at, before, after } = o, n = balls.length, number = balls[n - 1], ball = ballOf(number), id = `b${n - 1}`;
   const list: Moment[] = [{ id, at, kind: "ball", ball, cards: o.had, text: `Salió ${ball.letter} ${number}` }];
+  const row = inARow(balls);
+  if (row >= 3) list.push({ id: `${id}-r`, at, kind: "note", text: `${row} bolas seguidas con ${ball.letter}` });
+  if (n % 25 === 0) list.push({ id: `${id}-c`, at, kind: "note", text: `Van ${n} bolas, quedan ${75 - n} en la máquina` });
   if (!before) return list;
+  const mine = (s: Scene) => s.players.find((p) => p.userId === s.meId), had = mine(before)?.bestLetters ?? [], got = (mine(after)?.bestLetters ?? []).filter((l) => !had.includes(l));
+  if (got.length && (mine(after)?.marks ?? 0) < FULL - 1) list.push({ id: `${id}-o`, at, kind: "mine", text: `Completaste la ${got.join(" y la ")}`, userIds: [after.meId!] });
   const was = new Map(before.players.map((p) => [p.userId, p.marks]));
   const now = after.players.filter((p) => p.marks === FULL - 1 && (was.get(p.userId) ?? 0) < FULL - 1), others = now.filter((p) => p.userId !== after.meId);
   if (now.length > others.length) list.push({ id: `${id}-m`, at, kind: "mine", text: "Te falta un solo número", userIds: [after.meId!] });
@@ -52,7 +60,7 @@ export function useMoments(o: { key: string; balls: number[]; scene: Scene | nul
       if (who.length) fresh.push(joinMoment(at, who));
     }
     if (was.lobby && !o.lobby) fresh.push(startMoment(at, o.scene.players.length, o.totalCards));
-    for (let i = was.balls; i < n; i++) fresh.push(...momentsOf({ index: i, number: o.balls[i], at, had: o.had[o.balls[i]] ?? 0, before: i === was.balls ? was.scene : null, after: o.scene }));
+    for (let i = was.balls; i < n; i++) fresh.push(...momentsOf({ balls: o.balls.slice(0, i + 1), at, had: o.had[o.balls[i]] ?? 0, before: i === was.balls ? was.scene : null, after: o.scene }));
     if (o.winners.length && !was.ended) fresh.push(endMoment(at, o.winners));
     if (fresh.length) set((l) => [...l, ...fresh].slice(-120));
   }, [o.key, o.balls.length, o.scene?.players, o.lobby, o.winners.length]);
