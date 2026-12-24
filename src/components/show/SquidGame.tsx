@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Avatar, OutTray, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
 import { ParticleCanvas, type Burst } from "./Particles";
 
 // LUZ ROJA, LUZ VERDE: a watching doll + traffic light on top. On green,
 // survivors creep toward the doll (per-ticket seeded speed). On red, a scan
 // beam sweeps and the caught batch freezes and shatters.
-export default function SquidGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function SquidGame({ participants, stage, stageIdx, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [bursts, setBursts] = useState<Burst[]>([]);
 
@@ -147,7 +147,6 @@ export default function SquidGame({ participants, stage, stageIdx, step, elimSeq
         })}
         <ParticleCanvas bursts={bursts} />
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

@@ -1,53 +1,51 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import RaffleCard from "../components/RaffleCard.astro";
 import Icon from "../components/Icon.astro";
+import Avatar from "../components/ui/Avatar.astro";
+import Usd from "../components/ui/Usd.astro";
 import { ssrGet, type Raffle } from "../lib/api";
+import { num, usd } from "../lib/format";
+import { limaDate } from "../lib/time";
+import { img } from "../lib/img";
 
 const raffles = await ssrGet<Raffle[]>("/raffles", []);
-const winners = raffles
-  .filter((r) => r.status === "DRAWN")
-  .sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
-const totalPrize = winners.reduce((s, r) => s + (r.prizeValue ?? 0), 0);
+const drawn = raffles.filter((r) => r.status === "DRAWN" && r.winners.length).sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
+const people = drawn.reduce((s, r) => s + r.winners.length, 0);
+const total = drawn.reduce((s, r) => s + r.prizeValue, 0);
+const months = Map.groupBy(drawn, (r) => new Intl.DateTimeFormat("es", { month: "long", year: "numeric", timeZone: "America/Lima" }).format(new Date(r.drawnAt!)));
 ---
 
-<Layout title="Ganadores · qori" description="Los que ya se llevaron su premio en qori. Cada sorteo con su ganador, la grabación y los datos para revisarlo tú mismo.">
-  <div class="mx-auto max-w-6xl px-5 py-10 sm:py-12">
-    <div class="flex items-center gap-2 text-emerald-700">
-      <Icon name="trophy" class="h-5 w-5" />
-      <span class="text-sm font-semibold uppercase tracking-wide">Ganadores</span>
+<Layout title="Ganadores | qori" description={`${people} personas ya ganaron en qori. Mira quiénes son, la repetición de cada sorteo y los datos para comprobarlo.`}>
+  <div class="bg-gold-50">
+    <div class="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pt-14">
+      <h1 class="max-w-2xl text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Ellos ya ganaron</h1>
+      <p class="mt-4 max-w-xl text-lg leading-relaxed text-slate-700"><strong class="text-slate-900">{num(people)} personas</strong> en {num(drawn.length)} sorteos se llevaron <Usd cents={total} class="text-slate-900" /> en premios. Cada resultado está publicado.</p>
     </div>
-    <h1 class="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Los que ya se llevaron su premio</h1>
-    <p class="mt-3 max-w-2xl text-slate-500">
-      Cada sorteo se hizo en vivo y con datos públicos. Entra a cualquiera para ver al ganador y revisar el resultado tú mismo.
-    </p>
-
-    {winners.length > 0 && (
-      <div class="mt-6 flex flex-wrap gap-3">
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <div class="text-2xl font-bold text-slate-900">{winners.length}</div>
-          <div class="text-xs text-slate-500">premios entregados</div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <div class="text-2xl font-bold text-emerald-700" data-usd={(totalPrize / 100).toFixed(2)}>${(totalPrize / 100).toLocaleString("en-US")}</div>
-          <div class="text-xs text-slate-500">en premios</div>
-        </div>
-      </div>
-    )}
-
-    {winners.length === 0 ? (
-      <div class="mt-10 rounded-2xl border border-dashed border-slate-200 p-10 text-center sm:p-14">
-        <p class="mx-auto max-w-md text-slate-500">
-          Aquí verás a cada ganador, la grabación y los datos para revisarlo. Y si tienes un ticket, aquí puede aparecer tu nombre.
-        </p>
-        <a href="/sorteos" class="mt-5 inline-flex items-center gap-1 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">
-          Ver sorteos activos <Icon name="arrow-right" class="h-4 w-4" />
-        </a>
-      </div>
-    ) : (
-      <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {winners.map((r) => <RaffleCard raffle={r} />)}
-      </div>
-    )}
+  </div>
+  <div class="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+    {drawn.length === 0 && <p class="rounded-3xl bg-slate-50 px-6 py-16 text-center text-lg text-slate-600">El primer nombre de esta página puede ser el tuyo. <a href="/sorteos" class="font-bold text-emerald-800 hover:underline">Ver sorteos</a></p>}
+    {[...months].map(([month, list]) => (
+      <section class="mb-14">
+        <h2 class="mb-2 text-2xl font-extrabold text-slate-900 first-letter:uppercase">{month}</h2>
+        <ul class="divide-y divide-slate-200 border-y border-slate-200">
+          {list.map((r) => (
+            <li class="grid items-center gap-x-6 gap-y-3 py-5 sm:grid-cols-[7.5rem_1fr_auto]">
+              <a href={`/sorteos/${r.slug}`} tabindex="-1" aria-hidden="true" class="hidden sm:block"><img src={img(r.images[0], 320)} alt="" width="120" height="80" loading="lazy" class="h-20 w-30 rounded-xl object-cover" /></a>
+              <div class="min-w-0">
+                <a href={`/sorteos/${r.slug}`} class="font-display text-lg font-bold text-slate-900 hover:underline">{r.title}</a>
+                <p class="text-sm text-slate-500">{limaDate(r.drawnAt!, { day: "numeric", month: "long" })}{r.prizeValue > 0 && <>, premio de {usd(r.prizeValue)}</>}</p>
+                <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2.5">
+                  {r.winners.slice(0, 6).map((w) => <li class="flex items-center gap-2"><Avatar src={w.avatarUrl} name={w.nickname} size={32} /><span class="font-semibold text-slate-800">{w.username ? <a href={`/u/${w.username}`} class="hover:underline">{w.nickname ?? w.username}</a> : (w.nickname ?? "Ganador")}</span><span class="nums text-sm text-slate-500">{r.kind === "BINGO" ? "" : `#${w.ticketNumber}`}</span></li>)}
+                  {r.winners.length > 6 && <li class="self-center text-sm text-slate-500">y {r.winners.length - 6} más</li>}
+                </ul>
+              </div>
+              {r.legacy ? <span class="text-sm text-slate-500">Antes de la plataforma</span> : (
+                <div class="flex gap-2"><a href={r.kind === "BINGO" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}/show`} class="btn btn-sm btn-line"><Icon name="play" class="h-3.5 w-3.5" /> Repetición</a><a href={`/verificar?slug=${r.slug}`} class="btn btn-sm btn-line"><Icon name="shield" class="h-4 w-4" /> Verificar</a></div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
   </div>
 </Layout>

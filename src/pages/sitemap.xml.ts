@@ -4,20 +4,10 @@ import { ssrGet, type Raffle } from "../lib/api";
 const SITE = "https://qori.cc";
 
 export const GET: APIRoute = async () => {
-  const staticPages = ["/", "/sorteos", "/ganadores", "/como-funciona", "/verificar", "/legal/terminos", "/legal/bases", "/legal/privacidad"];
-  const raffles = await ssrGet<Raffle[]>("/raffles", []);
-
-  const urls: string[] = [];
-  for (const p of staticPages) {
-    urls.push(`<url><loc>${SITE}${p}</loc><changefreq>${p === "/" || p === "/sorteos" ? "hourly" : "weekly"}</changefreq><priority>${p === "/" ? "1.0" : "0.7"}</priority></url>`);
-  }
-  for (const r of raffles) {
-    urls.push(`<url><loc>${SITE}/sorteos/${r.slug}</loc><changefreq>${r.status === "OPEN" ? "hourly" : "monthly"}</changefreq><priority>0.8</priority></url>`);
-    if (r.status === "DRAWN") {
-      urls.push(`<url><loc>${SITE}/sorteos/${r.slug}/show</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>`);
-    }
-  }
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
-  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
+  const pages: [string, string | null][] = ["/", "/sorteos", "/ganadores", "/como-funciona", "/referidos", "/verificar", "/legal/terminos", "/legal/bases", "/legal/privacidad"].map((p) => [p, null]);
+  for (const r of await ssrGet<Raffle[]>("/raffles", [])) if (r.status !== "CANCELLED") pages.push([`/sorteos/${r.slug}`, r.drawnAt ?? r.opensAt]);
+  const urls = pages.map(([p, mod]) => `<url><loc>${SITE}${p}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ""}</url>`);
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`, {
+    headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=600" },
+  });
 };

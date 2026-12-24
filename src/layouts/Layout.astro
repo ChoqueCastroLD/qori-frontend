@@ -1,256 +1,123 @@
 ---
 import "../styles/global.css";
+import figtree from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
+import bricolage from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url";
 import { ClientRouter } from "astro:transitions";
 import Nav from "../components/Nav.tsx";
 import BottomNav from "../components/BottomNav.tsx";
 import SoonBar from "../components/SoonBar.tsx";
-import RaffleRail from "../components/RaffleRail.tsx";
+import Icon from "../components/Icon.astro";
+import { ssrGet } from "../lib/api";
+import type { RaffleLite } from "../lib/rafflesStore";
+import { img } from "../lib/img";
 
 interface Props {
   title?: string;
   description?: string;
-  image?: string;
+  /** Absolute or site-relative image for link previews. */
+  image?: string | null;
   noindex?: boolean;
+  /** Focused screens (sign in, live show): no footer and no bottom bar. */
+  bare?: boolean;
+  jsonLd?: unknown[];
 }
 const {
-  title = "qori | Sorteos de productos transparentes y verificables",
-  description = "Participa en sorteos de productos con premios reales en LatAm. Compra tickets con lingotes, mira el sorteo en vivo y revisa el resultado tú mismo.",
-  image = "/og.png",
-  noindex = false,
+  title = "qori: sorteos y bingos en vivo",
+  description = "Participa en sorteos y bingos en vivo con premios reales para toda Latinoamérica. Mira salir al ganador en directo y comprueba el resultado tú mismo.",
+  image, noindex = false, bare = false, jsonLd = [],
 } = Astro.props;
 
 const SITE = "https://qori.cc";
-const canonical = new URL(Astro.url.pathname, SITE).href;
-const ogImage = new URL(image, SITE).href;
-const altLocales = ["es_MX", "es_CO", "es_CL", "es_AR", "es_EC", "es_BO"];
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, "$1"), SITE).href;
+// Link previews (WhatsApp above all) ignore heavy images and WebP.
+const og = new URL(image ? img(image, 1280, 670, "jpg") : "/og.png", SITE).href;
+const nav = [["/sorteos", "Sorteos"], ["/ganadores", "Ganadores"], ["/como-funciona", "Cómo funciona"], ["/referidos", "Invita y gana"]];
+const here = Astro.url.pathname;
+const year = new Date().getFullYear();
+const guest = !Astro.cookies.has("qori_session");
+const soon = await ssrGet<{ raffles: RaffleLite[] }>("/raffles/active", { raffles: [] });
 ---
 
 <!doctype html>
-<html lang="es" class="h-full">
+<html lang="es" class="h-full scroll-pt-24">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex
-      ? <meta name="robots" content="noindex, nofollow" />
-      : <meta name="robots" content="index, follow, max-image-preview:large" />}
-    <meta name="theme-color" content="#10b981" />
-    <meta name="author" content="qori.cc" />
-    <meta name="keywords" content="sorteos, sorteos online, rifas, sorteos verificables, provably-fair, sorteos LatAm, sorteos Perú, sorteos México, premios, tickets, ganar premios" />
+    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
+    <meta name="theme-color" content="#ffffff" />
 
-    <!-- Idioma -->
-    <meta http-equiv="content-language" content="es" />
-    <link rel="alternate" hreflang="es" href={SITE} />
-    <link rel="alternate" hreflang="x-default" href={SITE} />
-
-    <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="qori" />
+    <meta property="og:locale" content="es_LA" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="es_PE" />
-    {altLocales.map((l) => <meta property="og:locale:alternate" content={l} />)}
-
-    <!-- Twitter -->
+    <meta property="og:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
 
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href={figtree} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={bricolage} as="font" type="font/woff2" crossorigin />
+    {jsonLd.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify(d).replace(/</g, "\\u003c")} />)}
     <ClientRouter />
   </head>
-  <body class="flex min-h-full flex-col bg-white pb-16 text-slate-900 antialiased md:pb-0">
-    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Saltar al contenido</a>
-    <SoonBar client:load transition:persist />
-    <header class="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur">
-      <nav class="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5">
-        <a href="/" class="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900">
-          <img src="/logo.png" alt="" class="h-7 w-7" style="image-rendering:pixelated" />qori
-        </a>
-        <div class="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-          <a href="/sorteos" class="hover:text-slate-900">Sorteos</a>
-          <a href="/ganadores" class="hover:text-slate-900">Ganadores</a>
-          <a href="/como-funciona" class="hover:text-slate-900">Cómo funciona</a>
-          <a href="/referidos" class="hover:text-slate-900">Top Referidos</a>
-        </div>
-        <Nav client:idle transition:persist />
-      </nav>
-    </header>
+  <body class:list={["flex min-h-full flex-col bg-white font-sans text-slate-700 antialiased", !bare && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"]}>
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white">Saltar al contenido</a>
 
-    <RaffleRail client:idle transition:persist />
+    <SoonBar client:load transition:persist="soonbar" initial={soon.raffles} at={Date.now()} page={here} />
+
+    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur-md">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a href="/" class="flex items-center gap-2 font-display text-[1.6rem] font-extrabold leading-none tracking-tight text-slate-900" aria-label="qori, inicio">
+          <img src="/logo.png" alt="" width="32" height="32" class="h-8 w-8" />qori
+        </a>
+        <nav aria-label="Principal" class="hidden items-center gap-1 md:flex">
+          {nav.map(([href, label]) => {
+            const on = here === href || here.startsWith(`${href}/`);
+            return <a href={href} aria-current={on ? "page" : undefined} class={`rounded-lg px-3 py-2 text-[0.9375rem] font-semibold transition ${on ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>{label}</a>;
+          })}
+        </nav>
+        <Nav client:load transition:persist="nav" guest={guest} />
+      </div>
+    </header>
 
     <main id="contenido" class="flex-1">
       <slot />
     </main>
 
-    <BottomNav client:idle transition:persist />
+    {!bare && <BottomNav client:idle transition:persist="bottomnav" guest={guest} />}
 
-    <script>
-      // Referral capture: if the visitor lands on ANY page with ?ref=CODE, keep
-      // it so it's still applied when they later reach /registro or sign in with
-      // Google. Stored in localStorage (30-day expiry) and a readable cookie.
-      function qoriCaptureRef() {
-        try {
-          var code = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
-          if (!/^[A-Z0-9]{4,32}$/.test(code)) return;
-          localStorage.setItem("qori_ref", JSON.stringify({ code: code, ts: Date.now() }));
-          document.cookie = "qori_ref=" + code + ";path=/;max-age=2592000;samesite=lax";
-          // Count a unique visit for this code (once per browser per code).
-          var vkey = "qref_v_" + code.toLowerCase();
-          if (!localStorage.getItem(vkey)) {
-            localStorage.setItem(vkey, "1");
-            fetch("/api/public/ref-visit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: code }) }).catch(function () {});
-          }
-        } catch (e) {}
-      }
-      qoriCaptureRef();
-      document.addEventListener("astro:page-load", qoriCaptureRef);
-    </script>
-
-    <script>
-      // Live countdown for [data-closes-at]. Re-runs after each View Transition
-      // via astro:page-load; a single interval keeps ticking across navigations.
-      function qoriTick() {
-        function fmt(iso: string) {
-          var ms = new Date(iso).getTime() - Date.now();
-          if (ms <= 0) return "Cerrado";
-          var d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
-          if (d > 0) return d + "d " + h + "h";
-          if (h > 0) return h + "h " + m + "m";
-          return m + "m";
-        }
-        document.querySelectorAll("[data-closes-at]").forEach(function (el) {
-          var iso = el.getAttribute("data-closes-at");
-          if (iso) el.textContent = fmt(iso);
-        });
-      }
-      document.addEventListener("astro:page-load", function () {
-        qoriTick();
-        if (!(window as any).__qoriTimer) (window as any).__qoriTimer = setInterval(qoriTick, 30000);
-      });
-    </script>
-
-    <script>
-      // Indicative local-currency reference next to USD prices ([data-usd] = USD).
-      // FX + country cached on window so navigation doesn't refetch.
-      const CUR: Record<string, { code: string; sym: string; loc: string }> = {
-        PE: { code: "PEN", sym: "S/", loc: "es-PE" }, MX: { code: "MXN", sym: "MX$", loc: "es-MX" },
-        CO: { code: "COP", sym: "COL$", loc: "es-CO" }, CL: { code: "CLP", sym: "CLP$", loc: "es-CL" }, AR: { code: "ARS", sym: "AR$", loc: "es-AR" },
-      };
-      async function qoriCurrency() {
-        const w = window as any;
-        if (!w.__qoriFx) {
-          const [fx, me] = await Promise.all([
-            fetch("/api/fx").then((r) => r.json()).catch(() => null),
-            fetch("/api/auth/me", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          ]);
-          if (!fx || !fx.rates) return;
-          const c = CUR[(me && me.user && me.user.country) || "PE"] || CUR.PE;
-          const rate = fx.rates[c.code];
-          if (!rate) return;
-          w.__qoriFx = { c, rate };
-        }
-        const { c, rate } = w.__qoriFx;
-        document.querySelectorAll<HTMLElement>("[data-usd]").forEach((el) => {
-          if (el.dataset.fxDone) return;
-          const usd = parseFloat(el.getAttribute("data-usd") || "");
-          if (isNaN(usd)) return;
-          const s = document.createElement("span");
-          s.className = "text-slate-500";
-          s.textContent = " · aprox " + c.sym + " " + new Intl.NumberFormat(c.loc, { maximumFractionDigits: 0 }).format(usd * rate);
-          el.appendChild(s);
-          el.dataset.fxDone = "1";
-        });
-      }
-      document.addEventListener("astro:page-load", qoriCurrency);
-    </script>
-
-    <script>
-      // Real-time ticket counts over one WebSocket for the whole session
-      // (persists across View Transitions). When anyone buys, every open page
-      // updates its [data-live-sold] / [data-live-fill] for that raffle.
-      function qoriApplyLive(d: any) {
-        // Let React islands (e.g. BuyWidget) react to live sold counts too.
-        window.dispatchEvent(new CustomEvent("qori:live", { detail: d }));
-        const total0 = Number(d.total) || 0;
-        document.querySelectorAll<HTMLElement>(`[data-live-sold="${d.slug}"]`).forEach((el) => {
-          const total = Number(el.getAttribute("data-live-total")) || total0;
-          const unit = el.getAttribute("data-unit") || "tickets";
-          el.textContent = `${d.sold} / ${total} ${unit}`;
-          if (el.id === "rf-sold") el.setAttribute("data-sold", String(d.sold));
-        });
-        document.querySelectorAll<HTMLElement>(`[data-live-fill="${d.slug}"]`).forEach((el) => {
-          const total = Number(el.getAttribute("data-live-total")) || total0;
-          if (total) el.style.width = Math.min(100, Math.round((d.sold / total) * 100)) + "%";
-        });
-      }
-      function qoriLiveConnect() {
-        const w = window as any;
-        if (w.__qoriWS && w.__qoriWS.readyState <= 1) return; // already open/connecting
-        const proto = location.protocol === "https:" ? "wss:" : "ws:";
-        const ws = new WebSocket(`${proto}//${location.host}/api/live`);
-        w.__qoriWS = ws;
-        ws.onmessage = (e) => {
-          try {
-            const d = JSON.parse(e.data);
-            if (d.draw && d.slug) {
-              // The raffle just drew: if we're on its page, reload it - the page
-              // renders the live show inline (same url, no navigation).
-              const p = location.pathname.replace(/\/$/, "");
-              if (p === `/sorteos/${d.slug}`) window.location.reload();
-              return;
-            }
-            qoriApplyLive(d);
-          } catch {}
-        };
-        ws.onclose = () => { setTimeout(qoriLiveConnect, 3000); }; // auto-reconnect
-      }
-      document.addEventListener("astro:page-load", qoriLiveConnect);
-    </script>
-
-    <footer class="mt-24 border-t border-slate-100 bg-slate-50">
-      <div class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-2 md:grid-cols-4">
-        <div>
-          <div class="flex items-center gap-2 text-lg font-bold">
-            <img src="/logo.png" alt="" class="h-6 w-6" style="image-rendering:pixelated" />qori
+    {!bare && (
+      <footer class="mt-24 bg-slate-900 text-slate-300">
+        <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div class="max-w-xs">
+            <div class="flex items-center gap-2 font-display text-2xl font-extrabold text-white"><img src="/logo.png" alt="" width="30" height="30" class="h-7.5 w-7.5" />qori</div>
+            <p class="mt-4 text-[0.9375rem] leading-relaxed">Sorteos y bingos en vivo para toda Latinoamérica. Cada resultado se puede comprobar.</p>
+            <a href="mailto:support@qori.cc" class="mt-5 inline-flex items-center gap-2 font-semibold text-white hover:text-emerald-300"><Icon name="mail" class="h-4.5 w-4.5" /> support@qori.cc</a>
           </div>
-          <p class="mt-3 text-sm text-slate-500">Tu ticket, tu número, tu premio. Sorteos en vivo para toda Latinoamérica.</p>
-          <p class="mt-3 text-sm text-slate-500"><a href="mailto:support@qori.cc" class="font-medium text-emerald-700 hover:underline">support@qori.cc</a> · Atención 24/7</p>
+          {[
+            ["Participa", [["/sorteos", "Sorteos abiertos"], ["/ganadores", "Ganadores"], ["/recargar", "Recargar lingotes"], ["/referidos", "Invita y gana"]]],
+            ["Transparencia", [["/como-funciona", "Cómo funciona"], ["/verificar", "Verificar un sorteo"], ["/bingo-demo", "Demo del bingo"]]],
+            ["Legal", [["/legal/terminos", "Términos y condiciones"], ["/legal/bases", "Bases de los sorteos"], ["/legal/privacidad", "Privacidad"]]],
+          ].map(([h, links]) => (
+            <nav aria-label={h as string}>
+              <h2 class="font-sans text-sm font-bold tracking-normal text-white">{h}</h2>
+              <ul class="mt-4 space-y-3 text-[0.9375rem]">{(links as string[][]).map(([href, label]) => <li><a href={href} class="transition hover:text-white">{label}</a></li>)}</ul>
+            </nav>
+          ))}
         </div>
-        <div>
-          <h3 class="text-sm font-semibold text-slate-900">Sorteos</h3>
-          <ul class="mt-3 space-y-2 text-sm text-slate-500">
-            <li><a href="/sorteos" class="hover:text-slate-900">Ver todos</a></li>
-            <li><a href="/ganadores" class="hover:text-slate-900">Ganadores</a></li>
-            <li><a href="/referidos" class="hover:text-slate-900">Top de referidos</a></li>
-            <li><a href="/como-funciona" class="hover:text-slate-900">Cómo funciona</a></li>
-            <li><a href="/verificar" class="hover:text-slate-900">Verificar sorteo</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold text-slate-900">Legal</h3>
-          <ul class="mt-3 space-y-2 text-sm text-slate-500">
-            <li><a href="/legal/terminos" class="hover:text-slate-900">Términos y condiciones</a></li>
-            <li><a href="/legal/bases" class="hover:text-slate-900">Bases de cada sorteo</a></li>
-            <li><a href="/legal/privacidad" class="hover:text-slate-900">Privacidad</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold text-slate-900">Sobre la verificación</h3>
-          <p class="mt-3 text-sm text-slate-500">Cada sorteo publica sus reglas antes de venderse y todos sus datos al terminar. Puedes repetir cualquier resultado desde la página del sorteo.</p>
-        </div>
-      </div>
-      <div class="border-t border-slate-100 py-6 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} qori.cc · Solo mayores de 18 años · Juega con responsabilidad
-      </div>
-    </footer>
+        <div class="border-t border-white/10 px-4 py-6 text-center text-sm">© {year} qori.cc. Solo para mayores de 18 años. Juega con responsabilidad.</div>
+      </footer>
+    )}
+
+    <script>
+      import "../client/boot";
+    </script>
   </body>
 </html>

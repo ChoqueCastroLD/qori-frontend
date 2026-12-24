@@ -1,114 +1,43 @@
-import { useState } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
+import Field from "./ui/Field";
+import { api } from "../lib/api";
 
-// /recuperar: without ?token asks for the email and sends the reset link;
-// with ?token lets the user choose a new password.
+/** /recuperar: asks for the email, or, with ?token, for the new password. */
 export default function PasswordReset() {
-  const [token] = useState<string | null>(() =>
-    typeof window !== "undefined" ? new URLSearchParams(location.search).get("token") : null,
-  );
+  const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setToken(new URLSearchParams(location.search).get("token")); }, []);
 
-  const inp = "w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm";
-  const card = "mx-auto mt-8 max-w-sm rounded-2xl border border-slate-200 bg-white p-7";
-  const btn = "mt-6 w-full rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:bg-slate-400";
-
-  async function requestLink(e: React.FormEvent) {
-    e.preventDefault(); setLoading(true); setErr("");
-    try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErr(d?.error === "too_soon" ? "Ya te enviamos un enlace hace poco. Espera un minuto antes de pedir otro." : "No se pudo enviar el enlace. Intenta de nuevo.");
-        return;
-      }
-      setDone(true);
-    } catch {
-      setErr("Error de red. Intenta de nuevo.");
-    } finally {
-      setLoading(false);
-    }
+  async function submit(e: SyntheticEvent) {
+    e.preventDefault(); setBusy(true); setErr("");
+    const r = await api(token ? "/auth/reset-password" : "/auth/forgot-password", { body: token ? { token, password } : { email } });
+    setBusy(false);
+    if (r.ok) { setDone(true); return; }
+    setErr(({
+      too_soon: "Ya te enviamos un enlace. Espera un minuto antes de pedir otro.", too_many_attempts: "Demasiados intentos. Espera unos minutos.",
+      invalid_token: "Este enlace ya se usó o venció. Pide uno nuevo.", network: "No hay conexión. Revisa tu internet.",
+    } as Record<string, string>)[r.error!] ?? "No se pudo completar. Intenta de nuevo.");
   }
 
-  async function reset(e: React.FormEvent) {
-    e.preventDefault(); setErr("");
-    if (password !== password2) { setErr("Las contraseñas no coinciden."); return; }
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token, password }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErr(d?.error === "invalid_token" ? "El enlace no es válido o ya venció. Pide uno nuevo." : "No se pudo cambiar la contraseña. Intenta de nuevo.");
-        return;
-      }
-      setDone(true);
-    } catch {
-      setErr("Error de red. Intenta de nuevo.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Success states
-  if (done && token) {
-    return (
-      <div className={`${card} text-center`}>
-        <h1 className="text-2xl font-bold text-slate-900">Contraseña actualizada</h1>
-        <p className="mt-2 text-sm text-slate-500">Tu contraseña se cambió correctamente. Vuelve a entrar con la nueva.</p>
-        <a href="/entrar" className="mt-6 inline-block w-full rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">Entrar</a>
-      </div>
-    );
-  }
-  if (done) {
-    return (
-      <div className={`${card} text-center`}>
-        <h1 className="text-2xl font-bold text-slate-900">Revisa tu correo</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Si <strong>{email}</strong> tiene una cuenta en qori, te enviamos un enlace para elegir una nueva contraseña. Revisa también la carpeta de spam.
-        </p>
-        <a href="/entrar" className="mt-6 inline-block text-sm font-semibold text-emerald-700 hover:underline">Volver a entrar</a>
-      </div>
-    );
-  }
-
-  // Reset form (with token)
-  if (token) {
-    return (
-      <form onSubmit={reset} className={card}>
-        <h1 className="text-2xl font-bold text-slate-900">Nueva contraseña</h1>
-        <p className="mt-1 text-sm text-slate-500">Elige la nueva contraseña de tu cuenta.</p>
-        <div className="mt-5"><label className="mb-1 block text-sm font-medium text-slate-700">Nueva contraseña</label>
-          <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8}
-            onInvalid={(e) => e.currentTarget.setCustomValidity("La contraseña debe tener al menos 8 caracteres.")}
-            onInput={(e) => e.currentTarget.setCustomValidity("")} className={inp} /></div>
-        <div className="mt-4"><label className="mb-1 block text-sm font-medium text-slate-700">Repítela</label>
-          <input type="password" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} required className={inp} /></div>
-        {err && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
-        <button disabled={loading} className={btn}>{loading ? "Guardando…" : "Cambiar contraseña"}</button>
-      </form>
-    );
-  }
-
-  // Request form (no token)
+  if (done) return (
+    <div>
+      <h1 className="text-3xl font-extrabold text-slate-900">{token ? "Contraseña cambiada" : "Revisa tu correo"}</h1>
+      <p className="mt-3 leading-relaxed text-slate-600">{token ? "Ya puedes entrar con la nueva. Por seguridad cerramos tu sesión en todos los dispositivos." : <>Si <strong className="text-slate-900">{email}</strong> tiene una cuenta, le llegará un enlace que vence en 30 minutos. Mira también en spam.</>}</p>
+      <a href="/entrar" className="btn btn-lg btn-primary mt-7 w-full">Entrar</a>
+    </div>
+  );
   return (
-    <form onSubmit={requestLink} className={card}>
-      <h1 className="text-2xl font-bold text-slate-900">Recuperar contraseña</h1>
-      <p className="mt-1 text-sm text-slate-500">Te enviamos un enlace a tu correo para elegir una nueva.</p>
-      <div className="mt-5"><label className="mb-1 block text-sm font-medium text-slate-700">Correo</label>
-        <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="tucorreo@gmail.com" className={inp} /></div>
-      {err && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
-      <button disabled={loading} className={btn}>{loading ? "Enviando…" : "Enviar enlace"}</button>
-      <p className="mt-5 text-center text-sm text-slate-500">¿La recordaste? <a href="/entrar" className="font-semibold text-emerald-700 hover:underline">Entrar</a></p>
+    <form onSubmit={submit} className="space-y-5">
+      <div><h1 className="text-3xl font-extrabold text-slate-900">{token ? "Elige una nueva contraseña" : "Recupera tu acceso"}</h1>{!token && <p className="mt-2 leading-relaxed text-slate-600">Te enviamos un enlace para elegir otra contraseña. Si creaste tu cuenta con Google, también puedes entrar con ese botón sin contraseña.</p>}</div>
+      {token ? <Field label="Nueva contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" hint="Mínimo 8 caracteres." />
+        : <Field label="Correo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="tucorreo@gmail.com" />}
+      {err && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{err}{token && <> <a href="/recuperar" className="font-bold underline">Pedir otro</a></>}</p>}
+      <button disabled={busy} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : token ? "Guardar contraseña" : "Enviarme el enlace"}</button>
+      <p className="text-center"><a href="/entrar" className="font-bold text-emerald-800 hover:underline">Volver a entrar</a></p>
     </form>
   );
 }

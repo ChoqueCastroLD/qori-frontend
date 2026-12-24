@@ -1,85 +1,74 @@
-// Shared client-side raffles store. One fetch of /api/raffles, cached on window
-// and refreshed on a timer + View Transitions + tab focus, kept live via the
-// global "qori:live" WebSocket events. SoonBar and the raffle rail both read
-// from here so there are no duplicate fetches and countdowns stay in sync.
-export interface RaffleLite {
-  slug: string;
-  title: string;
-  status: string;
-  blocked: boolean;
-  legacy?: boolean;
-  closesAt: string | null;
-  opensAt: string | null;
-  images: string[];
-  ticketPrice: number;
-  totalTickets: number;
-  ticketsSold: number;
-}
+// What's open and what's live, shared by the bar, the rail and the widgets. One
+// small request, refreshed by server events and, as a safety net, by a timer.
+import { live } from "./live";
+import { serverNow, syncClock } from "./time";
 
+export interface RaffleLite {
+  slug: string; title: string; kind: "SHOW" | "BINGO"; status: string; blocked: boolean; paidOnly: boolean;
+  closesAt: string | null; opensAt: string | null; live: { startsAt: string; endsAt: string | null } | null;
+  image: string | null; ticketPrice: number; totalTickets: number; ticketsSold: number; prizeValue: number;
+}
 type Listener = (raffles: RaffleLite[]) => void;
 
-function ensureStore(): any {
-  const w = window as any;
-  if (w.__qoriRafflesStore) return w.__qoriRafflesStore;
-  const store = {
-    raffles: [] as RaffleLite[],
-    listeners: new Set<Listener>(),
-    started: false,
-    emit() {
-      for (const l of this.listeners) l(this.raffles);
-    },
-    async refresh() {
-      try {
-        const list = await fetch("/api/raffles").then((r) => (r.ok ? r.json() : []));
-        this.raffles = Array.isArray(list) ? list : [];
-        this.emit();
-      } catch {}
-    },
-    start() {
-      if (this.started) return;
-      this.started = true;
-      this.refresh();
-      setInterval(() => this.refresh(), 30000);
-      document.addEventListener("astro:page-load", () => this.refresh());
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) this.refresh(); });
-      window.addEventListener("qori:live", (e: any) => {
-        const d = e?.detail;
-        if (d?.slug && typeof d.sold === "number") {
-          const r = this.raffles.find((x: RaffleLite) => x.slug === d.slug);
-          if (r) { r.ticketsSold = Math.max(r.ticketsSold ?? 0, d.sold); this.emit(); }
-        }
-      });
-    },
-    subscribe(l: Listener) {
-      this.listeners.add(l);
-      l(this.raffles);
-      this.start();
-      return () => { this.listeners.delete(l); };
-    },
-  };
-  w.__qoriRafflesStore = store;
-  return store;
+class RafflesStore {
+  raffles: RaffleLite[] = [];
+  loaded = false;
+  private listeners = new Set<Listener>();
+  private started = false;
+  private queued: number | undefined;
+
+  private emit() { for (const l of [...this.listeners]) l(this.raffles); }
+
+  async refresh() {
+    const sentAt = Date.now();
+    try {
+      const res = await fetch("/api/raffles/active");
+      if (!res.ok) return;
+      const d = await res.json();
+      syncClock(d.serverNow, sentAt);
+      this.raffles = d.raffles ?? [];
+      this.loaded = true;
+      this.emit();
+    } catch { /* offline: keep what we have */ }
+  }
+  /** Coalesce bursts of events into one request. */
+  private soon(ms = 400) { window.clearTimeout(this.queued); this.queued = window.setTimeout(() => this.refresh(), ms); }
+
+  private start() {
+    if (this.started) return;
+    this.started = true;
+    void this.refresh();
+    window.setInterval(() => { if (!document.hidden) void this.refresh(); }, 45_000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) this.soon(50); });
+    live().on((e) => {
+      if ("sold" in e) {
+        const r = this.raffles.find((x) => x.slug === e.slug);
+        if (r) { this.raffles = this.raffles.map((x) => (x === r ? { ...x, ticketsSold: e.sold } : x)); this.emit(); }
+      } else if ("draw" in e || ("t" in e && e.t === "raffles")) this.soon();
+    });
+  }
+
+  subscribe(l: Listener): () => void {
+    this.listeners.add(l);
+    if (this.loaded) l(this.raffles);
+    this.start();
+    return () => { this.listeners.delete(l); };
+  }
 }
+
+export const rafflesStore = (): RafflesStore => ((window as any).__qoriRaffles ??= new RafflesStore());
 
 export function subscribeRaffles(l: Listener): () => void {
-  if (typeof window === "undefined") return () => {};
-  return ensureStore().subscribe(l);
+  return typeof window === "undefined" ? () => {} : rafflesStore().subscribe(l);
 }
 
-// Open, non-blocked raffles with a close date, soonest-to-close first.
-export function openByClosing(raffles: RaffleLite[]): RaffleLite[] {
-  return raffles
-    .filter((r) => r.status === "OPEN" && !r.blocked && r.closesAt)
-    .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime());
-}
+export const isLiveNow = (r: RaffleLite): boolean => r.status === "DRAWING" || r.status === "CLOSED";
+/** Whatever is on right now. */
+export const liveRaffles = (rs: RaffleLite[]): RaffleLite[] => rs.filter((r) => isLiveNow(r) && !r.blocked);
+/** Open for entries, soonest draw first. */
+export const openByClosing = (rs: RaffleLite[]): RaffleLite[] => rs
+  .filter((r) => r.status === "OPEN" && !r.blocked && r.closesAt && new Date(r.closesAt).getTime() > serverNow() - 60_000)
+  .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime());
 
-// Open, non-blocked raffles, most-recent-first (by opensAt, fallback closesAt).
-export function openByRecent(raffles: RaffleLite[]): RaffleLite[] {
-  return raffles
-    .filter((r) => r.status === "OPEN" && !r.blocked)
-    .sort((a, b) => {
-      const ax = new Date(a.opensAt ?? a.closesAt ?? 0).getTime();
-      const bx = new Date(b.opensAt ?? b.closesAt ?? 0).getTime();
-      return bx - ax;
-    });
-}
+export const raffleHref = (r: { slug: string; kind: string; status: string }): string =>
+  r.kind === "BINGO" && r.status === "DRAWING" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}`;

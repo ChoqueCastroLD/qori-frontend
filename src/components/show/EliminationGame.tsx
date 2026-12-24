@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Avatar, OutTray, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
 import { ParticleCanvas, type Burst } from "./Particles";
 import Icon from "../Icon";
 
 // ARENA: survivors stand in a glowing dark arena. Each elimination zaps the
 // victim with a spark burst and flings them off-screen with spin + trail.
-export default function EliminationGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function EliminationGame({ participants, stage, stageIdx, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [bursts, setBursts] = useState<Burst[]>([]);
 
@@ -104,7 +104,6 @@ export default function EliminationGame({ participants, stage, stageIdx, step, e
         ))}
         <ParticleCanvas bursts={bursts} />
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

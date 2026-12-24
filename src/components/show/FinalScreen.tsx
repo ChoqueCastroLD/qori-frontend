@@ -1,98 +1,62 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../Icon";
+import Avatar from "../ui/Avatar";
+import Share from "../ui/Share";
+import Countdown from "../Countdown";
 import { ConfettiCanvas } from "./Particles";
 import { hashSeed, type Participant } from "./shared";
+import type { Me } from "../../lib/api";
+import { img } from "../../lib/img";
+import { loginHref } from "../../lib/links";
+import { openByClosing, raffleHref, subscribeRaffles, type RaffleLite } from "../../lib/rafflesStore";
 
-const MEDAL: Record<number, { ring: string; grad: string; badge: string }> = {
-  1: { ring: "ring-amber-400", grad: "from-amber-300 to-amber-500", badge: "bg-amber-400" },
-  2: { ring: "ring-slate-300", grad: "from-slate-200 to-slate-400", badge: "bg-slate-300" },
-  3: { ring: "ring-amber-700", grad: "from-amber-600 to-amber-800", badge: "bg-amber-600" },
-};
-const HEIGHT: Record<number, number> = { 1: 118, 2: 84, 3: 60 };
-
-function WinnerBlock({ p, pos }: { p?: Participant; pos: number }) {
-  const m = MEDAL[pos] ?? MEDAL[3];
+/** Who won, what to do if it was you, and where to go next if it wasn't. */
+export default function FinalScreen({ winners, participants, slug, title, me, onReplay, onReplayFinal }: { winners: number[]; participants: Participant[]; slug: string; title: string; me: Me | null | undefined; onReplay: () => void; onReplayFinal: () => void }) {
+  const [next, setNext] = useState<RaffleLite | null>(null);
+  useEffect(() => subscribeRaffles((rs) => setNext(openByClosing(rs).find((r) => r.slug !== slug) ?? null)), [slug]);
+  const solo = winners.length === 1, first = participants[winners[0]], mine = winners.filter((i) => !!me && participants[i]?.ownerId === me.id), won = mine.length > 0;
+  const who = (p?: Participant) => p?.nickname || "Anónimo";
   return (
-    <div className="flex w-24 flex-col items-center sm:w-28">
-      {pos === 1 && <Icon name="trophy" className="mb-1 h-7 w-7 text-amber-300" />}
-      <div className={`relative h-16 w-16 rounded-full ring-4 ${m.ring} sm:h-20 sm:w-20`}>
-        {p?.avatarUrl
-          ? <img src={p.avatarUrl} className="h-full w-full rounded-full object-cover" alt="" />
-          : <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-700 text-xl font-bold text-white">{(p?.nickname || "?")[0]}</div>}
-        <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full ${m.badge} px-2 py-0.5 text-xs font-black text-slate-900`}>{pos}º</span>
-      </div>
-      <div className="mt-3 max-w-full truncate text-sm font-bold text-white">{p?.nickname || "Anónimo"}</div>
-      <div className="font-mono text-xs text-white/60">#{p?.number}</div>
-      <div className={`mt-2 flex w-full items-end justify-center rounded-t-xl bg-gradient-to-b ${m.grad}`} style={{ height: HEIGHT[pos] ?? 60 }}>
-        <span className="pb-2 text-3xl font-black text-slate-900/40">{pos}</span>
-      </div>
-    </div>
-  );
-}
-
-export default function FinalScreen({
-  winners, participants, slug, onReplay, onReplayFinal,
-}: { winners: number[]; participants: Participant[]; slug: string; onReplay: () => void; onReplayFinal?: () => void }) {
-  const single = winners.length === 1;
-  const top3 = winners.slice(0, 3);
-  const rest = winners.slice(3);
-  // Podium visual order: 2nd, 1st, 3rd (classic staircase). Single: just center.
-  const order = single ? [0] : top3.length === 2 ? [1, 0] : [1, 0, 2];
-  const phrase = (participants[winners[0]]?.comment || "").trim();
-
-  return (
-    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 p-6 text-center shadow-xl">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.28),transparent_70%)]" />
-      <ConfettiCanvas seed={hashSeed(777)} />
-      <div className="relative z-10">
-        <div className="flex items-center justify-center gap-2 text-amber-300">
-          <Icon name="trophy" className="h-5 w-5" />
-          <span className="text-xs font-bold uppercase tracking-[0.3em]">Resultado del sorteo</span>
-        </div>
-        <h2 className="mt-2 text-2xl font-black text-white sm:text-3xl">{single ? "¡Tenemos ganador!" : "¡Tenemos ganadores!"}</h2>
-
-        <div className="mt-6 flex items-end justify-center gap-3 sm:gap-5">
-          {order.map((oi) => <WinnerBlock key={top3[oi]} p={participants[top3[oi]]} pos={oi + 1} />)}
-        </div>
-
-        {single && phrase && (
-          <div className="mx-auto mt-5 max-w-md rounded-2xl bg-white/5 px-4 py-3">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300/70">Su mensaje al entrar</div>
-            <p className="mt-1 text-sm italic text-white/85">"{phrase}"</p>
-          </div>
-        )}
-
-        {rest.length > 0 && (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {rest.map((wi, idx) => (
-              <span key={wi} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-                {idx + 4}º · #{participants[wi]?.number} {participants[wi]?.nickname || ""}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
-          <button onClick={onReplay} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-400">
-            <Icon name="refresh" className="h-4 w-4" /> Ver todo de nuevo
-          </button>
-          {onReplayFinal && (
-            <button onClick={onReplayFinal} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20">
-              <Icon name="refresh" className="h-4 w-4" /> Repetir final
-            </button>
+    <div className="space-y-4">
+      <section aria-label="Resultado" className="relative overflow-hidden rounded-3xl bg-slate-900 px-5 py-9 text-center text-white sm:px-10 sm:py-12">
+        <ConfettiCanvas seed={hashSeed(777, winners[0] ?? 0)} />
+        <div className="relative z-40">
+          <h2 className="text-3xl font-extrabold sm:text-5xl">{won ? (mine.length > 1 ? "Ganaste varias veces" : "Ganaste") : solo ? "Tenemos ganador" : "Tenemos ganadores"}</h2>
+          {solo ? (
+            <div className="mt-7 flex flex-col items-center">
+              <Avatar src={first?.avatarUrl} name={who(first)} size={132} className="ring-4 ring-gold-400 ring-offset-4 ring-offset-slate-900" />
+              <p className="mt-5 font-display text-3xl font-extrabold">{first?.username ? <a href={`/u/${first.username}`} className="hover:underline">{who(first)}</a> : who(first)}</p>
+              <p className="nums mt-1 text-lg font-semibold text-gold-300">Ticket #{first?.number}</p>
+              {first?.comment?.trim() && <blockquote className="mt-4 max-w-md text-pretty text-white/75">“{first.comment.trim()}”</blockquote>}
+            </div>
+          ) : (
+            <ol className="mx-auto mt-7 grid max-w-2xl gap-2.5 text-left sm:grid-cols-2">
+              {winners.map((w, i) => { const p = participants[w]; return (
+                <li key={w} className={`flex items-center gap-3 rounded-2xl p-3 ${i === 0 ? "bg-gold-400 text-slate-900 sm:col-span-2" : "bg-white/8"}`}>
+                  <span className={`nums w-8 text-center font-display text-xl font-extrabold ${i === 0 ? "" : "text-white/55"}`}>{i + 1}.º</span>
+                  <Avatar src={p?.avatarUrl} name={who(p)} size={i === 0 ? 52 : 40} />
+                  <span className="min-w-0"><strong className="block truncate">{who(p)}</strong><span className={`nums text-sm ${i === 0 ? "text-slate-800" : "text-white/65"}`}>Ticket #{p?.number}</span></span>
+                </li>
+              ); })}
+            </ol>
           )}
-          <a href={`/verificar?slug=${slug}`} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-slate-100">
-            <Icon name="lock" className="h-4 w-4" /> Verificar resultado
-          </a>
-          <a href="/sorteos" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
-            <Icon name="ticket" className="h-4 w-4" /> Más sorteos
-          </a>
-          <a href="/" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
-            <Icon name="home" className="h-4 w-4" /> Inicio
-          </a>
+          {won && <div className="mx-auto mt-8 max-w-md"><p className="text-white/80">Tu código para cobrar ya está en tu cuenta. También te lo enviamos por correo.</p><a href="/cuenta?tab=premios" className="btn btn-lg btn-gold mt-4 w-full"><Icon name="trophy" className="h-5 w-5" /> Cobrar mi premio</a></div>}
+          <div className="mt-8 flex flex-wrap justify-center gap-2.5">
+            <a href={`/verificar?slug=${slug}`} className="btn bg-white text-slate-900 hover:bg-slate-100"><Icon name="shield" className="h-4.5 w-4.5" /> Comprobar el resultado</a>
+            <button type="button" onClick={onReplayFinal} className="btn bg-white/10 hover:bg-white/20"><Icon name="refresh" className="h-4.5 w-4.5" /> Repetir la final</button>
+            <button type="button" onClick={onReplay} className="btn bg-white/10 hover:bg-white/20"><Icon name="play" className="h-4 w-4" /> Ver todo de nuevo</button>
+          </div>
+          <div className="mt-7 flex justify-center"><Share tone="dark" hint={false} path={`/sorteos/${slug}`} text={won ? `Gané en qori: ${title}. Mira la repetición:` : `Así se sorteó ${title} en vivo en qori:`} /></div>
         </div>
-      </div>
-
+      </section>
+      {next && !won && (
+        <a href={raffleHref(next)} className="card group grid items-center gap-5 p-4 transition hover:shadow-lift sm:grid-cols-[9rem_1fr_auto] sm:p-5">
+          <img src={img(next.image, 320)} alt="" className="hidden h-24 w-36 rounded-xl object-cover sm:block" />
+          <div><p className="text-sm font-semibold text-slate-500">El próximo sorteo</p><p className="font-display text-xl font-extrabold leading-tight text-slate-900 group-hover:underline">{next.title}</p><p className="mt-1 text-slate-600">{next.ticketPrice === 0 ? "Participar es gratis." : `Desde ${next.ticketPrice} lingotes.`}</p></div>
+          <div className="space-y-3">{next.closesAt && <Countdown to={next.closesAt} />}<span className="btn btn-primary w-full">Participar</span></div>
+        </a>
+      )}
+      {me === null && <p className="px-2 text-center text-slate-600">¿Quieres estar en el siguiente? <a href={loginHref("/registro", "/sorteos")} className="font-bold text-emerald-800 hover:underline">Crea tu cuenta gratis</a></p>}
     </div>
   );
 }

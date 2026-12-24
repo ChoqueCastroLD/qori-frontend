@@ -1,0 +1,54 @@
+// Links that carry context: back to where you were after signing in, and
+// invitations that credit whoever shared them.
+
+/** Sign-in link that brings the visitor back here afterwards. */
+export function loginHref(path: "/entrar" | "/registro" = "/entrar", next?: string): string {
+  const here = next ?? (typeof location === "undefined" ? "" : location.pathname + location.search);
+  return here && here !== "/" ? `${path}?next=${encodeURIComponent(here)}` : path;
+}
+
+/** A path inside the site, or null. Same rules as the API (lib/redirect.ts). */
+export function safeNext(raw: string | null): string | null {
+  return raw && raw.length <= 300 && /^\/(?![/\\])[\w\-./?=&%:~+,@#]*$/.test(raw) && !raw.startsWith("/api/") ? raw : null;
+}
+
+const REF_TTL = 30 * 24 * 3600 * 1000;
+/** The invitation code this visitor arrived with, if any. */
+export function storedRef(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const { code, ts } = JSON.parse(localStorage.getItem("qori_ref") ?? "{}") as { code?: string; ts?: number };
+    if (code && (!ts || Date.now() - ts < REF_TTL)) return code.toUpperCase();
+  } catch { /* storage blocked or corrupt */ }
+  return document.cookie.match(/(?:^|;\s*)qori_ref=([A-Za-z0-9-]+)/)?.[1].toUpperCase() ?? "";
+}
+
+/** A page's public address with the sharer's code on it. */
+export function shareUrl(path: string, refCode?: string | null): string {
+  const url = new URL(path, typeof location === "undefined" ? "https://qori.cc" : location.origin);
+  if (refCode) url.searchParams.set("ref", refCode);
+  return url.toString();
+}
+export const whatsappHref = (text: string, url: string): string => `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+export const telegramHref = (text: string, url: string): string => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+
+/** Copy text, working also where the clipboard API isn't available. */
+export async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  return ok;
+}
+
+/** "Add to Google Calendar" for a draw (half an hour, reminder by default). */
+export function calendarHref(r: { title: string; slug: string; closesAt: string }): string {
+  const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const start = new Date(r.closesAt).getTime();
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE", text: `Sorteo en vivo: ${r.title}`, dates: `${stamp(start)}/${stamp(start + 30 * 60_000)}`,
+    details: `Míralo en vivo en https://qori.cc/sorteos/${r.slug}`, location: `https://qori.cc/sorteos/${r.slug}`,
+  })}`;
+}

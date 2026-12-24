@@ -1,150 +1,107 @@
 import { useEffect, useRef, useState } from "react";
+import Icon from "./Icon";
+import Avatar from "./ui/Avatar";
+import { useMe } from "./ui/hooks";
+import type { Me } from "../lib/api";
+import { useChat, type ChatMessage } from "../lib/useChat";
+import { loginHref } from "../lib/links";
+import { localDate } from "../lib/time";
 
-interface Msg { id: string; nickname: string; avatarUrl: string | null; text: string; createdAt: string; ticketNumbers?: number[]; suertudo?: boolean; }
+/** The sender's tickets next to their name. During a show: how many are still
+ * alive. On paid raffles only that they have some, never how many. */
+function Badge({ nums, out, paid }: { nums?: number[]; out?: Set<number>; paid?: boolean }) {
+  if (!nums?.length) return null;
+  const pic = <img src="/ticket.png" alt="" width={12} height={12} className="pixel h-3 w-3" />;
+  if (paid && !out) return <span title="Participa en este sorteo">{pic}</span>;
+  if (!out) return <span className="nums inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 text-[0.6875rem] font-bold text-emerald-800">{pic}{nums.length}</span>;
+  const alive = nums.filter((n) => !out.has(n)).length;
+  return <span className={`nums inline-flex items-center gap-0.5 rounded-full px-1.5 text-[0.6875rem] font-bold ${alive ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`} title={`${alive} de ${nums.length} en juego`}>{pic}{paid ? (alive ? "en juego" : "fuera") : `${alive}/${nums.length}`}</span>;
+}
 
-const fmtTime = (iso: string) =>
-  new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+/** The chat of a raffle, wired to its room. */
+export default function RaffleChat({ slug, ...view }: { slug: string } & Pick<ViewProps, "elimNumbers" | "paid" | "height" | "onReact">) {
+  return <ChatView {...useChat(slug)} me={useMe()} {...view} />;
+}
 
-// Ticket badge next to a chat message. On PAID raffles we never reveal HOW MANY
-// tickets someone holds, so it's just an icon (they bought). On FREE raffles it
-// shows the count: their total before the show, and alive/total (e.g. 2/3, red
-// at 0) once the show is eliminating tickets.
-function TicketBadge({ nums, elim, paid }: { nums?: number[]; elim?: Set<number>; paid?: boolean }) {
-  if (!nums || nums.length === 0) return null;
-  if (paid) return <img src="/ticket.png" className="h-3.5 w-3.5 opacity-80" alt="tiene tickets" title="Compró tickets" />;
-  if (!elim) return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" title={`${nums.length} ticket(s)`}>
-      <img src="/ticket.png" className="h-3 w-3" alt="" />{nums.length}
-    </span>
-  );
-  const alive = nums.filter((n) => !elim.has(n)).length;
-  const dead = alive === 0;
+/** The only reactions the room accepts (same list in the API). */
+export const REACTIONS = ["🎉", "🔥", "🍀", "😂", "😱", "👏", "💚", "🤞"];
+
+interface ViewProps {
+  messages: ChatMessage[]; closed: boolean; ready: boolean; me: Me | null | undefined;
+  send: (text: string) => Promise<string | null>; remove?: (id: string) => void;
+  elimNumbers?: Set<number>; paid?: boolean; height?: string; onReact?: (emoji: string) => void;
+}
+export function ChatView({ messages, closed, ready, me, send, remove, elimNumbers, paid, height = "h-[26rem]", onReact }: ViewProps) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [unseen, setUnseen] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  const count = useRef(0);
+
+  // Follow the conversation only if the reader is already at the end.
+  useEffect(() => {
+    const el = box.current, grew = messages.length - count.current;
+    count.current = messages.length;
+    if (!el) return;
+    if (atEnd.current) el.scrollTop = el.scrollHeight;
+    else if (grew > 0) setUnseen((n) => n + grew);
+  }, [messages]);
+  const onScroll = () => { const el = box.current!; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; if (atEnd.current) setUnseen(0); };
+
+  async function submit(e: React.SyntheticEvent) {
+    e.preventDefault();
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true);
+    const problem = await send(t);
+    setErr(problem ?? "");
+    if (!problem) { setText(""); atEnd.current = true; }
+    setBusy(false);
+  }
+
   return (
-    <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${dead ? "bg-red-100 text-red-600" : "bg-emerald-100 text-emerald-700"}`} title={`${alive} vivo(s) de ${nums.length}`}>
-      <img src="/ticket.png" className="h-3 w-3" alt="" />{alive}/{nums.length}
-    </span>
+    <section aria-label="Chat" className={`card relative flex flex-col overflow-hidden ${height}`}>
+      <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+        {closed ? <Icon name="chat" className="h-4 w-4 text-slate-400" /> : <span className="live-dot text-emerald-600" />}
+        <h3 className="font-bold text-slate-900">{closed ? "Lo que se dijo" : "Chat en vivo"}</h3>
+      </header>
+      <div ref={box} onScroll={onScroll} role="log" aria-live="off" className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4 scrollbar-thin">
+        {messages.length === 0 && <p className="pt-10 text-center text-sm text-slate-500">{!ready ? "Cargando mensajes" : closed ? "Nadie escribió en este sorteo." : "Nadie ha escrito todavía. Rompe el hielo."}</p>}
+        {messages.map((m) => <Message key={m.id} m={m} out={elimNumbers} paid={paid} mine={!!me && m.userId === me.id} onRemove={me?.role === "ADMIN" && remove ? () => remove(m.id) : undefined} />)}
+      </div>
+      {unseen > 0 && <button type="button" onClick={() => { atEnd.current = true; setUnseen(0); box.current!.scrollTop = box.current!.scrollHeight; }} className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-lift">{unseen === 1 ? "1 mensaje nuevo" : `${unseen} mensajes nuevos`}</button>}
+      <footer className="border-t border-slate-100 p-3">
+        {onReact && me && !closed && <div role="group" aria-label="Reaccionar" className="-mt-1 mb-2 flex justify-between">{REACTIONS.map((r) => <button key={r} type="button" onClick={() => onReact(r)} aria-label={`Reaccionar con ${r}`} className="rounded-lg px-1 py-0.5 text-xl transition hover:scale-125 active:scale-95">{r}</button>)}</div>}
+        {closed ? <p className="py-1 text-center text-sm text-slate-500">El chat ya cerró.</p>
+          : me ? (
+            <form onSubmit={submit}>
+              {err && <p role="alert" className="mb-2 text-sm font-medium text-red-700">{err}</p>}
+              <div className="flex gap-2">
+                <input value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} maxLength={300} placeholder="Escribe un mensaje" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" className="field py-2.5" />
+                <button disabled={busy || !text.trim()} aria-label="Enviar" className="btn btn-primary w-12 shrink-0 px-0"><Icon name="send" className="h-5 w-5" /></button>
+              </div>
+            </form>
+          ) : me === null ? <a href={loginHref()} className="btn btn-line w-full">Entra para escribir</a> : <div className="h-11" />}
+      </footer>
+    </section>
   );
 }
 
-export default function RaffleChat({ slug, compact, elimNumbers, paid }: { slug: string; compact?: boolean; elimNumbers?: Set<number>; paid?: boolean }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [me, setMe] = useState<any>(null);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sendErr, setSendErr] = useState("");
-  const [closesAt, setClosesAt] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const lastRef = useRef<string | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
-
-  useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then((d) => setMe(d?.user ?? null));
-    let alive = true;
-    async function poll() {
-      try {
-        const q = lastRef.current ? `?after=${encodeURIComponent(lastRef.current)}` : "";
-        const d = await fetch(`/api/raffles/${slug}/chat${q}`, { credentials: "include" }).then((r) => r.json());
-        if (!alive) return;
-        if ("closesAt" in d) setClosesAt(d.closesAt ?? null);
-        if (d.messages?.length) {
-          setMsgs((prev) => {
-            const seen = new Set(prev.map((m) => m.id));
-            const merged = [...prev, ...d.messages.filter((m: Msg) => !seen.has(m.id))];
-            return merged.slice(-120);
-          });
-          lastRef.current = d.messages[d.messages.length - 1].createdAt;
-        }
-      } catch {}
-    }
-    poll();
-    const iv = setInterval(poll, 2500);
-    return () => { alive = false; clearInterval(iv); };
-  }, [slug]);
-
-  useEffect(() => { if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight; }, [msgs]);
-
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t || sending) return;
-    setSending(true);
-    setSendErr("");
-    try {
-      const res = await fetch(`/api/raffles/${slug}/chat`, {
-        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: t }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSendErr(
-          d?.error === "chat_disabled" ? "Tu cuenta no puede escribir en el chat por ahora."
-          : d?.error === "chat_closed" ? "El chat de este sorteo ya se cerró."
-          : d?.error === "too_fast" ? "Muy rápido. Espera un momento entre mensajes."
-          : "No se pudo enviar el mensaje. Intenta de nuevo.",
-        );
-        return;
-      }
-      setText("");
-      // Show our message immediately (the poll would take up to 2.5s).
-      if (d?.message) {
-        setMsgs((prev) => (prev.some((m) => m.id === d.message.id) ? prev : [...prev, d.message].slice(-120)));
-      }
-    } catch {
-      setSendErr("Error de red. Intenta de nuevo.");
-    } finally {
-      setSending(false);
-    }
-  }
-
-  const closeMs = closesAt ? new Date(closesAt).getTime() : null;
-  const closed = closeMs != null && now > closeMs;
-  const closingIn = closeMs != null && !closed ? Math.max(0, Math.ceil((closeMs - now) / 1000)) : null;
-  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
+function Message({ m, out, paid, mine, onRemove }: { m: ChatMessage; out?: Set<number>; paid?: boolean; mine: boolean; onRemove?: () => void }) {
   return (
-    <div className={`flex flex-col rounded-2xl border border-slate-200 bg-white ${compact ? "h-[420px]" : "h-[520px]"}`}>
-      <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <span className={`h-2 w-2 rounded-full ${closed ? "bg-slate-300" : "animate-pulse bg-rose-500"}`}></span>
-        <h3 className="text-sm font-bold text-slate-900">{closed ? "Chat (histórico)" : "Chat en vivo"}</h3>
-        <span className="text-xs text-slate-400">{msgs.length} mensajes</span>
-        {closingIn != null && <span className="ml-auto rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Cierra en {mmss(closingIn)}</span>}
+    <div className="group flex gap-2.5">
+      <Avatar src={m.avatarUrl} name={m.nickname} size={32} gold={m.suertudo} />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-xs">
+          <span className={`truncate font-bold ${mine ? "text-emerald-800" : "text-slate-800"}`}>{m.nickname}</span>
+          <Badge nums={m.ticketNumbers} out={out} paid={paid} />
+          <time dateTime={m.createdAt} title={localDate(m.createdAt)} className="shrink-0 text-slate-400">{localDate(m.createdAt, { hour: "numeric", minute: "2-digit" })}</time>
+          {onRemove && <button type="button" onClick={onRemove} aria-label="Borrar mensaje" className="ml-auto text-slate-300 hover:text-red-600"><Icon name="trash" className="h-3.5 w-3.5" /></button>}
+        </p>
+        <p className="mt-0.5 break-words text-[0.9375rem] leading-snug text-slate-700">{m.text}</p>
       </div>
-      <div ref={boxRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-        {msgs.length === 0 ? (
-          <p className="text-center text-sm text-slate-400">Sé el primero en escribir…</p>
-        ) : msgs.map((m) => (
-          <div key={m.id} className="flex gap-2">
-            {m.avatarUrl
-              ? <img src={m.avatarUrl} className={`h-7 w-7 shrink-0 rounded-full ${m.suertudo ? "ring-2 ring-amber-400" : ""}`} alt="" title={m.suertudo ? "Suertudo" : undefined} />
-              : <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 ${m.suertudo ? "ring-2 ring-amber-400" : ""}`} title={m.suertudo ? "Suertudo" : undefined}>{m.nickname[0]}</span>}
-            <div className="min-w-0">
-              <span className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-slate-700">{m.nickname}</span>
-                <TicketBadge nums={m.ticketNumbers} elim={elimNumbers} paid={paid} />
-                <time dateTime={m.createdAt} title={new Date(m.createdAt).toLocaleString("es-PE")} className="text-[10px] text-slate-400">{fmtTime(m.createdAt)}</time>
-              </span>
-              <p className={`break-words text-sm ${!paid && elimNumbers && m.ticketNumbers && m.ticketNumbers.length > 0 && m.ticketNumbers.every((n) => elimNumbers.has(n)) ? "text-red-500" : "text-slate-600"}`}>{m.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      {closed ? (
-        <div className="border-t border-slate-100 p-3 text-center text-xs text-slate-400">El chat de este sorteo se cerró. Quedó como historial.</div>
-      ) : me ? (
-        <div className="border-t border-slate-100 p-3">
-          {sendErr && <p role="alert" className="mb-2 text-xs text-red-600">{sendErr}</p>}
-          <form onSubmit={send} className="flex gap-2">
-            <input value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} placeholder="Escribe un mensaje..." aria-label="Mensaje" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-            <button disabled={sending || !text.trim()} className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:bg-slate-300">Enviar</button>
-          </form>
-        </div>
-      ) : (
-        <div className="border-t border-slate-100 p-3 text-center text-xs text-slate-400">
-          <a href="/entrar" className="font-semibold text-emerald-700">Entra</a> para participar en el chat.
-        </div>
-      )}
     </div>
   );
 }

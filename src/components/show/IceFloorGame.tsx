@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Avatar, OutTray, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
 import { ParticleCanvas, type Burst } from "./Particles";
 
 // EL PISO ES HIELO: everyone stands on a chessboard of ice tiles over dark
@@ -9,7 +9,7 @@ import { ParticleCanvas, type Burst } from "./Particles";
 // on - plenty of scary fake-outs - until the tile under each doomed ticket
 // SHATTERS and they drop through. Crack levels are a pure function of
 // (stage data, tile, step) via the seeded PRNG; nothing is random at runtime.
-export default function IceFloorGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function IceFloorGame({ participants, stage, stageIdx, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [bursts, setBursts] = useState<Burst[]>([]);
   const vh = useViewportH();
@@ -195,7 +195,6 @@ export default function IceFloorGame({ participants, stage, stageIdx, step, elim
         })}
         <ParticleCanvas bursts={bursts} />
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

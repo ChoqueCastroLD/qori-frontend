@@ -1,7 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Admin from "../components/Admin.tsx";
+import Admin from "../components/admin/Admin.tsx";
 ---
-<Layout title="Admin · qori" noindex={true}>
-  <Admin client:load />
+<Layout title="Administración | qori" noindex bare>
+  <Admin client:only="react" />
 </Layout>

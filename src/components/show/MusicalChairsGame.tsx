@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Avatar, OutTray, arenaMaxH, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, arenaMaxH, useViewportH, useWidth, type GameProps } from "./shared";
 
 // LAS SILLAS - show, don't tell: a real ring of chairs sits in the center and
 // the alive tickets literally WALK AROUND them (the ring spins). Chairs =
@@ -17,7 +17,7 @@ function ChairIcon({ className = "" }: { className?: string }) {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-export default function MusicalChairsGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function MusicalChairsGame({ participants, stage, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const vh = useViewportH();
 
@@ -111,7 +111,6 @@ export default function MusicalChairsGame({ participants, stage, stageIdx, step,
           </motion.div>
         )}
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

@@ -1,32 +1,33 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Icon from "../Icon";
+import { avatar } from "../../lib/img";
 
 export interface Participant {
   number: number;
+  ownerId?: string | null;
+  username?: string | null;
   nickname: string | null;
   avatarUrl: string | null;
   comment: string | null;
   boughtAt?: string | null;
 }
 
-// Props every minigame receives. Everything a game renders MUST be a pure
-// function of (stage data, stageIdx, step) - no wall-clock or Math.random().
+/** What every game receives. Everything it draws must be a pure function of the
+ * stage and the clock (or `step`), so all viewers and all replays agree. */
 export interface GameProps {
   participants: Participant[];
   stage: any;
   stageIdx: number;
+  /** Tickets fallen in this stage so far. */
   step: number;
-  elimSeq: number[]; // global elimination order up to current position
-  elimSet: Set<number>;
+  /** Everybody who has fallen in the show, in order. */
+  elimSeq: number[];
   myIndices: Set<number>;
   winnerSet: Set<number>;
+  /** The show is over: time to reveal who won. */
   isFinaleDone: boolean;
-  // Self-timed games (rockets/bombs/roulette) run their own choreography clock.
-  // stageStartMs = epoch ms when this stage began (live, shared across viewers);
-  // null in manual replay → the game uses its own clock from mount. speed scales
-  // replay only.
-  stageStartMs?: number | null;
-  speed?: number;
+  /** Milliseconds into this stage. Negative while waiting for it to start. */
+  clock: () => number;
 }
 
 // --- Deterministic PRNG: FNV-1a hash of stable inputs -> mulberry32 stream.
@@ -67,22 +68,23 @@ export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number]
   return [ref, w];
 }
 
-// Viewport height (layout input, not randomness) - lets arenas cap their own
-// height so no game ever forces the page to scroll to be watched.
+// Viewport height (layout input, not randomness). The address bar of a phone
+// slides in and out while scrolling: only real changes count, or the arena
+// would be rebuilt on every swipe.
 export function useViewportH(): number {
   const [h, setH] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 800));
   useEffect(() => {
-    const on = () => setH(window.innerHeight);
+    let w = window.innerWidth;
+    const on = () => { const turned = window.innerWidth !== w; w = window.innerWidth; setH((cur) => (turned || Math.abs(window.innerHeight - cur) > 140 ? window.innerHeight : cur)); };
     window.addEventListener("resize", on);
-    on();
     return () => window.removeEventListener("resize", on);
   }, []);
   return h;
 }
 
-// Max arena height: fits under the sticky header inside the viewport.
+/** Tallest an arena may be: the whole game has to be visible without scrolling. */
 export function arenaMaxH(viewportH: number): number {
-  return Math.max(240, Math.round(viewportH * 0.62));
+  return Math.max(300, Math.round(viewportH * 0.66));
 }
 
 // Centered row-major grid: returns absolute positions for n items.
@@ -147,7 +149,7 @@ export function Avatar({
         style={{ width: size, height: size }}
       >
         {p.avatarUrl ? (
-          <img src={p.avatarUrl} className="h-full w-full rounded-full object-cover" alt="" loading="lazy" draggable={false} />
+          <img src={avatar(p.avatarUrl, 64)} referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" alt="" loading="lazy" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-300 font-bold text-slate-600" style={{ fontSize: size * 0.34 }}>
             {(p.nickname || "?")[0]}
@@ -164,7 +166,7 @@ export function Avatar({
       <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden w-44 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-xl group-hover:block">
         <div className="flex items-center gap-2">
           {p.avatarUrl ? (
-            <img src={p.avatarUrl} className="h-8 w-8 rounded-full object-cover" alt="" />
+            <img src={avatar(p.avatarUrl, 64)} referrerPolicy="no-referrer" className="h-8 w-8 rounded-full object-cover" alt="" />
           ) : (
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500">{(p.nickname || "?")[0]}</span>
           )}
@@ -174,31 +176,6 @@ export function Avatar({
           </div>
         </div>
         {p.comment && <div className="mt-1 line-clamp-2 text-[10px] italic text-slate-500">“{p.comment}”</div>}
-      </div>
-    </div>
-  );
-}
-
-// Honest discard pile: every eliminated ticket, most recent first. Nothing hidden.
-export function OutTray({ participants, elimSeq, myIndices, dark = false }: { participants: Participant[]; elimSeq: number[]; myIndices: Set<number>; dark?: boolean }) {
-  if (!elimSeq.length) return null;
-  const rev = elimSeq.slice().reverse();
-  return (
-    <div className={`mt-4 rounded-2xl border p-3 ${dark ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50"}`}>
-      <div className={`mb-2 text-[11px] font-semibold uppercase tracking-wide ${dark ? "text-white/50" : "text-slate-400"}`}>
-        Fuera ({elimSeq.length}) - orden de eliminación, el último primero
-      </div>
-      <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-        {rev.map((i) => (
-          <div key={i} className={`flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 opacity-70 grayscale ${dark ? "bg-white/10" : "bg-white ring-1 ring-slate-200"}`}>
-            {participants[i]?.avatarUrl ? (
-              <img src={participants[i].avatarUrl!} className="h-5 w-5 rounded-full object-cover" alt="" loading="lazy" />
-            ) : (
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-300 text-[9px] font-bold text-slate-600">{(participants[i]?.nickname || "?")[0]}</span>
-            )}
-            <span className={`font-mono text-[10px] font-bold ${myIndices.has(i) ? "text-sky-500" : dark ? "text-white/60" : "text-slate-500"}`}>#{participants[i]?.number}</span>
-          </div>
-        ))}
       </div>
     </div>
   );

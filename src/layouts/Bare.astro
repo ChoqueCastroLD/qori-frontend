@@ -1,0 +1,26 @@
+---
+// Full-screen experiences (the bingo hall): no header, footer or navigation.
+import "../styles/global.css";
+import { img } from "../lib/img";
+interface Props { title: string; description: string; image?: string | null; noindex?: boolean; }
+const { title, description, image, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, "https://qori.cc").href, og = new URL(image ? img(image, 1280, 670, "jpg") : "/og.png", "https://qori.cc").href;
+---
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={noindex ? "noindex" : "index, follow"} />
+    <meta name="theme-color" content="#d9f2e3" />
+    <meta property="og:type" content="website" /><meta property="og:site_name" content="qori" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:image" content={og} /><meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" /><link rel="apple-touch-icon" href="/icons/apple-touch.png" /><link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body class="overflow-hidden bg-[#f3efe2] font-sans text-slate-700 antialiased">
+    <slot />
+    <noscript><p style="padding:3rem;text-align:center">La sala necesita JavaScript. <a href="/sorteos">Volver a los sorteos</a></p></noscript>
+  </body>
+</html>

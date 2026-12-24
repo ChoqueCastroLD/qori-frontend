@@ -1,25 +1,14 @@
 ---
-// Live bingo (real data). Full-screen 3D room wired to the API by slug.
-import "../../styles/global.css";
-import LiveBingoScene from "../../components/bingo/LiveBingoScene.tsx";
-
-const { slug } = Astro.params;
-const title = "Bingo en vivo · qori";
-const description = "Bingo en vivo de qori: sala 3D, bolas cantadas en tiempo real y resultado verificable.";
+import Bare from "../../layouts/Bare.astro";
+import BingoPage from "../../components/bingo/BingoPage.tsx";
+import { ssr, type Raffle } from "../../lib/api";
+import { usd } from "../../lib/format";
+const slug = Astro.params.slug!;
+const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+if (!r) return Astro.rewrite(down ? "/500" : "/404");
+if (r.kind !== "BINGO" || !["DRAWING", "DRAWN"].includes(r.status)) return Astro.redirect(`/sorteos/${slug}`);
+const drawn = r.status === "DRAWN";
 ---
-
-<!doctype html>
-<html lang="es" class="h-full">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0b3b30" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-  </head>
-  <body class="min-h-full bg-[#f3efe2] text-slate-900 antialiased">
-    <LiveBingoScene slug={slug} client:load />
-  </body>
-</html>
+<Bare title={`${drawn ? "Repetición del bingo" : "Bingo en vivo"}: ${r.title} | qori`} description={`${drawn ? "Así se jugó" : "Se está jugando"} ${r.title}${r.prizeValue > 0 ? `, con un premio de ${usd(r.prizeValue)}` : ""}. Mira las bolas, las tarjetas y a los jugadores en la sala.`} image={r.images[0]} noindex={!drawn}>
+  <BingoPage client:only="react" slug={slug} />
+</Bare>

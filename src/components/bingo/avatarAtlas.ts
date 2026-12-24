@@ -5,6 +5,7 @@
 // photo URL load lazily and repaint only their own tile.
 
 import * as THREE from "three";
+import { avatar } from "../../lib/img";
 import { LETTERS, LETTER_COLORS, type Participant } from "./types";
 
 export const ATLAS_SIZE = 2048;
@@ -100,7 +101,7 @@ export class AvatarAtlas {
       const chipY = 20; // sits just above the avatar head (closer than before)
       const rowW = chipW * 5 + gap * 4;
       let cx = (TILE - rowW) / 2;
-      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.font = "bold 11px \"Figtree Variable\", system-ui, sans-serif";
       for (const L of LETTERS) {
         const done = p.bestLetters.includes(L);
         if (done) {
@@ -164,7 +165,7 @@ export class AvatarAtlas {
       ctx.fillStyle = g;
       ctx.fillRect(ac.x - ac.r, ac.y - ac.r, ac.r * 2, ac.r * 2);
       ctx.fillStyle = INITIALS_COLOR;
-      ctx.font = `bold ${compact ? 36 : 26}px system-ui, sans-serif`;
+      ctx.font = `bold ${compact ? 36 : 26}px "Figtree Variable", system-ui, sans-serif`;
       ctx.fillText(p.nickname.slice(0, 2).toUpperCase(), ac.x, ac.y + 1);
       if (p.avatarUrl) this.lazyLoad(p, isMe, compact);
     }
@@ -172,8 +173,8 @@ export class AvatarAtlas {
 
     if (!compact) {
       // --- nickname pill (light, readable on the pastel hall) --------------
-      const name = p.nickname.length > 12 ? p.nickname.slice(0, 11) + ".." : p.nickname;
-      ctx.font = "600 13px system-ui, sans-serif";
+      const name = p.nickname.length > 12 ? p.nickname.slice(0, 11) + "…" : p.nickname;
+      ctx.font = "600 13px \"Figtree Variable\", system-ui, sans-serif";
       const tw = Math.min(TILE - 8, ctx.measureText(name).width + 14);
       roundRect(ctx, (TILE - tw) / 2, 101, tw, 20, 10);
       // Winner gets a light-yellow tag; your own tag is a solid green pill;
@@ -192,12 +193,13 @@ export class AvatarAtlas {
     const url = p.avatarUrl!;
     if (this.imageCache.has(url)) return;
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    img.crossOrigin = "anonymous"; // WebGL refuses textures painted without it
+    img.referrerPolicy = "no-referrer";
     this.imageCache.set(url, img);
     img.onload = () => {
       if (!this.disposed) this.draw(p, isMe, compact);
     };
-    img.src = url;
+    img.src = avatar(url, 64);
   }
 
   dispose(): void {

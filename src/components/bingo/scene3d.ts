@@ -1,11 +1,11 @@
 // Three.js engine for the live bingo hall.
-// Imperative class driven by the React island (BingoScene.tsx). Owns the
+// Imperative class driven by the room (BingoRoom.tsx). Owns the
 // renderer loop, the ball machine, the crowd (tiered amphitheater) and
 // ambient FX. Designed to stay smooth on mid-range phones: clamped DPR,
 // one draw call for the near crowd, one for the far crowd, one per particle
 // system.
 //
-// Art direction (tramo 1+2): soft pastel hall anchored on qori green.
+// Art direction: soft pastel hall anchored on qori green.
 // - Backdrop: mint-to-cream gradient dome, light fog for aerial depth.
 // - Crowd: EVERY participant gets a seat in concentric grandstand arcs that
 //   rise behind the machine. Front rows (leaders + you) render full avatar
@@ -21,16 +21,6 @@ import { LETTER_COLORS, type BingoLetter, type Participant } from "./types";
 // Front tier: full-detail avatar chips (atlas). Everyone else still gets a
 // seat as a simplified head chip so the grandstand feels genuinely full.
 const NEAR_COUNT = 96;
-// Rest the mouse on a scene avatar this long before the hover card + spotlight
-// kick in (so casual mouse movement across the crowd doesn't trigger it).
-const HOVER_DWELL_MS = 3000;
-
-// --- ball machine variant (design exploration) ----------------------------
-// 0 = original (standard PBR dome machine, committed look)
-// 1 = toon gumball: glass globe on a chunky cream+green gumball body
-// 2 = toon wire-cage lottery drum on legs, hand crank + exit tray
-// 3 = toon capsule blower: rounded tank + clear riser tube
-const MACHINE_VARIANT: 0 | 1 | 2 | 3 = 1;
 
 // --- pastel palette -------------------------------------------------------
 const PAL = {
@@ -74,9 +64,9 @@ export class BingoScene3D {
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private controls!: OrbitControls;
-  private clock = new THREE.Clock();
+  private time = 0;
+  private lastFrame = 0;
   private disposed = false;
-  private pointer = new THREE.Vector2(0, 0);
   private camBase = new THREE.Vector3(3.6, 5.0, 12.8);
   private camLook = new THREE.Vector3(0, 2.4, -2.6);
 
@@ -88,30 +78,23 @@ export class BingoScene3D {
   private crowdSlots: CrowdSlot[] = [];
   private tierGroup: THREE.Group | null = null;
   private meId = "";
-  // Hover picking + spotlight: each avatar's world center + its per-mesh id.
+  // Each avatar's world center and its id in the mesh (reactions, spotlight).
   private crowdPositions: { userId: string; pos: THREE.Vector3 }[] = [];
   private idOf = new Map<string, { far: boolean; id: number }>();
-  private hoverCb: ((userId: string | null, x: number, y: number) => void) | null = null;
-  private lastHoverId: string | null = null;
-  private pointerPx = new THREE.Vector2(-9999, -9999);
   private hiMix = 0; // eased 0..1 spotlight strength (smooth fade, no flash)
-  // Dwell: only commit a scene-avatar hover after resting on it a moment.
-  private dwellCandidate: string | null = null;
-  private dwellTimer: number | null = null;
 
   // machine
   private innerBalls!: THREE.InstancedMesh;
   private innerOutline: THREE.InstancedMesh | null = null;
   private innerData: { p: THREE.Vector3; axis: THREE.Vector3; speed: number; r: number }[] = [];
   private agitate = 0; // 0 idle .. 1 frantic
-  private dome: THREE.Mesh | null = null;
-  private cageSpin: THREE.Group | null = null;
   private ballYScale = 0.75;
   private ballYOff = -0.25;
 
   // flying ball
   private flyBall: THREE.Mesh | null = null;
   private flyStart = 0;
+  private flyMs = 1.35;
   private flyCurve: THREE.QuadraticBezierCurve3 | null = null;
 
   // ambient confetti + celebration burst
@@ -162,7 +145,6 @@ export class BingoScene3D {
 
     this.onResize();
     window.addEventListener("resize", this.onResize);
-    window.addEventListener("pointermove", this.onPointer, { passive: true });
 
     this.renderer.setAnimationLoop(this.frame);
   }
@@ -235,113 +217,6 @@ export class BingoScene3D {
   }
 
   // ----------------------------------------------------------- ball machine
-  private buildMachine() {
-    switch (MACHINE_VARIANT as number) {
-      case 1: this.buildMachineGumball(); break;
-      case 2: this.buildMachineCage(); break;
-      case 3: this.buildMachineBlower(); break;
-      default: this.buildMachineOriginal();
-    }
-  }
-
-  private buildMachineOriginal() {
-    const machine = new THREE.Group();
-
-    // Cream podium disc grounds the machine on the stage (gold side band,
-    // cream top - no floating rings).
-    const podium = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.6, 0.24, 48), [
-      new THREE.MeshStandardMaterial({ color: PAL.gold, roughness: 0.32, metalness: 0.7 }),
-      new THREE.MeshStandardMaterial({ color: PAL.cream, roughness: 0.6, metalness: 0.05 }),
-      new THREE.MeshStandardMaterial({ color: PAL.cream, roughness: 0.6, metalness: 0.05 }),
-    ]);
-    podium.position.y = 0.12;
-    machine.add(podium);
-
-    // Pedestal: qori green with a soft gold band.
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.45, 1.85, 1.05, 40),
-      new THREE.MeshStandardMaterial({ color: PAL.machineGreen, roughness: 0.42, metalness: 0.18 })
-    );
-    base.position.y = 0.74;
-    machine.add(base);
-
-    const trim = new THREE.Mesh(
-      new THREE.TorusGeometry(1.47, 0.08, 14, 44),
-      new THREE.MeshStandardMaterial({ color: PAL.gold, roughness: 0.28, metalness: 0.8 })
-    );
-    trim.rotation.x = Math.PI / 2;
-    trim.position.y = 1.3;
-    machine.add(trim);
-
-    const neck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.18, 0.34, 36),
-      new THREE.MeshStandardMaterial({ color: PAL.machineGreenDark, roughness: 0.45, metalness: 0.15 })
-    );
-    neck.position.y = 1.46;
-    machine.add(neck);
-
-    // Glass dome.
-    this.dome = new THREE.Mesh(
-      new THREE.SphereGeometry(1.35, 40, 28),
-      new THREE.MeshPhysicalMaterial({
-        color: PAL.glass,
-        roughness: 0.06,
-        metalness: 0,
-        transparent: true,
-        opacity: 0.28,
-        clearcoat: 1,
-        clearcoatRoughness: 0.08,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    this.dome.position.y = 2.75;
-    this.dome.renderOrder = 5;
-    machine.add(this.dome);
-
-    // Thin gold meridian band sells the sphere (classic bingo cage cue).
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(1.36, 0.03, 10, 64),
-      new THREE.MeshStandardMaterial({ color: PAL.gold, roughness: 0.3, metalness: 0.75 })
-    );
-    band.position.y = 2.75;
-    band.rotation.x = Math.PI / 2.4;
-    machine.add(band);
-
-    // Chute where the winning ball exits, pointing up.
-    const chute = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.17, 0.23, 0.34, 20, 1, true),
-      new THREE.MeshStandardMaterial({ color: PAL.gold, roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide })
-    );
-    chute.position.y = 4.06;
-    machine.add(chute);
-
-    // Balls tumbling inside the dome (letter colors softened toward pastel).
-    const n = 26;
-    const geo = new THREE.SphereGeometry(0.16, 14, 12);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.05 });
-    this.innerBalls = new THREE.InstancedMesh(geo, mat, n);
-    const white = new THREE.Color(0xffffff);
-    const cols = Object.values(LETTER_COLORS).map((c) => new THREE.Color(c).lerp(white, 0.15));
-    for (let i = 0; i < n; i++) {
-      const r = 0.35 + Math.random() * 0.75;
-      this.innerData.push({
-        p: new THREE.Vector3().randomDirection().multiplyScalar(r),
-        axis: new THREE.Vector3().randomDirection(),
-        speed: 0.6 + Math.random() * 1.2,
-        r,
-      });
-      this.innerBalls.setColorAt(i, cols[i % cols.length]);
-    }
-    if (this.innerBalls.instanceColor) this.innerBalls.instanceColor.needsUpdate = true;
-    this.innerBalls.position.y = 2.75;
-    machine.add(this.innerBalls);
-
-    this.scene.add(machine);
-  }
-
-  // --- shared toon pieces for the exploration variants ---------------------
-
   /** Cream cell-shaded podium disc grounding every toon machine. */
   private toonPodium(machine: THREE.Group) {
     // Lift the disc a hair off the floor and the gold lip clear of the disc top
@@ -394,8 +269,8 @@ export class BingoScene3D {
     machine.add(this.innerOutline);
   }
 
-  // --- variant 1: toon gumball globe ---------------------------------------
-  private buildMachineGumball() {
+  /** The machine: a glass globe of tumbling balls on a gumball body. */
+  private buildMachine() {
     const machine = new THREE.Group();
     this.toonPodium(machine);
 
@@ -426,10 +301,10 @@ export class BingoScene3D {
 
     // Toon glass globe + rim-shader outline + cartoon shine.
     const globeGeo = new THREE.SphereGeometry(1.3, 40, 28);
-    this.dome = new THREE.Mesh(globeGeo, toonGlass(0.24));
-    this.dome.position.y = 3.0;
-    this.dome.renderOrder = 5;
-    machine.add(this.dome);
+    const globe = new THREE.Mesh(globeGeo, toonGlass(0.24));
+    globe.position.y = 3.0;
+    globe.renderOrder = 5;
+    machine.add(globe);
     const rim = new THREE.Mesh(globeGeo, glassRimMat());
     rim.position.y = 3.0;
     rim.renderOrder = 6;
@@ -443,143 +318,6 @@ export class BingoScene3D {
     machine.add(port);
 
     this.buildToonBalls(machine, { count: 26, ballR: 0.17, maxR: 1.0, y: 3.0, yScale: 0.72, yOff: -0.18 });
-    this.scene.add(machine);
-  }
-
-  // --- variant 2: toon wire-cage lottery drum ------------------------------
-  private buildMachineCage() {
-    const machine = new THREE.Group();
-    this.toonPodium(machine);
-
-    // Green base bar + two tapered legs holding the drum axle.
-    const bar = outlined(new THREE.BoxGeometry(3.5, 0.52, 1.05), toon(PAL.machineGreen), 1.03, 1.12);
-    bar.position.y = 0.52;
-    machine.add(bar);
-    machine.add(cloverBadge(0.42, -0.95, 0.55, 0.56, 0));
-    for (const s of [-1, 1]) {
-      const leg = outlined(new THREE.CylinderGeometry(0.13, 0.2, 2.0, 20), toon(PAL.machineGreenDark), 1.09);
-      leg.position.set(s * 1.42, 1.72, 0);
-      leg.rotation.z = -s * 0.07;
-      machine.add(leg);
-      const hub = outlined(new THREE.CylinderGeometry(0.2, 0.2, 0.34, 18), toon(PAL.gold), 1.12);
-      hub.rotation.z = Math.PI / 2;
-      hub.position.set(s * 1.32, 2.65, 0);
-      machine.add(hub);
-    }
-
-    // Hand crank on the right hub.
-    const arm = outlined(new THREE.BoxGeometry(0.09, 0.5, 0.09), toon(PAL.gold), 1.2);
-    arm.position.set(1.6, 2.45, 0);
-    machine.add(arm);
-    const knob = outlined(new THREE.SphereGeometry(0.11, 14, 12), toon(PAL.cream), 1.14);
-    knob.position.set(1.6, 2.2, 0);
-    machine.add(knob);
-
-    // The spinning cage itself: hoops around the axle + meridian ribs.
-    const cage = new THREE.Group();
-    cage.position.y = 2.65;
-    const cageGold = 0xd8ab4e;
-    const hoops: [number, number][] = [[0, 1.14], [0.52, 1.0], [-0.52, 1.0], [0.9, 0.6], [-0.9, 0.6]];
-    for (const [x, r] of hoops) {
-      const hoop = outlinedTorus(r, 0.045, toon(cageGold));
-      hoop.rotation.y = Math.PI / 2;
-      hoop.position.x = x;
-      cage.add(hoop);
-    }
-    for (let k = 0; k < 4; k++) {
-      const rib = outlinedTorus(1.14, 0.038, toon(cageGold));
-      rib.rotation.x = (k * Math.PI) / 4;
-      cage.add(rib);
-    }
-    machine.add(cage);
-    this.cageSpin = cage;
-
-    // Short chute half-pipe from the drum down to a cream tray on the base.
-    const chute = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.21, 0.24, 0.75, 16, 1, true, 0, Math.PI),
-      new THREE.MeshToonMaterial({ color: cageGold, gradientMap: toonGradient(), side: THREE.DoubleSide })
-    );
-    chute.position.set(0.62, 1.28, 0.78);
-    chute.rotation.set(-0.95, 0, 0.35);
-    machine.add(chute);
-    const tray = outlined(new THREE.CylinderGeometry(0.5, 0.6, 0.22, 26), toon(PAL.cream), 1.04, 1.35);
-    tray.position.set(0.95, 0.62, 1.15);
-    machine.add(tray);
-    const restCols = [0x74a5f0, 0x4fc79f];
-    for (let i = 0; i < 2; i++) {
-      const rb = outlined(new THREE.SphereGeometry(0.15, 14, 12), toon(restCols[i]), 1.14);
-      rb.position.set(0.95 + (i === 0 ? -0.15 : 0.17), 0.86, 1.13 + (i === 0 ? 0.07 : -0.06));
-      machine.add(rb);
-    }
-
-    this.buildToonBalls(machine, { count: 24, ballR: 0.16, maxR: 0.82, y: 2.65, yScale: 0.85, yOff: 0 });
-    this.scene.add(machine);
-  }
-
-  // --- variant 3: toon capsule blower --------------------------------------
-  private buildMachineBlower() {
-    const machine = new THREE.Group();
-    this.toonPodium(machine);
-
-    // Rounded green base pod with cream control panel + gold button.
-    const pod = outlined(new THREE.CylinderGeometry(1.28, 1.5, 1.05, 40), toon(PAL.machineGreen), 1.03);
-    pod.position.y = 0.78;
-    machine.add(pod);
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(1.31, 0.06, 10, 48), toon(PAL.gold));
-    belt.rotation.x = Math.PI / 2;
-    belt.position.y = 1.28;
-    machine.add(belt);
-    const panel = outlined(new THREE.BoxGeometry(0.92, 0.44, 0.14), toon(PAL.cream), 1.06);
-    panel.position.set(0, 0.72, 1.42);
-    panel.rotation.x = -0.12;
-    machine.add(panel);
-    const button = outlined(new THREE.CylinderGeometry(0.11, 0.13, 0.09, 18), toon(PAL.gold), 1.15, 1.6);
-    button.position.set(0.24, 0.74, 1.5);
-    button.rotation.x = Math.PI / 2 - 0.12;
-    machine.add(button);
-    const lamp = outlined(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 14), toon(0xf2c9cf), 1.18, 1.7);
-    lamp.position.set(-0.24, 0.74, 1.5);
-    lamp.rotation.x = Math.PI / 2 - 0.12;
-    machine.add(lamp);
-    machine.add(cloverBadge(0.44, 0, 1.06, 1.44, -0.1));
-
-    // Neck ring where the tank seats.
-    const neck = outlined(new THREE.CylinderGeometry(0.8, 1.05, 0.32, 32), toon(PAL.machineGreenDark), 1.045, 1.25);
-    neck.position.y = 1.44;
-    machine.add(neck);
-
-    // Toon glass capsule tank + rim outline + shine.
-    const tankGeo = new THREE.CapsuleGeometry(0.94, 0.95, 6, 28);
-    this.dome = new THREE.Mesh(tankGeo, toonGlass(0.22));
-    this.dome.position.y = 2.72;
-    this.dome.renderOrder = 5;
-    machine.add(this.dome);
-    const rim = new THREE.Mesh(tankGeo, glassRimMat());
-    rim.position.y = 2.72;
-    rim.renderOrder = 6;
-    machine.add(rim);
-    machine.add(shineBlob(-0.46, 3.5, 0.68, 0.24, 0.62));
-    machine.add(shineBlob(-0.26, 2.85, 0.82, 0.08, 0.12));
-
-    // Gold collar + clear riser tube where the drawn ball rides up.
-    const collar = outlined(new THREE.CylinderGeometry(0.3, 0.42, 0.26, 24), toon(PAL.gold), 1.08, 1.3);
-    collar.position.y = 4.12;
-    machine.add(collar);
-    const tubeGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.85, 20, 1, true);
-    const tube = new THREE.Mesh(tubeGeo, toonGlass(0.2));
-    tube.position.y = 4.5;
-    tube.renderOrder = 5;
-    machine.add(tube);
-    const tubeEdge = new THREE.Mesh(tubeGeo, glassRimMat());
-    tubeEdge.position.y = 4.5;
-    tubeEdge.renderOrder = 6;
-    machine.add(tubeEdge);
-    const tubeRim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.05, 10, 24), toon(PAL.gold));
-    tubeRim.rotation.x = Math.PI / 2;
-    tubeRim.position.y = 4.94;
-    machine.add(tubeRim);
-
-    this.buildToonBalls(machine, { count: 30, ballR: 0.15, maxR: 0.68, y: 2.72, yScale: 0.62, yOff: -0.55, speed: 1.5 });
     this.scene.add(machine);
   }
 
@@ -633,7 +371,7 @@ export class BingoScene3D {
       geo,
       new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 1, depthWrite: false })
     );
-    this.burstStart = this.clock.elapsedTime;
+    this.burstStart = this.time;
     this.scene.add(this.burst);
   }
 
@@ -895,7 +633,7 @@ export class BingoScene3D {
     }
   }
 
-  // -------------------------------------------------------- hover + spotlight
+  // ---------------------------------------------------------------- spotlight
   /** Dim every avatar except the highlighted one (spotlight). null clears it. */
   setHighlight(userId: string | null): void {
     const info = userId ? this.idOf.get(userId) : undefined;
@@ -908,11 +646,6 @@ export class BingoScene3D {
       this.farMat.uniforms.uHiActive.value = active;
       this.farMat.uniforms.uHiId.value = info && info.far ? info.id : -1;
     }
-  }
-
-  /** React callback for scene-avatar hover: (userId|null, clientX, clientY). */
-  setHoverCallback(fn: (userId: string | null, x: number, y: number) => void): void {
-    this.hoverCb = fn;
   }
 
   /** Toggle the gentle automatic camera drift (user drag still works either way). */
@@ -930,47 +663,11 @@ export class BingoScene3D {
     return { x: (v.x * 0.5 + 0.5) * rect.width + rect.left, y: (-v.y * 0.5 + 0.5) * rect.height + rect.top };
   }
 
-  /** Nearest avatar to the pointer (screen space); notifies on change. */
-  private pickHover(): void {
-    if (!this.hoverCb) return;
-    const rect = this.canvas.getBoundingClientRect();
-    const px = this.pointerPx.x, py = this.pointerPx.y;
-    let bestId: string | null = null;
-    let bestD = 28; // px threshold
-    const v = new THREE.Vector3();
-    for (const c of this.crowdPositions) {
-      v.copy(c.pos).project(this.camera);
-      if (v.z > 1) continue;
-      const sx = (v.x * 0.5 + 0.5) * rect.width + rect.left;
-      const sy = (-v.y * 0.5 + 0.5) * rect.height + rect.top;
-      const d = Math.hypot(sx - px, sy - py);
-      if (d < bestD) { bestD = d; bestId = c.userId; }
-    }
-    if (bestId === this.dwellCandidate) return; // same target: keep timer/state
-    this.dwellCandidate = bestId;
-    if (this.dwellTimer != null) { clearTimeout(this.dwellTimer); this.dwellTimer = null; }
-    // Moving off (or onto a different avatar) drops any active hover immediately.
-    if (this.lastHoverId !== null && this.lastHoverId !== bestId) {
-      this.lastHoverId = null;
-      this.hoverCb(null, 0, 0);
-    }
-    // Commit only after resting on the same avatar for HOVER_DWELL_MS.
-    if (bestId) {
-      this.dwellTimer = window.setTimeout(() => {
-        this.dwellTimer = null;
-        if (this.dwellCandidate === bestId && this.hoverCb) {
-          this.lastHoverId = bestId;
-          const s = this.worldToScreen(bestId);
-          this.hoverCb(bestId, s?.x ?? this.pointerPx.x, s?.y ?? this.pointerPx.y);
-        }
-      }, HOVER_DWELL_MS);
-    }
-  }
-
   // ------------------------------------------------------------ ball flight
   /** Dispense a ball: agitate the dome, then fly it up toward the display. */
-  drawBall(letter: BingoLetter, number: number) {
+  drawBall(letter: BingoLetter, number: number, scale = 1) {
     this.agitate = 1;
+    this.flyMs = 1.35 * scale;
     if (this.flyBall) {
       this.scene.remove(this.flyBall);
       disposeBallMesh(this.flyBall);
@@ -987,9 +684,9 @@ export class BingoScene3D {
     c.beginPath(); c.ellipse(128, 64, 52, 44, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#0f172a";
     c.textAlign = "center";
-    c.font = "bold 30px system-ui, sans-serif";
+    c.font = '800 30px "Bricolage Grotesque Variable", system-ui, sans-serif';
     c.fillText(letter, 128, 56);
-    c.font = "bold 34px system-ui, sans-serif";
+    c.font = '800 34px "Bricolage Grotesque Variable", system-ui, sans-serif';
     c.fillText(String(number), 128, 92);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -999,17 +696,15 @@ export class BingoScene3D {
       new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.05 })
     );
     ball.position.set(0, 2.8, 0);
-    if (MACHINE_VARIANT !== 0) {
-      // Toon variants: ink outline shell travels with the drawn ball.
-      const shell = new THREE.Mesh(
-        new THREE.SphereGeometry(0.34 * 1.09, 26, 20),
-        new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })
-      );
-      ball.add(shell);
-    }
+    // The ink outline travels with the ball.
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34 * 1.09, 26, 20),
+      new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })
+    );
+    ball.add(shell);
     this.scene.add(ball);
     this.flyBall = ball;
-    this.flyStart = this.clock.elapsedTime;
+    this.flyStart = this.time;
     this.flyCurve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(0, 2.9, 0),
       new THREE.Vector3(0.5, 5.8, 1.4),
@@ -1034,6 +729,8 @@ export class BingoScene3D {
       this.camBase.set(3.2, 6.6, 13.8);
       this.camLook.set(0, 2.2, 0);
     }
+    // On a phone the cards cover the lower half: lift the machine above them.
+    if (narrow) this.camera.setViewOffset(w, h, 0, Math.round(h * 0.17), w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     // Reset the camera to its framing base (also the initial constructor call).
     // Resizes are rare, so snapping the orbit back here is acceptable.
@@ -1044,26 +741,11 @@ export class BingoScene3D {
     }
   };
 
-  private onPointer = (e: PointerEvent) => {
-    this.pointer.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
-    // Avatar hover is MOUSE-ONLY: touch has no hover, and picking while
-    // drag-orbiting on mobile would flicker the card/spotlight. Also require the
-    // pointer be over the canvas (not a HUD panel on top).
-    if (e.pointerType === "mouse" && e.target === this.canvas) {
-      this.pointerPx.set(e.clientX, e.clientY);
-      this.pickHover();
-    } else {
-      // Over a HUD panel (or non-mouse): cancel any pending/active scene hover.
-      if (this.dwellTimer != null) { clearTimeout(this.dwellTimer); this.dwellTimer = null; }
-      this.dwellCandidate = null;
-      if (this.lastHoverId !== null) { this.lastHoverId = null; this.hoverCb?.(null, 0, 0); }
-    }
-  };
-
-  private frame = () => {
+  private frame = (now: number) => {
     if (this.disposed) return;
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const t = this.clock.elapsedTime;
+    const dt = Math.min((now - this.lastFrame) / 1000, 0.05);
+    this.lastFrame = now;
+    const t = (this.time += dt);
 
     // User-driven camera: OrbitControls (drag to orbit, wheel to zoom).
     this.controls.update();
@@ -1089,9 +771,9 @@ export class BingoScene3D {
     this.innerBalls.instanceMatrix.needsUpdate = true;
     if (this.innerOutline) this.innerOutline.instanceMatrix.needsUpdate = true;
 
-    // Flying ball along its curve (1.35s), then a quick pop-out.
+    // Flying ball along its curve, then a quick pop-out.
     if (this.flyBall && this.flyCurve) {
-      const ft = (t - this.flyStart) / 1.35;
+      const ft = (t - this.flyStart) / this.flyMs;
       if (ft <= 1) {
         const e = easeInOutCubic(Math.min(ft, 1));
         this.flyCurve.getPoint(e, this.flyBall.position);
@@ -1161,8 +843,6 @@ export class BingoScene3D {
     this.hiMix += (hiTarget - this.hiMix) * (1 - Math.exp(-dt * 3.0));
     if (this.crowdMat) { this.crowdMat.uniforms.uTime.value = t; this.crowdMat.uniforms.uHiMix.value = this.hiMix; }
     if (this.farMat) { this.farMat.uniforms.uTime.value = t; this.farMat.uniforms.uHiMix.value = this.hiMix; }
-    if (MACHINE_VARIANT === 0 && this.dome) this.dome.rotation.y = t * 0.15;
-    if (this.cageSpin) this.cageSpin.rotation.x -= dt * (0.6 + this.agitate * 2.6);
 
     this.renderer.render(this.scene, this.camera);
   };
@@ -1172,7 +852,6 @@ export class BingoScene3D {
     this.controls.dispose();
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("resize", this.onResize);
-    window.removeEventListener("pointermove", this.onPointer);
     this.atlas.dispose();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -1393,12 +1072,6 @@ function outlined(geo: THREE.BufferGeometry, mat: THREE.Material, thick = 1.045,
 }
 
 /** Torus + proper hull (fatter tube, same major radius) for cage bars. */
-function outlinedTorus(r: number, tube: number, mat: THREE.Material): THREE.Group {
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(r, tube + 0.022, 8, 40), new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })));
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 40), mat));
-  return g;
-}
 
 /** Classic cartoon glass shine: soft white blob stuck to the glass surface. */
 function shineBlob(x: number, y: number, z: number, sx: number, sy: number): THREE.Mesh {

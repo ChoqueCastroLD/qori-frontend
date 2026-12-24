@@ -2,321 +2,210 @@
 import Layout from "../layouts/Layout.astro";
 import Icon from "../components/Icon.astro";
 import RaffleCard from "../components/RaffleCard.astro";
+import RaffleImage from "../components/RaffleImage.astro";
+import Avatar from "../components/ui/Avatar.astro";
+import Lingotes from "../components/ui/Lingotes.astro";
+import Usd from "../components/ui/Usd.astro";
+import Faq from "../components/Faq.astro";
+import Countdown from "../components/Countdown.tsx";
+import NotifyMe from "../components/ui/NotifyMe.tsx";
+import LiveProof from "../components/LiveProof.tsx";
 import { ssrGet, type Raffle } from "../lib/api";
-import { lingotes, usd } from "../lib/format";
+import { num, pct, unitName, usd } from "../lib/format";
+import { limaDate } from "../lib/time";
+import { FAQS } from "../lib/faq";
 
-const raffles = await ssrGet<Raffle[]>("/raffles", []);
-const suertudos = (await ssrGet<{ suertudos: any[] }>("/suertudos/top", { suertudos: [] })).suertudos ?? [];
-const active = raffles.filter((r) => r.status === "OPEN" || r.status === "CLOSED").slice(0, 3);
-// Finished raffles: most recent first (by draw date).
-const drawnAll = raffles
+const [raffles, top] = await Promise.all([
+  ssrGet<Raffle[]>("/raffles", []),
+  ssrGet<{ suertudos: any[] }>("/suertudos/top", { suertudos: [] }),
+]);
+const now = Date.now();
+const live = raffles.filter((r) => (r.status === "DRAWING" || r.status === "CLOSED") && !r.blocked);
+// Soonest first: the next draw is the most interesting thing on the site.
+const open = raffles
+  .filter((r) => r.status === "OPEN" && !r.blocked && r.closesAt && new Date(r.closesAt).getTime() > now)
+  .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime());
+const drawn = raffles
   .filter((r) => r.status === "DRAWN")
-  .sort((a, b) => new Date(b.drawnAt ?? b.closesAt ?? 0).getTime() - new Date(a.drawnAt ?? a.closesAt ?? 0).getTime());
-const past = drawnAll.slice(0, 20);
+  .sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
 
-// Public track record: prizes delivered, total value, and how many winners.
-const prizesDelivered = drawnAll.length;
-const winnersTotal = drawnAll.reduce((s, r) => s + (r.winners?.length || r.winnersCount || 1), 0);
-const prizeUsdTotal = drawnAll.reduce((s, r) => s + (r.prizeValue ?? 0), 0);
+const hero = live[0] ?? open[0] ?? null;
+const isLive = !!hero && live.includes(hero);
+// Full rows only: a lone card under three looks like a mistake.
+const others = [...live, ...open].filter((r) => r !== hero);
+const rest = others.slice(0, others.length >= 6 ? 6 : 3);
+const lastDraw = drawn.find((r) => !r.legacy);
+const winners = drawn.flatMap((r) => r.winners.map((w) => ({ r, w }))).slice(0, 14);
+const totals = { raffles: drawn.length, winners: drawn.reduce((s, r) => s + r.winners.length, 0), usd: drawn.reduce((s, r) => s + r.prizeValue, 0) };
+const heroHref = hero ? (hero.kind === "BINGO" && isLive ? `/bingo/${hero.slug}` : `/sorteos/${hero.slug}`) : "/sorteos";
 
-// Hero is driven by the top BUYABLE raffle (most sales, then soonest to close).
-// Blocked raffles still appear in the grid, just not as the hero CTA.
-const featured = [...raffles.filter((r) => (r.status === "OPEN" || r.status === "CLOSED") && !r.blocked)].sort((a, b) => {
-  const sold = (b.ticketsSold ?? 0) - (a.ticketsSold ?? 0);
-  if (sold !== 0) return sold;
-  const ta = a.closesAt ? new Date(a.closesAt).getTime() : Infinity;
-  const tb = b.closesAt ? new Date(b.closesAt).getTime() : Infinity;
-  return ta - tb;
-})[0] ?? null;
-
-const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", ...opts }).format(new Date(iso));
-const heroDate = featured?.closesAt ? fmt(featured.closesAt, { day: "numeric", month: "long" }) : null;
-const heroTime = featured?.closesAt ? fmt(featured.closesAt, { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
-
-const faqs = [
-  {
-    q: "¿Qué es qori?",
-    a: "Sorteos de productos para toda Latinoamérica. Compras un ticket con número único, el sorteo se hace en vivo en una fecha fija y tú mismo puedes revisar el resultado.",
-  },
-  {
-    q: "¿Cómo funciona el Bingo?",
-    a: "En los sorteos tipo Bingo compras tarjetas (cartones de 75 bolas, B-I-N-G-O) en vez de tickets. Hasta 5 minutos antes puedes elegir tus números o regenerar tus tarjetas. A la hora del sorteo, la página se convierte en una sala 3D en vivo donde se cantan las bolas; gana quien complete primero una tarjeta entera (cartón lleno). Si hay empate, el premio se reparte. El orden de las bolas es provably-fair y verificable. ¿Quieres verlo? Mira la demo en qori.cc/bingo-demo.",
-  },
-  {
-    q: "¿Cómo los contacto si tengo un problema?",
-    a: "Escríbenos a support@qori.cc. Atendemos 24/7 y te responde una persona.",
-  },
-  {
-    q: "¿Qué son los lingotes y por qué no pago directo?",
-    a: "Los lingotes son tu saldo en qori: 10 lingotes = 1 USD. Los recargas con PayPal (tarjeta) o cripto (USDT). Tener saldo te permite entrar a varios sorteos sin volver a pagar cada vez, y si un sorteo se cancela, tus lingotes vuelven a tu cuenta al instante.",
-  },
-  {
-    q: "¿Cómo sé que mi número tiene chances reales?",
-    a: 'Porque el número ganador no lo elegimos nosotros. Lo produce drand, una fuente pública de azar, y al terminar publicamos todos los datos para que lo revises tú mismo. Prueba el botón "Revisar" en cualquier sorteo terminado.',
-  },
-  {
-    q: "¿Cuándo es el sorteo?",
-    a: "Cada sorteo tiene fecha, hora y un mínimo de tickets. Si se alcanza el mínimo, ese día ves salir tu número en vivo. Si al llegar la fecha de cierre no se alcanzó el mínimo, el sorteo se cancela y tus lingotes vuelven íntegros a tu saldo al instante.",
-  },
-  {
-    q: "Si el sorteo se cancela, ¿pierdo mi dinero?",
-    a: "No. Tus lingotes vuelven íntegros a tu saldo qori para que los uses en otro sorteo.",
-  },
-  {
-    q: "Salió mi número. ¿Cómo recibo mi premio?",
-    a: "Te escribimos al correo y teléfono de tu cuenta dentro de 24 a 48 horas. Verificamos tu identidad (debes ser mayor de 18) y coordinamos la entrega. El envío a tu país está incluido. Publicamos la foto de tu entrega en Ganadores solo si tú quieres.",
-  },
-  {
-    q: "¿Puedo ver los sorteos anteriores?",
-    a: "Sí. En Ganadores están todos, con grabación y datos para revisarlos.",
-  },
-  {
-    q: "¿Gano algo por invitar amigos?",
-    a: "Sí. Comparte tu código y recibes 10 lingotes cuando tu amigo hace su primera compra.",
-  },
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "Organization", name: "qori", url: "https://qori.cc", logo: "https://qori.cc/icons/icon-512.png", email: "support@qori.cc" },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "qori", url: "https://qori.cc", inLanguage: "es" },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
 ];
-
-const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: { "@type": "Answer", text: f.a },
-  })),
-};
-
-const orgJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "qori",
-  url: "https://qori.cc",
-  logo: "https://qori.cc/og.png",
-  description: "Sorteos de productos con premios reales, transparentes y verificables (provably-fair) para Latinoamérica.",
-  areaServed: ["PE", "MX", "CO", "CL", "AR", "EC", "BO"],
-};
+const steps = [
+  ["ticket", "Entra", "Elige un sorteo y toma tus tickets o tarjetas. Muchos son gratis; los demás se pagan con lingotes, desde medio dólar."],
+  ["play", "Míralo en vivo", "A la hora fijada arranca el show, al mismo tiempo para todos. Los tickets van cayendo hasta que queda el ganador."],
+  ["shield", "Compruébalo", "Al terminar publicamos todos los datos. Con un botón, tu navegador repite el sorteo y confirma que sale el mismo resultado."],
+];
 ---
 
-<Layout>
-  <!-- Hero -->
-  <section class="mx-auto max-w-6xl px-5 pt-16 pb-10 text-center">
-    {featured ? (
-      <>
-        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm font-medium text-slate-600">
-          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-          Sorteo en vivo{heroDate && ` · ${heroDate}`}{heroTime && ` · ${heroTime} hora Perú`}
-        </span>
-        <h1 class="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-6xl">
-          ¿Te animas a ganar <span class="text-emerald-700">{featured.title}</span> por {lingotes(featured.ticketPrice)}
-          <img src="/lingote.png" alt="lingotes" class="inline-block h-[0.8em] w-[0.8em] align-[-0.02em]" />?
-          Compra un ticket y {heroDate ? `el ${heroDate}` : "ese día"} puede ser tu día.
-        </h1>
-        <p class="mx-auto mt-5 max-w-2xl text-lg text-slate-500">
-          Tu ticket tiene un número único. El día del sorteo lo ves salir en vivo, y al terminar puedes revisar el resultado tú mismo.
-        </p>
-        {featured.prizeValue > 0 && (
-          <p class="mt-3 text-sm text-slate-500" data-usd={(featured.prizeValue / 100).toFixed(2)}>Valor aprox. del premio {usd(featured.prizeValue)}</p>
-        )}
-        <div class="mt-8 flex items-center justify-center gap-3">
-          <a href={`/sorteos/${featured.slug}`} class="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">Quiero mi ticket</a>
-          <a href="/como-funciona" class="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Ver cómo funciona</a>
-        </div>
-      </>
-    ) : (
-      <>
-        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm font-medium text-slate-600">
-          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-          Sorteos en vivo
-        </span>
-        <h1 class="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-6xl">
-          Compra un ticket y <span class="text-emerald-700">gana en vivo</span>
-        </h1>
-        <p class="mx-auto mt-5 max-w-2xl text-lg text-slate-500">
-          Tu ticket tiene un número único. El día del sorteo lo ves salir en vivo, y al terminar puedes revisar el resultado tú mismo.
-        </p>
-        <div class="mt-8 flex items-center justify-center gap-3">
-          <a href="/sorteos" class="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">Quiero mi ticket</a>
-          <a href="/como-funciona" class="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Ver cómo funciona</a>
-        </div>
-      </>
-    )}
-
-    <div class="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-3">
-      {[
-        ["hash", "Tu número queda registrado desde que lo compras"],
-        ["live", "Sorteo en vivo, en fecha y hora fijas"],
-        ["refresh", "Si el sorteo no se realiza, recuperas tus lingotes"],
-      ].map(([icon, text]) => (
-        <div class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm text-slate-600">
-          <Icon name={icon} class="h-4 w-4 shrink-0 text-emerald-700" />
-          <span>{text}</span>
-        </div>
-      ))}
-    </div>
-
-    {prizesDelivered > 0 && (
-      <p class="mt-6 inline-flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-slate-500">
-        <Icon name="trophy" class="h-4 w-4 text-amber-400" />
-        Ya entregamos <strong class="font-semibold text-slate-700">{prizesDelivered.toLocaleString("es-PE")} premios</strong>
-        a <strong class="font-semibold text-slate-700">{winnersTotal.toLocaleString("es-PE")} ganadores</strong>.
-        <a href="/ganadores" class="font-semibold text-emerald-700 hover:underline">Verlos</a>
-      </p>
-    )}
-  </section>
-
-  <!-- Active raffles -->
-  <section class="mx-auto max-w-6xl px-5 py-10">
-    <div class="mb-6 flex items-end justify-between">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-900">Elige tu próximo premio</h2>
-        <p class="text-sm text-slate-500">Cada ticket es un número único a tu nombre.</p>
-      </div>
-      <a href="/sorteos" class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline">Ver todos <Icon name="arrow-right" class="h-4 w-4" /></a>
-    </div>
-    {active.length === 0 ? (
-      <p class="rounded-xl border border-dashed border-slate-200 p-10 text-center text-slate-500">No hay sorteos activos ahora mismo.</p>
-    ) : (
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {active.map((r) => <RaffleCard raffle={r} />)}
-      </div>
-    )}
-  </section>
-
-  <!-- Top Suertudos -->
-  {suertudos.length > 0 && (
-    <section class="mx-auto max-w-4xl px-5 py-10">
-      <div class="mb-6 text-center">
-        <h2 class="flex items-center justify-center gap-2 text-2xl font-bold text-slate-900">
-          <Icon name="star" class="h-6 w-6 text-amber-400" /> Top Suertudos
-        </h2>
-        <p class="mt-1 text-sm text-slate-500">Los Suertudos con más lingotes. Compra lingotes con dinero real y entra al club de sorteos exclusivos.</p>
-      </div>
-      <div class="grid gap-2.5 sm:grid-cols-2">
-        {suertudos.map((s) => {
-          const medal = s.rank === 1 ? "from-amber-400 to-yellow-500 text-white" : s.rank === 2 ? "from-slate-300 to-slate-400 text-white" : s.rank === 3 ? "from-orange-400 to-amber-700 text-white" : "bg-slate-100 text-slate-500";
-          const grad = s.rank <= 3;
-          return (
-            <a href={s.username ? `/u/${s.username}` : "#"} class={`flex items-center gap-3 rounded-xl border bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-md ${s.rank === 1 ? "border-amber-300 ring-1 ring-amber-200" : "border-slate-200"} ${s.username ? "" : "pointer-events-none"}`}>
-              <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${grad ? `bg-gradient-to-br ${medal}` : "bg-slate-100 text-slate-500"}`}>{s.rank}</span>
-              {s.avatarUrl
-                ? <img src={s.avatarUrl} class="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-amber-400" alt="" loading="lazy" />
-                : <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-500 ring-2 ring-amber-400">{(s.nickname || s.username || "?")[0].toUpperCase()}</span>}
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-sm font-semibold text-slate-900">{s.nickname || (s.username ? `@${s.username}` : "Suertudo")}</div>
-                {s.username && <div class="truncate text-xs text-slate-400">@{s.username}</div>}
-              </div>
-              <span class="flex shrink-0 items-center gap-1 text-sm font-bold text-amber-600">{lingotes(s.lingotes)} <img src="/lingote.png" alt="lingotes" class="h-4 w-4" /></span>
+<Layout jsonLd={jsonLd}>
+  {hero ? (
+    <section class={isLive ? "bg-slate-900 text-white" : "bg-slate-50"}>
+      <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-16 lg:pt-14">
+        <div class="order-2 lg:order-1">
+          <p class={`inline-flex items-center gap-2 text-sm font-bold ${isLive ? "text-red-400" : "text-emerald-800"}`}>
+            {isLive ? <><span class="live-dot" /> En vivo ahora</> : <><Icon name="calendar" class="h-4.5 w-4.5" /> <span class="first-letter:uppercase" data-when={hero.closesAt}>{limaDate(hero.closesAt!, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}</span></>}
+          </p>
+          <h1 class={`mt-3 text-[2.5rem] font-extrabold leading-[1.04] sm:text-6xl ${isLive ? "text-white" : "text-slate-900"}`}>{hero.title}</h1>
+          <p class={`mt-4 max-w-lg text-lg leading-relaxed ${isLive ? "text-white/75" : "text-slate-600"}`}>
+            {hero.prizeValue > 0 && <>Premio de <Usd cents={hero.prizeValue} class={isLive ? "text-white" : "text-slate-900"} />. </>}
+            {isLive
+              ? "El sorteo está ocurriendo. Entra a verlo con todos."
+              : hero.kind === "BINGO" ? "Bingo en vivo: elige tus números y gana quien llene primero su tarjeta." : "Se sortea en vivo y tú mismo puedes comprobar el resultado."}
+          </p>
+          {!isLive && <div class="mt-7"><Countdown client:load to={hero.closesAt!} /></div>}
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href={heroHref} class={`btn btn-lg ${isLive ? "bg-red-600 text-white hover:bg-red-500" : "btn-primary"}`}>
+              {isLive ? "Entrar a la sala" : hero.ticketPrice === 0 ? "Participar gratis" : <>Participar por <Lingotes n={hero.ticketPrice} /></>}
             </a>
-          );
-        })}
+            {!isLive && <NotifyMe client:visible label="Avísame" className="btn btn-lg btn-line" done="Te avisaremos" />}
+          </div>
+          {!isLive && hero.minTickets > 1 && <p class="mt-5 flex items-center gap-2 text-sm text-slate-500"><Icon name="refresh" class="h-4 w-4 shrink-0" /> Si no se llega al mínimo, recuperas tus lingotes al instante.</p>}
+        </div>
+
+        <a href={heroHref} class="ticket-edge group order-1 block lg:order-2" aria-hidden="true" tabindex="-1">
+          <div class="ticket [--cut:5.25rem]">
+            <RaffleImage src={hero.images[0]} alt={hero.title} eager sizes="(min-width:1024px) 540px, 94vw" class="aspect-[16/10]" />
+            <div class="relative flex h-21 items-center gap-5 px-6 text-slate-700">
+              <span class="perforation absolute inset-x-4 top-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex justify-between text-sm"><span><strong class="nums text-slate-900" data-live-sold={hero.slug}>{num(hero.ticketsSold)}</strong> de {num(hero.totalTickets)} {unitName(hero.kind)}</span>{hero.minTickets > 1 && hero.ticketsSold < hero.minTickets && <span class="text-slate-500">mínimo {num(hero.minTickets)}</span>}</div>
+                <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-500 transition-[width] duration-700" data-live-fill={hero.slug} style={`width:${pct(hero.ticketsSold, hero.totalTickets)}%`}></div></div>
+              </div>
+              <img src="/ticket.png" alt="" width="44" height="44" class="pixel h-11 w-11 shrink-0" />
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+  ) : (
+    <section class="bg-slate-50">
+      <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pb-20 lg:pt-16">
+        <div>
+          <h1 class="text-[2.6rem] font-extrabold leading-[1.03] text-slate-900 sm:text-6xl">Premios reales, sorteados <span class="text-emerald-700">en vivo</span></h1>
+          <p class="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">Entra gratis o por unos lingotes, mira salir al ganador en directo y comprueba el resultado tú mismo. El próximo sorteo se anuncia pronto.</p>
+          <div class="mt-8 flex max-w-md flex-col gap-3 sm:flex-row">
+            <NotifyMe client:load label="Avísame del próximo" className="btn btn-lg btn-primary" done="Te avisaremos del próximo" />
+            <a href="/registro" class="btn btn-lg btn-line">Crear mi cuenta</a>
+          </div>
+          <p class="mt-4 text-sm text-slate-500">Con tu cuenta lista entras en segundos cuando se abra, y también te avisamos por correo.</p>
+        </div>
+        {lastDraw && (
+          <a href={lastDraw.kind === "BINGO" ? `/bingo/${lastDraw.slug}` : `/sorteos/${lastDraw.slug}/show`} class="ticket-edge group block">
+            <div class="ticket [--cut:5.5rem]">
+              <div class="relative">
+                <RaffleImage src={lastDraw.images[0]} alt="" eager sizes="(min-width:1024px) 500px, 94vw" class="aspect-[16/10]" />
+                <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25 transition group-hover:bg-slate-950/10"><span class="flex h-18 w-18 items-center justify-center rounded-full bg-white text-emerald-800 shadow-lift transition group-hover:scale-110"><Icon name="play" class="h-8 w-8 translate-x-0.5" /></span></span>
+              </div>
+              <div class="relative flex h-22 items-center gap-3.5 px-6">
+                <span class="perforation absolute inset-x-4 top-0" aria-hidden="true"></span>
+                <Avatar src={lastDraw.winners[0]?.avatarUrl} name={lastDraw.winners[0]?.nickname} size={44} />
+                <div class="min-w-0"><p class="truncate font-bold text-slate-900">{lastDraw.winners[0]?.nickname ?? "Ganador"} ganó {lastDraw.title}</p><p class="text-sm text-slate-500">Mira cómo fue el último sorteo</p></div>
+              </div>
+            </div>
+          </a>
+        )}
       </div>
     </section>
   )}
 
-  <!-- How it works -->
-  <section class="border-y border-slate-100 bg-slate-50">
-    <div class="mx-auto max-w-6xl px-5 py-14">
-      <h2 class="text-center text-2xl font-bold text-slate-900">Tres pasos entre tú y tu premio</h2>
-      <div class="mx-auto mt-10 grid max-w-4xl gap-8 sm:grid-cols-3">
-        {[
-          ["1", "Compra tu ticket", "Recargas lingotes con PayPal (tarjeta) o cripto (USDT) (10 lingotes = 1 USD). Cada ticket que compras tiene un número único que ves en tu cuenta al instante. Y por cada ticket de un sorteo pagado te regalamos 1 lingote para el siguiente."],
-          ["2", "Mira salir tu número en vivo", "El día del sorteo a la hora fijada, se transmite en vivo para todos al mismo tiempo. El número ganador lo produce drand, una fuente pública de azar que usan proyectos en todo el mundo. Nosotros solo lo leemos en pantalla, igual que tú."],
-          ["3", "Revísalo con tus propios ojos", "Al terminar publicamos todos los datos del sorteo. Con un clic puedes repetirlo y ver que sale el mismo número. Sin saber programar, sin pedirle nada a nadie."],
-        ].map(([n, t, d]) => (
-          <div class="text-center">
-            <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-lg font-bold text-white">{n}</div>
-            <h3 class="mt-4 font-semibold text-slate-900">{t}</h3>
-            <p class="mt-2 text-sm text-slate-500">{d}</p>
-          </div>
+  {rest.length > 0 && (
+    <section class="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+      <div class="flex items-end justify-between gap-4"><h2 class="text-3xl font-extrabold text-slate-900">También abiertos</h2><a href="/sorteos" class="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-800 hover:underline">Ver todos <Icon name="arrow-right" class="h-4 w-4" /></a></div>
+      <div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{rest.map((r) => <RaffleCard raffle={r} />)}</div>
+    </section>
+  )}
+
+  {winners.length > 0 && (
+    <section class="pt-20">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 sm:px-6">
+        <div>
+          <h2 class="text-3xl font-extrabold text-slate-900">Ya ganaron</h2>
+          <p class="mt-2 text-slate-600"><strong class="nums text-slate-900">{num(totals.winners)} personas</strong> en {num(totals.raffles)} sorteos, <Usd cents={totals.usd} class="nums text-slate-900" /> en premios.</p>
+        </div>
+        <a href="/ganadores" class="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-800 hover:underline">Ver a todos <Icon name="arrow-right" class="h-4 w-4" /></a>
+      </div>
+      <ul class="scroll-x mt-7 scroll-px-4 gap-4 px-4 pb-3 sm:scroll-px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] sm:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
+        {winners.map(({ r, w }) => (
+          <li class="w-64">
+            <a href={`/sorteos/${r.slug}`} class="card flex h-full flex-col p-5 transition hover:border-slate-300 hover:shadow-card">
+              <div class="flex items-center gap-3"><Avatar src={w.avatarUrl} name={w.nickname} size={44} /><div class="min-w-0"><p class="truncate font-bold text-slate-900">{w.nickname ?? "Ganador"}</p><p class="text-sm text-slate-500" data-when={r.drawnAt} data-when-style="day">{limaDate(r.drawnAt!, { day: "numeric", month: "short", year: "numeric" })}</p></div></div>
+              <p class="mt-4 text-sm leading-snug text-slate-600 line-clamp-2">{r.title}</p>
+              <p class="mt-auto pt-3 font-display text-xl font-extrabold text-emerald-800">{w.shareUsd != null ? usd(w.shareUsd * 100) : r.winners.length > 1 ? `${w.position}.º lugar` : r.prizeValue > 0 ? usd(r.prizeValue) : "Premio"}</p>
+            </a>
+          </li>
         ))}
-      </div>
-    </div>
-  </section>
+      </ul>
+    </section>
+  )}
 
-  <!-- Trust -->
-  <section class="mx-auto max-w-4xl px-5 py-14">
-    <div class="rounded-2xl border border-slate-200 bg-white p-8">
-      <h2 class="text-center text-xl font-bold text-slate-900">Por qué tu número tiene las mismas chances que todos</h2>
-      <div class="mx-auto mt-8 grid max-w-3xl gap-6 sm:grid-cols-3">
-        <div class="flex flex-col gap-2">
-          <Icon name="lock" class="h-5 w-5 text-emerald-700" />
-          <p class="text-sm text-slate-500">Antes de vender el primer ticket publicamos una huella digital (hash) que fija las reglas del sorteo. Desde ese momento no se pueden cambiar sin que se note.</p>
-        </div>
-        <div class="flex flex-col gap-2">
-          <Icon name="bolt" class="h-5 w-5 text-emerald-700" />
-          <p class="text-sm text-slate-500">El número ganador lo produce drand, una fuente de azar pública e independiente. No la controlamos ni podemos adelantarnos a ella.</p>
-        </div>
-        <div class="flex flex-col gap-2">
-          <Icon name="check-circle" class="h-5 w-5 text-emerald-700" />
-          <p class="text-sm text-slate-500">Cuando termina el sorteo publicamos la semilla y todos los datos. Tú, o cualquiera, puede repetir el sorteo y obtener el mismo resultado.</p>
-        </div>
-      </div>
-      <p class="mt-8 text-center">
-        <a href="/como-funciona" class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline">Ver la explicación técnica completa <Icon name="arrow-right" class="h-4 w-4" /></a>
-      </p>
-    </div>
-  </section>
-
-  <!-- Winners -->
-  <section class="mx-auto max-w-6xl px-5 py-14">
-    <div class="mb-6 flex items-end justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-900">Los que ya se llevaron su premio</h2>
-        <p class="text-sm text-slate-500">Cada entrega es real y cada sorteo queda publicado para revisarlo.</p>
-      </div>
-      {past.length > 0 && (
-        <a href="/ganadores" class="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline">Ver todos <Icon name="arrow-right" class="h-4 w-4" /></a>
-      )}
-    </div>
-
-    {prizesDelivered > 0 && (
-      <div class="mb-8 grid gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
-          <div class="flex items-center gap-2 text-slate-400"><Icon name="trophy" class="h-4 w-4 text-amber-400" /><span class="text-xs font-medium">Premios entregados</span></div>
-          <div class="mt-2 text-2xl font-bold text-slate-900">{prizesDelivered.toLocaleString("es-PE")}</div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
-          <div class="flex items-center gap-2 text-slate-400"><Icon name="users" class="h-4 w-4 text-emerald-600" /><span class="text-xs font-medium">Ganadores</span></div>
-          <div class="mt-2 text-2xl font-bold text-slate-900">{winnersTotal.toLocaleString("es-PE")}</div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
-          <div class="flex items-center gap-2 text-slate-400"><Icon name="cash" class="h-4 w-4 text-emerald-600" /><span class="text-xs font-medium">Valor en premios</span></div>
-          <div class="mt-2 text-2xl font-bold text-emerald-700" data-usd={(prizeUsdTotal / 100).toFixed(2)}>{usd(prizeUsdTotal)}</div>
-        </div>
-      </div>
-    )}
-
-    {past.length > 0 ? (
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {past.map((r) => <RaffleCard raffle={r} />)}
-      </div>
-    ) : (
-      <p class="rounded-xl border border-dashed border-slate-200 p-10 text-center text-slate-500">
-        Aquí verás a cada ganador, la grabación y los datos para revisarlo. Y si tienes ticket, aquí puede aparecer tu nombre.
-      </p>
-    )}
-  </section>
-
-  <!-- FAQ -->
-  <section class="mx-auto max-w-3xl px-5 py-14">
-    <h2 class="text-center text-2xl font-bold text-slate-900">Preguntas frecuentes</h2>
-    <div class="mt-8 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
-      {faqs.map((f) => (
-        <details class="group px-6">
-          <summary class="flex cursor-pointer list-none items-center justify-between py-5 font-semibold text-slate-900">
-            {f.q}
-            <Icon name="plus" class="ml-4 h-4 w-4 text-slate-500 transition group-open:rotate-45" />
-          </summary>
-          <p class="pb-5 text-slate-500">{f.a}</p>
-        </details>
+  <section class="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
+    <h2 class="text-3xl font-extrabold text-slate-900">Así funciona</h2>
+    <ol class="mt-8 grid gap-x-10 gap-y-9 md:grid-cols-3">
+      {steps.map(([icon, t, d], i) => (
+        <li class="relative">
+          <div class="flex items-center gap-3"><span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800"><Icon name={icon} class="h-5.5 w-5.5" /></span><h3 class="font-display text-xl font-bold text-slate-900">{i + 1}. {t}</h3></div>
+          <p class="mt-3.5 leading-relaxed text-slate-600">{d}</p>
+        </li>
       ))}
-    </div>
-    <p class="mt-6 text-center text-sm text-slate-500">
-      ¿Otra duda? Escríbenos a <a href="mailto:support@qori.cc" class="font-semibold text-emerald-700 hover:underline">support@qori.cc</a>.
-    </p>
+    </ol>
   </section>
 
-  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
-  <script type="application/ld+json" set:html={JSON.stringify(orgJsonLd)} />
+  {lastDraw && (
+    <section class="mt-20 bg-slate-900 text-white">
+      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
+        <div>
+          <h2 class="text-3xl font-extrabold leading-tight sm:text-4xl">No nos creas. Compruébalo.</h2>
+          <p class="mt-5 text-lg leading-relaxed text-white/75">El ganador sale de drand, una fuente pública de azar que nadie controla, y la lista de participantes queda sellada antes de que ese valor exista. Aquí puedes repetir el último sorteo en tu propio navegador.</p>
+          <a href="/como-funciona" class="mt-6 inline-flex items-center gap-1.5 font-bold text-emerald-300 hover:underline">Ver la explicación completa <Icon name="arrow-right" class="h-4 w-4" /></a>
+        </div>
+        <LiveProof client:visible slug={lastDraw.slug} title={lastDraw.title} kind={lastDraw.kind} />
+      </div>
+    </section>
+  )}
+
+  <section class="mx-auto grid max-w-6xl gap-6 px-4 pt-20 sm:px-6 lg:grid-cols-2">
+    <div class="rounded-3xl bg-gold-50 p-7 sm:p-9">
+      <h2 class="text-2xl font-extrabold text-slate-900">Invita y gana lingotes</h2>
+      <p class="mt-3 leading-relaxed text-slate-700">Comparte tu enlace. Cuando un amigo entra con él, recarga y hace su primera compra, recibes <strong>10 lingotes</strong>, el equivalente a un dólar.</p>
+      <a href="/referidos" class="btn btn-gold mt-6">Obtener mi enlace</a>
+    </div>
+    {top.suertudos.length > 0 && (
+      <div class="card p-7 sm:p-9">
+        <div class="flex items-start justify-between gap-3"><h2 class="text-2xl font-extrabold text-slate-900">Top Suertudos</h2><img src="/lingote.png" alt="" width="36" height="36" class="pixel h-9 w-9" /></div>
+        <ol class="mt-5 space-y-3.5">
+          {top.suertudos.slice(0, 5).map((s) => {
+            const El = s.username ? "a" : "div";
+            return (
+              <li><El href={s.username ? `/u/${s.username}` : undefined} class="flex items-center gap-3">
+                <span class={`nums w-5 text-center font-display font-extrabold ${s.rank <= 3 ? "text-gold-700" : "text-slate-400"}`}>{s.rank}</span>
+                <Avatar src={s.avatarUrl} name={s.nickname ?? s.username} size={34} gold />
+                <span class="min-w-0 flex-1 truncate font-semibold text-slate-800">{s.nickname || s.username || "Suertudo"}</span>
+                <Lingotes n={s.lingotes} class="font-bold text-slate-900" />
+              </El></li>
+            );
+          })}
+        </ol>
+      </div>
+    )}
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 pt-20 sm:px-6">
+    <h2 class="mb-6 text-3xl font-extrabold text-slate-900">Preguntas frecuentes</h2>
+    <Faq items={FAQS} />
+    <p class="mt-6 text-slate-600">¿Otra duda? Escríbenos a <a href="mailto:support@qori.cc" class="font-bold text-emerald-800 hover:underline">support@qori.cc</a>.</p>
+  </section>
 </Layout>

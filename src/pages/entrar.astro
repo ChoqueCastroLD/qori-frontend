@@ -1,7 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import AuthShell from "../components/AuthShell.astro";
 import AuthForm from "../components/AuthForm.tsx";
 ---
-<Layout title="Entrar · qori">
-  <div class="px-5 py-12"><AuthForm client:load mode="login" /></div>
+<Layout title="Entrar | qori" description="Entra a tu cuenta de qori para participar en sorteos y bingos en vivo." bare>
+  <AuthShell><AuthForm client:load mode="login" /></AuthShell>
 </Layout>

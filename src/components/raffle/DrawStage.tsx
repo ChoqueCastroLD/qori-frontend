@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import Countdown from "../Countdown";
+import Icon from "../Icon";
+import { useServerNow } from "../ui/hooks";
+import { api, type Raffle } from "../../lib/api";
+import { live } from "../../lib/live";
+import { localDate, syncClock } from "../../lib/time";
+
+interface Props { slug: string; kind: string; closesAt: string; status: string; round: string | null; roundAt: string | null; root: string | null; }
+
+/**
+ * From the countdown to the first frame of the show. The half minute between
+ * closing the list and drawing is the most important one for trust, so instead
+ * of a spinner it tells what is happening and why nobody can cheat.
+ */
+export default function DrawStage(p: Props) {
+  const now = useServerNow(500);
+  const [r, setR] = useState(p);
+  const title = useRef("");
+  const left = now ? new Date(p.closesAt).getTime() - now : Infinity;
+  const over = left <= 0 || r.status !== "OPEN";
+
+  // From the last seconds on, follow the raffle until something happens.
+  const watching = left < 5000 || r.status !== "OPEN";
+  useEffect(() => {
+    if (!watching) return;
+    let stop = false, timer = 0;
+    const check = async () => {
+      const sent = Date.now();
+      const res = await api<Raffle & { serverNow: number }>(`/raffles/${p.slug}`);
+      if (stop) return;
+      if (res.ok) {
+        syncClock(res.data.serverNow, sent);
+        const d = res.data;
+        if (d.status === "DRAWING") { location.href = d.kind === "BINGO" ? `/bingo/${p.slug}` : `/sorteos/${p.slug}`; return; }
+        if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && new Date(d.closesAt).getTime() > new Date(p.closesAt).getTime() + 1000)) { location.reload(); return; }
+        setR({ ...p, status: d.status, round: d.fairness.drandRound, roundAt: d.fairness.drandRoundAt ?? null, root: d.fairness.ticketsRoot });
+      }
+      timer = window.setTimeout(check, 1500);
+    };
+    void check();
+    const off = live().on((e) => { if ("t" in e && e.t === "raffles") { window.clearTimeout(timer); void check(); } });
+    return () => { stop = true; window.clearTimeout(timer); off(); };
+  }, [watching, p]);
+
+  // Someone in another tab should notice it's about to start.
+  const calling = over || left <= 60_000;
+  useEffect(() => {
+    if (!calling) return;
+    title.current ||= document.title;
+    let on = false;
+    const id = window.setInterval(() => { on = !on; document.title = on ? "Empieza ahora | qori" : title.current; }, 1000);
+    return () => { window.clearInterval(id); document.title = title.current; };
+  }, [calling]);
+
+  if (over) {
+    const sealed = r.status === "CLOSED" || r.status === "DRAWING";
+    const wait = r.roundAt && now ? Math.max(0, Math.ceil((new Date(r.roundAt).getTime() - now) / 1000)) : null;
+    const steps: [boolean, string, string][] = [
+      [sealed, sealed ? "Lista de participantes cerrada" : "Cerrando la lista de participantes", sealed && r.root ? `Su huella ya es pública: ${r.root.slice(0, 16)}…` : "Nadie más puede entrar."],
+      [sealed && wait === 0, wait ? `drand emite el azar en ${wait} s` : "Leyendo el azar de drand", r.round ? `Ronda ${r.round}. Ese valor todavía no existía al cerrar la lista.` : "Una fuente pública que nadie controla."],
+      [false, "Empieza el show", "Entras solo, no cierres esta página."],
+    ];
+    const current = steps.findIndex(([done]) => !done);
+    return (
+      <div className="qori-glow rounded-3xl bg-slate-900 p-6 text-white" role="status">
+        <p className="flex items-center gap-2 text-sm font-bold text-gold-300"><span className="live-dot" /> Está por empezar</p>
+        <ol className="mt-5 space-y-4">
+          {steps.map(([done, t, d], i) => (
+            <li key={i} className={`flex gap-3 transition-opacity ${i > current ? "opacity-45" : ""}`}>
+              <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-400 text-slate-900" : i === current ? "border-2 border-gold-300 border-t-transparent animate-spin" : "border-2 border-white/25"}`}>{done && <Icon name="check" className="h-3.5 w-3.5" />}</span>
+              <span><strong className="block">{t}</strong><span className="text-sm text-white/65">{d}</span></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+
+  if (left <= 60_000) return (
+    <div className="qori-glow rounded-3xl bg-slate-900 p-6 text-center text-white">
+      <p className="text-sm font-bold text-gold-300">Empieza en</p>
+      <div key={Math.ceil(left / 1000)} className="nums qori-pop font-display text-8xl font-extrabold leading-none">{Math.ceil(left / 1000)}</div>
+      <p className="mt-2 text-sm text-white/70">No cierres esta página: el show arranca solo.</p>
+    </div>
+  );
+
+  return (
+    <div className="card p-5 sm:p-6">
+      <p className="mb-3 text-sm font-semibold text-slate-500">Se sortea en vivo en</p>
+      <Countdown to={p.closesAt} />
+      <p className="mt-4 text-sm text-slate-600 first-letter:uppercase">{now ? localDate(p.closesAt) : "\u00a0"}</p>
+      {left <= 300_000 && <p className="mt-3 rounded-xl bg-gold-50 px-3.5 py-2.5 text-sm font-semibold text-gold-800">Falta muy poco. Deja esta página abierta.</p>}
+    </div>
+  );
+}

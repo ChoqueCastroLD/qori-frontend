@@ -1,40 +1,57 @@
 ---
 import Layout from "../layouts/Layout.astro";
----
-<Layout title="Cómo funciona · qori" description="Cómo funcionan los sorteos de qori: lingotes, tickets con número único, show en vivo y verificación provably-fair con drand.">
-  <div class="mx-auto max-w-3xl px-5 py-12">
-    <h1 class="text-3xl font-bold text-slate-900">Cómo funciona</h1>
-    <p class="mt-3 text-lg text-slate-500">Transparencia real, no "confía en nosotros".</p>
+import Icon from "../components/Icon.astro";
+import Faq from "../components/Faq.astro";
+import LiveProof from "../components/LiveProof.tsx";
+import { ssrGet, type Raffle } from "../lib/api";
+import { FAQS } from "../lib/faq";
+import { GAME_DESC, GAME_ICON, GAME_LABEL } from "../lib/format";
 
-    <section class="mt-10 space-y-8">
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">1. Lingotes</h2>
-        <p class="mt-2 text-slate-600">Los lingotes son la moneda de qori. <strong>1 USD = 10 lingotes</strong>. Recargas con PayPal (tarjeta) o cripto (USDT), y usas tus lingotes para comprar tickets. Por cada ticket de un sorteo pagado recibes <strong>+1 lingote de bono</strong>.</p>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">2. Tickets</h2>
-        <p class="mt-2 text-slate-600">Cada ticket tiene un <strong>número único</strong> asignado al azar. Puedes dejar un comentario que se muestra en tu "personaje" durante el show. Hay un mínimo de tickets para que el sorteo se realice; si no se alcanza, se reembolsa.</p>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">3. El show en vivo</h2>
-        <p class="mt-2 text-slate-600">Cuando el sorteo cierra, corre un <strong>show gamificado</strong> (cohetes, bombas, ruleta y más juegos) sincronizado para todos. Cada ticket es un personaje con su avatar. El juego más vistoso va al final.</p>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">4. Provably-fair</h2>
-        <p class="mt-2 text-slate-600">Antes de vender el primer ticket publicamos <code class="rounded bg-slate-100 px-1 text-sm">sha256(semilla)</code> - un compromiso irreversible. El azar viene de <strong>drand</strong>, un faro público de aleatoriedad que aparece a la hora exacta del sorteo y que <em>nadie</em> controla. Al terminar revelamos la semilla y cualquiera puede reproducir todo el show y confirmar el resultado.</p>
-        <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-600">
-          ganador = show(HMAC(semilla, drand + raíz_de_tickets))
-        </div>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">5. Referidos</h2>
-        <p class="mt-2 text-slate-600">Comparte tu código. Cuando un referido hace su <strong>primera compra</strong>, ganas <strong>+10 lingotes</strong>.</p>
+const last = (await ssrGet<Raffle[]>("/raffles", [])).filter((r) => r.status === "DRAWN" && !r.legacy).sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime())[0];
+const proof = [
+  ["lock", "Antes de abrir", "Generamos una semilla secreta y publicamos su huella digital. La huella no revela la semilla, pero si la cambiáramos después, ya no coincidiría."],
+  ["users", "Al cerrar la venta", "Sellamos la lista de participantes y publicamos también su huella. Desde ese segundo no se puede agregar, quitar ni cambiar a nadie."],
+  ["bolt", "Unos segundos después", "drand, una red pública operada por organizaciones de todo el mundo, emite un valor al azar. Cuando sellamos la lista ese valor todavía no existía: nadie pudo acomodarla a un resultado conocido."],
+  ["eye", "Al terminar", "Revelamos la semilla. Con esos tres datos cualquiera puede repetir el sorteo entero y obtener exactamente el mismo ganador."],
+];
+---
+
+<Layout title="Cómo funciona | qori" description="Cómo funcionan los sorteos y bingos de qori: lingotes, tickets, el show en vivo y por qué cualquiera puede comprobar que el resultado es limpio.">
+  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
+    <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Entrar toma un minuto. Confiar, una comprobación.</h1>
+
+    <section class="mt-14"><h2 class="text-3xl font-extrabold text-slate-900">Participar</h2>
+      <div class="mt-4 space-y-4 text-[1.0625rem] leading-relaxed text-slate-600">
+        <p>Crea tu cuenta con Google o con tu correo y elige un sorteo. Algunos son <strong class="text-slate-900">gratis</strong>; los demás se pagan con <strong class="text-slate-900">lingotes</strong>, tu saldo dentro de qori: 10 lingotes son 1 dólar. Se recargan con PayPal, tarjeta o cripto, y por cada ticket de un sorteo pagado te regalamos un lingote.</p>
+        <p>Cada ticket lleva un número único a tu nombre. En los bingos, en vez de tickets tomas tarjetas y puedes elegir tus propios números.</p>
+        <p>Todos los sorteos tienen fecha, hora y un mínimo de participantes. Si no se llega, se cancela solo y tus lingotes vuelven a tu saldo al instante.</p>
       </div>
     </section>
 
-    <div class="mt-10 flex gap-3">
-      <a href="/sorteos" class="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">Ver sorteos</a>
-      <a href="/verificar" class="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Verificar un sorteo</a>
-    </div>
+    <section class="mt-14"><h2 class="text-3xl font-extrabold text-slate-900">El show</h2>
+      <p class="mt-4 text-[1.0625rem] leading-relaxed text-slate-600">A la hora exacta la página se convierte en un espectáculo que todos ven al mismo tiempo. Los tickets van cayendo en tres rondas:</p>
+      <ul class="mt-6 grid gap-4 sm:grid-cols-3">{["ROCKETS", "BOMBS", "ROULETTE"].map((g) => <li class="card p-5"><Icon name={GAME_ICON[g]} class="h-7 w-7 text-emerald-700" /><h3 class="mt-3 font-sans font-bold text-slate-900">{GAME_LABEL[g]}</h3><p class="mt-1 text-[0.9375rem] leading-relaxed text-slate-600">{GAME_DESC[g]}</p></li>)}</ul>
+      <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-600">El <strong class="text-slate-900">bingo</strong> tiene su propia sala en vivo: se cantan las bolas una a una, tus tarjetas se marcan solas y gana quien llene primero una completa. <a href="/bingo-demo" class="font-bold text-emerald-800 hover:underline">Mira una demostración</a>.</p>
+    </section>
+
+    <section class="mt-14 scroll-mt-24" id="transparencia"><h2 class="text-3xl font-extrabold text-slate-900">Por qué nadie puede hacer trampa</h2>
+      <p class="mt-4 text-[1.0625rem] leading-relaxed text-slate-600">Ni siquiera nosotros. El resultado depende de tres cosas que quedan fijadas por separado, en este orden:</p>
+      <ol class="mt-8 space-y-8">{proof.map(([icon, t, d], i) => <li class="flex gap-5"><span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white"><Icon name={icon} class="h-6 w-6" /></span><div><h3 class="font-display text-xl font-bold text-slate-900">{i + 1}. {t}</h3><p class="mt-1.5 leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
+    </section>
+  </div>
+
+  {last && <section class="mt-16 bg-slate-900 text-white"><div class="mx-auto max-w-3xl px-4 py-14 sm:px-6"><h2 class="text-3xl font-extrabold">Pruébalo con el último sorteo</h2><p class="mb-8 mt-3 text-lg text-white/75">Esto corre en tu navegador, no en nuestros servidores. El valor de drand se le pide directamente a drand.</p><LiveProof client:visible slug={last.slug} title={last.title} kind={last.kind} /></div></section>}
+
+  <div class="mx-auto max-w-3xl px-4 pt-14 sm:px-6">
+    <details class="group rounded-2xl bg-slate-50 p-6"><summary class="flex items-center justify-between gap-4 font-bold text-slate-900">Los detalles técnicos <Icon name="chevron-down" class="h-5 w-5 text-slate-400 transition group-open:rotate-180" /></summary>
+      <div class="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-slate-600">
+        <p><code class="rounded bg-white px-1.5 py-0.5">compromiso = sha256(semilla)</code><br /><code class="rounded bg-white px-1.5 py-0.5">raíz = sha256("número:dueño|número:dueño|…")</code><br /><code class="rounded bg-white px-1.5 py-0.5">resultado = HMAC-SHA256(semilla, "ronda:valor:raíz")</code></p>
+        <p>Ese resultado alimenta un generador determinista (sfc32) del que salen todas las eliminaciones del show o el orden de las 75 bolas. La ronda de drand es la primera que se emite después de sellar la lista (cadena <code class="break-all">8990e7a9…b2ce</code>, una cada 30 segundos).</p>
+        <p>El código es abierto: <a href="https://github.com/ChoqueCastroLD/qori-api/blob/main/docs/FAIRNESS.md" rel="noopener" target="_blank" class="font-bold text-emerald-800 hover:underline">especificación y algoritmo en GitHub</a>.</p>
+      </div>
+    </details>
+    <h2 class="mb-6 mt-16 text-3xl font-extrabold text-slate-900">Preguntas frecuentes</h2>
+    <Faq items={FAQS} />
+    <a href="/sorteos" class="btn btn-lg btn-primary mt-10">Ver sorteos abiertos</a>
   </div>
 </Layout>

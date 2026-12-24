@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Avatar, OutTray, TargetRing, arenaMaxH, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, TargetRing, arenaMaxH, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
 import { ParticleCanvas, type Burst } from "./Particles";
 
 // CARRERA: horizontal lanes toward a checkered finish line. A CONTESTED race:
@@ -8,7 +8,7 @@ import { ParticleCanvas, type Burst } from "./Particles";
 // unleash a late surge, and everyone converges to a photo-finish. Laggards
 // tumble out with dust; the next victim's lane glows red before the fall.
 // Lane heights scale so the whole field always fits the viewport (no scroll).
-export default function HorseRaceGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function HorseRaceGame({ participants, stage, stageIdx, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [bursts, setBursts] = useState<Burst[]>([]);
   const vh = useViewportH();
@@ -142,7 +142,6 @@ export default function HorseRaceGame({ participants, stage, stageIdx, step, eli
         <div className="absolute right-3 top-2 z-10 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-300/80">Meta</div>
         <ParticleCanvas bursts={bursts} />
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

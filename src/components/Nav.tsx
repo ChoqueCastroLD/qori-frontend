@@ -1,163 +1,77 @@
-import Lingote from "./Lingote";
-import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
+import Icon from "./Icon";
+import Avatar from "./ui/Avatar";
+import Lingotes from "./ui/Lingotes";
+import { useMe } from "./ui/hooks";
+import { api, refreshMe } from "../lib/api";
+import { loginHref } from "../lib/links";
 
-interface Me {
-  id: string;
-  nickname: string | null;
-  username: string | null;
-  email: string;
-  balance: number;
-  ticketCount: number;
-  role: string;
-  avatarUrl: string | null;
-  referralCode?: string | null;
-}
-
-const nf = (n: number) => new Intl.NumberFormat("es-PE").format(n ?? 0);
-
-export default function Nav() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(true);
+/** Right side of the header: balance and account, or the way in. */
+export default function Nav({ guest }: { guest: boolean }) {
+  const me = useMe(guest);
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [promo, setPromo] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  // Links carry the current page, so signing in brings people back to it.
+  const [here, setHere] = useState("");
+  const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch("/api/topups/packages").then((r) => (r.ok ? r.json() : null)).then((d) => setPromo(!!d?.promo)).catch(() => {});
-  }, []);
-
-  // Referral link built from the CURRENT page, so sharing from /sorteos yields
-  // https://qori.cc/sorteos?ref=CODE (not a fixed /registro link).
-  function copyRefLink() {
-    if (!me?.referralCode) return;
-    const link = `${location.origin}${location.pathname}?ref=${me.referralCode}`;
-    navigator.clipboard?.writeText(link).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  }
-
-  useEffect(() => {
-    const loadMe = () =>
-      fetch("/api/auth/me", { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => setMe(d?.user ?? null))
-        .catch(() => setMe(null))
-        .finally(() => setLoading(false));
-    loadMe();
-    const onRefresh = () => loadMe();
-    // Persisted across View Transitions: refresh auth + close the menu on nav.
-    const onLoad = () => { loadMe(); setOpen(false); };
-    window.addEventListener("qori:refresh", onRefresh);
+    const onLoad = () => { setOpen(false); setHere(location.pathname + location.search); };
+    onLoad();
     document.addEventListener("astro:page-load", onLoad);
-    return () => {
-      window.removeEventListener("qori:refresh", onRefresh);
-      document.removeEventListener("astro:page-load", onLoad);
-    };
+    return () => document.removeEventListener("astro:page-load", onLoad);
   }, []);
-
-  // Close the dropdown on outside click / Escape.
   useEffect(() => {
     if (!open) return;
-    const onClick = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onKey); };
+    const away = (e: MouseEvent) => { if (!menu.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-    window.location.href = "/";
+    await api("/auth/logout", { method: "POST" });
+    refreshMe();
+    location.href = "/";
   }
 
-  if (loading) return <div className="h-9 w-9" />;
-
-  if (!me) {
+  if (me === undefined) return <div className="h-10 w-36 animate-pulse rounded-xl bg-slate-100" aria-hidden="true" />;
+  if (me === null) {
+    const auth = /^\/(entrar|registro|recuperar)/.test(here);
+    const next = auth ? undefined : here;
     return (
-      <div className="flex items-center gap-2 text-sm sm:gap-3">
-        <a href="/entrar" className="font-medium text-slate-600 hover:text-slate-900">Entrar</a>
-        <a href="/registro" className="rounded-lg bg-slate-900 px-3.5 py-2 font-semibold text-white transition hover:bg-slate-700 sm:px-4">Crear cuenta</a>
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <a href={auth ? "/entrar" : loginHref("/entrar", next)} className="rounded-lg px-3 py-2 text-[0.9375rem] font-semibold text-slate-700 hover:bg-slate-50">Entrar</a>
+        <a href={auth ? "/registro" : loginHref("/registro", next)} className="btn btn-dark btn-sm min-h-10 px-4 text-[0.9375rem]">Crear cuenta</a>
       </div>
     );
   }
 
+  const item = "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[0.9375rem] font-medium text-slate-700 hover:bg-slate-50";
   return (
-    <div className="flex items-center gap-2 text-sm sm:gap-2.5">
-      <a
-        href="/recargar"
-        className="relative inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100"
-        title={promo ? "Promo 2x1 activa: recarga y recibe el doble" : "Recargar lingotes"}
-      >
-        {promo && (
-          <span className="absolute -right-1 -top-1 flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-          </span>
-        )}
-        {nf(me.balance)} <Lingote />
-        <span className="hidden border-l border-emerald-200 pl-1.5 text-emerald-700 sm:inline">Recargar</span>
+    <div className="flex items-center gap-2">
+      <a href="/recargar" title="Recargar lingotes" className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-50 pl-3 pr-1.5 font-bold text-emerald-800 transition hover:bg-emerald-100">
+        <Lingotes n={me.balance} />
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white"><Icon name="plus" className="h-4 w-4" /></span>
       </a>
-
-      <a
-        href="/cuenta"
-        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-200"
-        title="Mis tickets"
-      >
-        <img src="/ticket.png" alt="tickets" className="inline-block h-[0.95em] w-[0.95em] shrink-0 align-[-0.12em]" />
-        {nf(me.ticketCount ?? 0)}
-      </a>
-
-      <div className="relative hidden md:block" ref={ref}>
-        <button
-          onClick={() => setOpen((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className="flex items-center gap-1 rounded-full pr-1 transition hover:opacity-90"
-          title="Mi cuenta"
-        >
-          {me.avatarUrl ? (
-            <img src={me.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
-          ) : (
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
-              {(me.nickname || me.email)[0].toUpperCase()}
-            </span>
-          )}
-          <Icon name="chevron-down" className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+      <div className="relative hidden md:block" ref={menu}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label="Mi cuenta" className="relative flex items-center gap-1 rounded-full p-0.5 transition hover:bg-slate-100">
+          <Avatar src={me.avatarUrl} name={me.nickname ?? me.email} size={36} />
+          {me.unclaimedPrizes > 0 && <span className="absolute left-7 top-0 h-3 w-3 rounded-full border-2 border-white bg-gold-400" />}
+          <Icon name="chevron-down" className={`h-4 w-4 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
         </button>
-
         {open && (
-          <div role="menu" className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg shadow-slate-200/70">
-            <div className="border-b border-slate-100 px-4 py-2.5">
-              <div className="truncate text-sm font-semibold text-slate-900">{me.nickname || "Mi cuenta"}</div>
-              <div className="truncate text-xs text-slate-400">{me.email}</div>
+          <div role="menu" className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-lift">
+            <div className="border-b border-slate-100 px-4 pb-3 pt-2">
+              <div className="truncate font-bold text-slate-900">{me.nickname || "Mi cuenta"}</div>
+              <div className="truncate text-xs text-slate-500">{me.email}</div>
             </div>
-            <a href={me.username ? `/u/${me.username}` : "/cuenta"} role="menuitem" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
-              <Icon name="user" className="h-4 w-4 text-slate-400" /> Mi perfil
-            </a>
-            <a href="/cuenta" role="menuitem" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
-              <Icon name="ticket" className="h-4 w-4 text-slate-400" /> Mis tickets
-            </a>
-            {me.role === "ADMIN" && (
-              <a href="/admin" role="menuitem" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
-                <Icon name="chart" className="h-4 w-4 text-slate-400" /> Admin
-              </a>
-            )}
-            {me.referralCode && (
-              <div className="border-t border-slate-100 px-4 py-3">
-                <p className="text-[11px] leading-snug text-slate-500">Comparte tu enlace. Ganas <strong className="text-slate-700">+10 lingotes</strong> cuando un referido hace su primera compra.</p>
-                <button
-                  onClick={copyRefLink}
-                  className={`mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${copied ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`}
-                >
-                  <Icon name={copied ? "check" : "copy"} className="h-4 w-4" /> {copied ? "¡Enlace copiado!" : "Copiar mi link de referidos"}
-                </button>
-              </div>
-            )}
-            <button onClick={logout} role="menuitem" className="flex w-full items-center gap-2.5 border-t border-slate-100 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
-              <Icon name="logout" className="h-4 w-4" /> Cerrar sesión
-            </button>
+            {me.unclaimedPrizes > 0 && <a role="menuitem" href="/cuenta?tab=premios" className={`${item} bg-gold-50 font-bold text-gold-800`}><Icon name="trophy" className="h-4.5 w-4.5" /> Tienes un premio por cobrar</a>}
+            <a role="menuitem" href="/cuenta" className={item}><Icon name="ticket" className="h-4.5 w-4.5 text-slate-400" /> Mis tickets</a>
+            <a role="menuitem" href="/cuenta?tab=ajustes" className={item}><Icon name="settings" className="h-4.5 w-4.5 text-slate-400" /> Perfil y ajustes</a>
+            <a role="menuitem" href="/referidos" className={item}><Icon name="gift" className="h-4.5 w-4.5 text-slate-400" /> Invita y gana</a>
+            {me.role === "ADMIN" && <a role="menuitem" href="/admin" className={item}><Icon name="chart" className="h-4.5 w-4.5 text-slate-400" /> Administración</a>}
+            <button role="menuitem" type="button" onClick={logout} className={`${item} mt-1.5 border-t border-slate-100 pt-3 text-red-700`}><Icon name="logout" className="h-4.5 w-4.5" /> Cerrar sesión</button>
           </div>
         )}
       </div>

@@ -1,0 +1,50 @@
+// Browser side of "avísame": ask permission, subscribe, tell the server.
+import { api } from "./api";
+
+export type PushState = "unsupported" | "needs-install" | "blocked" | "off" | "on";
+
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+
+export async function pushState(): Promise<PushState> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIos() && !isInstalled() ? "needs-install" : "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager.getSubscription()) && Notification.permission === "granted" ? "on" : "off";
+}
+
+const toBytes = (b64u: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(b64u.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+/** Turn notifications on. Must run from a click. Returns the resulting state. */
+export async function enablePush(): Promise<PushState> {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return permission === "denied" ? "blocked" : "off";
+  const reg = await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.ready;
+  const { data } = await api<{ key: string }>("/push/key");
+  if (!data?.key) return "off";
+  let sub: PushSubscription;
+  try {
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(data.key) });
+  } catch {
+    // An old subscription made with another key: replace it.
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(data.key) }); } catch { return "off"; }
+  }
+  return (await api("/push/subscribe", { body: sub.toJSON() })).ok ? "on" : "off";
+}
+
+export async function disablePush(): Promise<PushState> {
+  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  if (sub) { await api("/push/unsubscribe", { body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+  return "off";
+}
+
+/** After signing in, tie this browser's subscription to the account. */
+export async function linkPush(): Promise<void> {
+  try {
+    if ((await pushState()) !== "on") return;
+    const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    if (sub) await api("/push/subscribe", { body: sub.toJSON() });
+  } catch { /* never in the way */ }
+}

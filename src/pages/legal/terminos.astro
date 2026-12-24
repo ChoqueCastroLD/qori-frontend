@@ -1,31 +1,26 @@
 ---
-import Layout from "../../layouts/Layout.astro";
+import Legal from "../../layouts/Legal.astro";
 ---
-<Layout title="Términos y condiciones · qori">
-  <div class="mx-auto max-w-3xl px-5 py-12">
-    <h1 class="text-3xl font-bold text-slate-900">Términos y condiciones</h1>
-    <p class="mt-2 text-sm text-slate-400">Última actualización: agosto de 2026</p>
-    <div class="prose prose-slate mt-8 max-w-none text-slate-600 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_p]:mt-3">
-      <h2>1. Aceptación</h2>
-      <p>Al crear una cuenta o participar en un sorteo en qori.cc aceptas estos términos. Si no estás de acuerdo, no uses la plataforma.</p>
-      <h2>2. Elegibilidad</h2>
-      <p>Debes ser mayor de 18 años y residir en una jurisdicción donde la participación en sorteos de esta naturaleza esté permitida. Nos reservamos el derecho de restringir el acceso por región.</p>
-      <h2>3. Lingotes</h2>
-      <p>Los lingotes son créditos internos de participación (1 USD = 10 lingotes). <strong>No son dinero ni son retirables a efectivo</strong>: solo pueden usarse para comprar tickets dentro de qori. Los reembolsos por sorteos cancelados se acreditan como lingotes.</p>
-      <h2>4. Sorteos y mecánica</h2>
-      <p>Cada sorteo tiene reglas propias (precio, cupos, número de ganadores, fecha). El resultado se determina mediante un mecanismo provably-fair (compromiso de semilla + faro público drand) verificable por cualquier usuario. Si no se alcanza el mínimo de tickets a la fecha de cierre, el sorteo se cancela y se reembolsan los lingotes.</p>
-      <h2>5. Mínimo de tickets y reembolso</h2>
-      <p>Cada sorteo tiene un mínimo de tickets vendidos que debe alcanzarse para poder realizarse. Si al llegar la fecha y hora de cierre no se alcanzó ese mínimo, el sorteo se <strong>cancela automáticamente</strong> (no se posterga).</p>
-      <p>Al cancelarse, se reembolsan automáticamente todos los lingotes gastados por los participantes, que vuelven íntegros a su saldo al instante.</p>
-      <p>La fecha de cierre y el mínimo de cada sorteo se muestran públicamente en su página, para total transparencia.</p>
-      <h2>6. Premios</h2>
-      <p>Los premios se entregan al titular del ticket ganador tras la verificación de identidad. Los tiempos y costos de envío se detallan en cada sorteo.</p>
-      <h2>7. Conducta</h2>
-      <p>Está prohibido el fraude, el uso de múltiples cuentas para abusar de bonos/referidos, y cualquier intento de manipular la plataforma.</p>
-      <h2>8. Responsabilidad</h2>
-      <p>Participa con responsabilidad. qori no se hace responsable por decisiones de gasto de los usuarios. El servicio se ofrece "tal cual".</p>
-      <h2>9. Cambios</h2>
-      <p>Podemos actualizar estos términos. Los cambios se publican en esta página.</p>
-    </div>
-  </div>
-</Layout>
+<Legal title="Términos y condiciones" updated="diciembre de 2026" description="Términos y condiciones de uso de qori.cc.">
+  <h2>1. Aceptación</h2>
+  <p>Al crear una cuenta o participar en un sorteo en qori.cc aceptas estos términos. Si no estás de acuerdo, no uses la plataforma.</p>
+  <h2>2. Elegibilidad</h2>
+  <p>Debes ser mayor de 18 años y residir en una jurisdicción donde la participación en sorteos de esta naturaleza esté permitida. Nos reservamos el derecho de restringir el acceso por región.</p>
+  <h2>3. Lingotes</h2>
+  <p>Los lingotes son créditos internos de participación (1 USD = 10 lingotes). <strong>No son dinero ni son retirables a efectivo</strong>: solo pueden usarse para participar en sorteos y bingos dentro de qori. Los reembolsos por sorteos cancelados se acreditan como lingotes.</p>
+  <h2>4. Sorteos y mecánica</h2>
+  <p>Cada sorteo tiene reglas propias (precio, cupos, número de ganadores, fecha), visibles en su página. El precio no cambia después de la primera venta, y cualquier cambio en las demás reglas queda publicado con su fecha. El resultado se determina mediante un mecanismo verificable por cualquier usuario (compromiso de semilla, lista de participantes sellada y faro público drand), descrito en las <a href="/legal/bases">bases</a>.</p>
+  <h2>5. Mínimo de participación y reembolso</h2>
+  <p>Cada sorteo tiene un mínimo de tickets o tarjetas que debe alcanzarse para realizarse. Si al llegar la fecha y hora de cierre no se alcanzó, el sorteo se <strong>cancela automáticamente</strong> (no se posterga) y todos los lingotes gastados vuelven íntegros al saldo de los participantes al instante.</p>
+  <p>La fecha de cierre y el mínimo de cada sorteo se muestran públicamente en su página.</p>
+  <h2>6. Premios</h2>
+  <p>Los premios se entregan al titular del ticket o la tarjeta ganadora tras verificar su identidad y su código de canje. Los tiempos y costos de envío, si los hay, se detallan en cada sorteo.</p>
+  <h2>7. Invitaciones</h2>
+  <p>Ganas 10 lingotes por cada persona que se registre con tu enlace, recargue lingotes y haga su primera compra en un sorteo pagado. Las cuentas creadas por la misma persona para cobrar esta recompensa no cuentan.</p>
+  <h2>8. Conducta</h2>
+  <p>Está prohibido el fraude, el uso de varias cuentas para abusar de bonos o invitaciones y cualquier intento de manipular la plataforma. En el chat no se permiten insultos, acoso ni enlaces. Podemos limitar el chat o suspender las cuentas que incumplan estas reglas.</p>
+  <h2>9. Responsabilidad</h2>
+  <p>Participa con responsabilidad: usa solo dinero que puedas permitirte gastar. qori no se hace responsable por decisiones de gasto de los usuarios. El servicio se ofrece "tal cual".</p>
+  <h2>10. Cambios</h2>
+  <p>Podemos actualizar estos términos. Los cambios se publican en esta página con su fecha.</p>
+</Legal>

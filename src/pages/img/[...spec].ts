@@ -1,0 +1,72 @@
+// Image resizer: /img/<w>[x<h>]/<raffles|avatars>/<file>.<webp|jpg>
+//
+// The real extension stays in the name (photo.png.webp), so Cloudflare caches
+// the result at the edge like any static file and each size is made once.
+import type { APIRoute } from "astro";
+import sharp from "sharp";
+
+const SOURCE = (process.env.R2_PUBLIC_BASE_URL ?? "https://r2.qori.cc").replace(/\/$/, "");
+const WIDTHS = new Set([64, 96, 160, 320, 480, 640, 960, 1280, 1600]);
+// Crops: avatars and link previews. A short list, so nobody can keep the CPU
+// busy asking for thousands of odd sizes.
+const CROPS = new Set(["64x64", "96x96", "160x160", "1280x670"]);
+// Only these folders: payment receipts live in the same bucket.
+const SPEC = /^(\d{2,4})(?:x(\d{2,4}))?\/((?:raffles|avatars)\/[\w-]+(?:\/[\w-]+)?\.(?:jpe?g|png|webp|gif|avif))\.(webp|jpg)$/i;
+const MAX_BYTES = 12 * 1024 * 1024;
+
+sharp.concurrency(2);
+sharp.cache({ memory: 32, files: 0, items: 50 });
+
+// A small memory cache for the gap until the edge has it.
+const done = new Map<string, Uint8Array>();
+let held = 0;
+const LIMIT = 48 * 1024 * 1024;
+function keep(key: string, body: Uint8Array) {
+  done.set(key, body); held += body.length;
+  for (const [k, v] of done) { if (held <= LIMIT) break; done.delete(k); held -= v.length; }
+}
+// Resizing is CPU work: do few at a time and make the rest wait their turn.
+let running = 0;
+const queue: (() => void)[] = [];
+async function turn<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= 3) await new Promise<void>((go) => queue.push(go));
+  running++;
+  try { return await fn(); } finally { running--; queue.shift()?.(); }
+}
+const pending = new Map<string, Promise<Uint8Array>>();
+
+async function render(key: string, w: number, h: number | undefined, format: string): Promise<Uint8Array> {
+  const res = await fetch(`${SOURCE}/${key}`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`origen ${res.status}`);
+  const input = Buffer.from(await res.arrayBuffer());
+  if (input.length > MAX_BYTES) throw new Error("origen demasiado grande");
+  const pipe = sharp(input, { limitInputPixels: 50_000_000, failOn: "error" }).rotate().resize({ width: w, height: h, fit: h ? "cover" : "inside", withoutEnlargement: !h });
+  const out = format === "jpg"
+    ? await pipe.flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
+    : await pipe.webp({ quality: w <= 160 ? 82 : 76, effort: 4 }).toBuffer();
+  return new Uint8Array(out);
+}
+
+export const GET: APIRoute = async ({ params, redirect }) => {
+  const m = SPEC.exec(params.spec ?? "");
+  const w = Number(m?.[1]), h = m?.[2] ? Number(m[2]) : undefined;
+  if (!m || !WIDTHS.has(w) || (h !== undefined && !CROPS.has(`${w}x${h}`))) return new Response("Not found", { status: 404 });
+  const [spec, , , key] = m, format = m[4].toLowerCase();
+  // AVIF decoding has had serious bugs; let the browser handle those itself.
+  if (/\.avif$/i.test(key)) return redirect(`${SOURCE}/${key}`, 302);
+  try {
+    let body = done.get(spec);
+    if (!body) {
+      let job = pending.get(spec);
+      if (!job) pending.set(spec, (job = turn(() => render(key, w, h, format)).finally(() => pending.delete(spec))));
+      body = await job;
+      if (!done.has(spec)) keep(spec, body);
+    }
+    return new Response(body as unknown as BodyInit, {
+      headers: { "content-type": format === "jpg" ? "image/jpeg" : "image/webp", "cache-control": "public, max-age=31536000, immutable" },
+    });
+  } catch (e) {
+    console.warn("img", key, (e as Error).message);
+    return redirect(`${SOURCE}/${key}`, 302); // better the heavy original than nothing
+  }
+};

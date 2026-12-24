@@ -1,0 +1,6 @@
+---
+// An amount of lingotes with its ingot, e.g. "5 [ingot]".
+import { num } from "../../lib/format";
+const { n, class: cls = "" } = Astro.props as { n: number; class?: string };
+---
+<span class={`inline-flex items-center gap-1 whitespace-nowrap ${cls}`}><span class="nums">{num(n)}</span><img src="/lingote.png" alt="lingotes" width="20" height="20" class="pixel h-[1em] w-[1em]" /></span>

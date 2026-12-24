@@ -1,0 +1,7 @@
+---
+import { usd } from "../../lib/format";
+import { approx } from "../../lib/currency";
+interface Props { cents: number; class?: string; }
+const { cents, class: cls } = Astro.props, local = approx(cents, Astro.locals.currency);
+---
+<strong class={cls}>{usd(cents)}{local && <span class="font-normal opacity-90">{local}</span>}</strong>

@@ -1,58 +1,45 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Icon from "../components/Icon.astro";
+import Avatar from "../components/ui/Avatar.astro";
+import ReferralPanel from "../components/ReferralPanel.tsx";
 import ReferralLookup from "../components/ReferralLookup.tsx";
 import { ssrGet } from "../lib/api";
+import { num } from "../lib/format";
 
-const { top } = await ssrGet<{ top: any[] }>("/referrals/top", { top: [] });
+interface Row { rank: number; type: "user" | "affiliate"; username: string | null; nickname: string | null; avatarUrl: string | null; code: string | null; name: string | null; visitas: number; registros: number; referidos: number; }
+const { top } = await ssrGet<{ top: Row[] }>("/referrals/top", { top: [] });
+const who = (e: Row) => (e.type === "user" ? (e.nickname ?? (e.username ? `@${e.username}` : "Usuario")) : (e.name ?? e.code ?? "Marca"));
+const steps = [["Comparte tu enlace", "Por WhatsApp, en tu grupo o donde quieras. Dura 30 días en el teléfono de quien lo abre."], ["Tu amigo entra y participa", "Tiene que crear su cuenta, recargar y comprar en un sorteo pagado por primera vez."], ["Recibes 10 lingotes", "Se acreditan solos, sin límite de amigos. Equivalen a 1 dólar para jugar."]];
 ---
 
-<Layout title="Referidos | qori.cc" description="Top de referidos de qori.cc: los usuarios y marcas que más gente han traído.">
-  <div class="mx-auto max-w-3xl px-5 py-10">
-    <h1 class="text-2xl font-bold text-slate-900">Top de referidos</h1>
-    <p class="mt-1 text-sm text-slate-500">Ranking por <strong>referidos</strong> (un referido cuenta solo cuando compra). Verás también las visitas al link y los registros. Comparte tu enlace y sube en el ranking.</p>
-
-    <div class="mt-6 mb-8">
-      <ReferralLookup client:load />
+<Layout title="Invita y gana | qori" description="Comparte tu enlace de qori y gana 10 lingotes por cada amigo que recargue y compre por primera vez.">
+  <div class="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_30rem]">
+      <div>
+        <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Invita a un amigo, gana 10 lingotes</h1>
+        <ol class="mt-9 space-y-6">{steps.map(([t, d], i) => <li class="flex gap-5"><span class="font-display text-3xl font-extrabold leading-none text-emerald-700">{i + 1}</span><div><h2 class="font-sans text-lg font-bold tracking-normal text-slate-900">{t}</h2><p class="mt-1 max-w-md leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
+        <p class="mt-8 max-w-md text-sm leading-relaxed text-slate-500">Las cuentas creadas solo para cobrar invitaciones no suman, y podemos cerrarlas.</p>
+      </div>
+      <ReferralPanel client:load />
     </div>
 
-    {top.length === 0 ? (
-      <p class="rounded-xl border border-dashed border-slate-200 p-10 text-center text-slate-400">Todavía no hay referidos. Sé el primero en traer gente.</p>
-    ) : (
-      <ul class="space-y-2">
-        {top.map((e) => {
-          const medal = e.rank === 1 ? "from-amber-400 to-yellow-500 text-white" : e.rank === 2 ? "from-slate-300 to-slate-400 text-white" : e.rank === 3 ? "from-orange-400 to-amber-700 text-white" : "";
-          const isUser = e.type === "user";
-          const name = isUser ? (e.nickname || (e.username ? `@${e.username}` : "Usuario")) : e.name;
-          const href = isUser && e.username ? `/u/${e.username}` : null;
-          const El = href ? "a" : "div";
-          return (
-            <El href={href} class={`flex items-center gap-3 rounded-xl border bg-white p-3 ${href ? "transition hover:-translate-y-0.5 hover:shadow-md" : ""} ${e.rank === 1 ? "border-amber-300 ring-1 ring-amber-200" : "border-slate-200"}`}>
-              <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${e.rank <= 3 ? `bg-gradient-to-br ${medal}` : "bg-slate-100 text-slate-500"}`}>{e.rank}</span>
-              {isUser ? (
-                e.avatarUrl
-                  ? <img src={e.avatarUrl} class="h-10 w-10 shrink-0 rounded-full object-cover" alt="" loading="lazy" />
-                  : <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-500">{(e.nickname || e.username || "?")[0].toUpperCase()}</span>
-              ) : (
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 text-white"><Icon name="star" class="h-5 w-5" /></span>
-              )}
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                  {!isUser && <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">marca</span>}
-                  <span class="truncate text-sm font-semibold text-slate-900">{name}</span>
-                </div>
-                {!isUser && <div class="truncate font-mono text-xs text-slate-400">qori.cc/?ref={e.code}</div>}
-                {isUser && e.username && <div class="truncate text-xs text-slate-400">@{e.username}</div>}
-              </div>
-              <div class="flex shrink-0 gap-3 text-center">
-                <div><div class="text-sm font-bold text-slate-500">{e.visitas}</div><div class="text-[10px] text-slate-400">visitas</div></div>
-                <div><div class="text-sm font-bold text-slate-700">{e.registros}</div><div class="text-[10px] text-slate-400">registros</div></div>
-                <div><div class="text-lg font-bold text-emerald-700">{e.referidos}</div><div class="text-[10px] text-slate-500">referidos</div></div>
-              </div>
-            </El>
-          );
-        })}
-      </ul>
-    )}
+    <section class="mt-20">
+      <h2 class="text-3xl font-extrabold text-slate-900">Quiénes traen más gente</h2>
+      {top.length === 0 ? <p class="mt-5 rounded-2xl bg-slate-50 px-6 py-12 text-center text-lg text-slate-600">Todavía no hay nadie en la lista. El primer puesto está libre.</p> : (
+        <div class="mt-6 overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead><tr class="border-b-2 border-slate-900 text-sm text-slate-600"><th class="w-10 py-2.5 font-semibold"><span class="sr-only">Puesto</span></th><th class="py-2.5 font-semibold">Quién</th><th class="hidden py-2.5 text-right font-semibold sm:table-cell">Visitas</th><th class="px-3 py-2.5 text-right font-semibold">Registros</th><th class="py-2.5 text-right font-semibold">Compraron</th></tr></thead>
+            <tbody class="divide-y divide-slate-200">{top.map((e) => (
+              <tr>
+                <td class="nums py-3.5 font-display text-xl font-extrabold text-slate-400">{e.rank}</td>
+                <td class="py-3.5"><span class="flex items-center gap-3"><Avatar src={e.avatarUrl} name={who(e)} size={36} /><span class="min-w-0"><strong class="block text-slate-900">{e.username ? <a href={`/u/${e.username}`} class="hover:underline">{who(e)}</a> : who(e)}</strong>{e.type === "affiliate" && <span class="text-sm text-slate-500">Marca aliada, código {e.code}</span>}</span></span></td>
+                <td class="nums hidden py-3.5 text-right text-slate-600 sm:table-cell">{num(e.visitas)}</td><td class="nums px-3 py-3.5 text-right text-slate-600">{num(e.registros)}</td><td class="nums py-3.5 text-right font-bold text-slate-900">{num(e.referidos)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+    <section class="mt-16 max-w-2xl"><h2 class="text-2xl font-extrabold text-slate-900">Mira cómo va un código</h2><p class="mb-5 mt-2 text-slate-600">Sirve para cualquier código, el tuyo o el de una marca aliada.</p><ReferralLookup client:visible /></section>
   </div>
 </Layout>

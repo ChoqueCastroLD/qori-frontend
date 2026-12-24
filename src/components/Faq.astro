@@ -1,0 +1,16 @@
+---
+import Icon from "./Icon.astro";
+import type { Faq } from "../lib/faq";
+const { items } = Astro.props as { items: Faq[] };
+---
+<div class="divide-y divide-slate-200 border-y border-slate-200">
+  {items.map((f) => (
+    <details class="group">
+      <summary class="flex items-center justify-between gap-4 py-5 text-[1.0625rem] font-bold text-slate-900">
+        {f.q}
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition group-open:rotate-45 group-open:bg-emerald-100 group-open:text-emerald-800"><Icon name="plus" class="h-4 w-4" /></span>
+      </summary>
+      <p class="max-w-prose pb-6 leading-relaxed text-slate-600">{f.a}</p>
+    </details>
+  ))}
+</div>

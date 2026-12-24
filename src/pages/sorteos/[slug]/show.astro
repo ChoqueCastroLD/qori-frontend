@@ -1,8 +1,13 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
 import ShowPlayer from "../../../components/ShowPlayer.tsx";
-const { slug } = Astro.params;
+import { ssr, type Raffle } from "../../../lib/api";
+const slug = Astro.params.slug!;
+const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+if (!r) return Astro.rewrite(down ? "/500" : "/404");
+if (r.kind === "BINGO") return Astro.redirect(`/bingo/${slug}`);
+if (r.legacy || (r.status !== "DRAWN" && r.status !== "DRAWING")) return Astro.redirect(`/sorteos/${slug}`);
 ---
-<Layout title="Show · qori">
-  <ShowPlayer client:only="react" slug={slug!} />
+<Layout title={`Repetición de ${r.title} | qori`} description={`Mira de nuevo el sorteo en vivo de ${r.title}, ronda por ronda, y comprueba quién ganó.`} image={r.images[0]} bare>
+  <ShowPlayer client:only="react" slug={slug} />
 </Layout>

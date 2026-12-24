@@ -1,397 +1,207 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import Icon from "../../components/Icon.astro";
-import BuyWidget from "../../components/BuyWidget.tsx";
-import BingoParticipate from "../../components/BingoParticipate.tsx";
-import BingoGate from "../../components/BingoGate.tsx";
-import DrawCountdown from "../../components/DrawCountdown.tsx";
+import RaffleImage from "../../components/RaffleImage.astro";
+import Avatar from "../../components/ui/Avatar.astro";
+import Lingotes from "../../components/ui/Lingotes.astro";
+import Usd from "../../components/ui/Usd.astro";
+import Fairness from "../../components/raffle/Fairness.astro";
+import BuyPanel from "../../components/raffle/BuyPanel.tsx";
+import DrawStage from "../../components/raffle/DrawStage.tsx";
+import Participants from "../../components/raffle/Participants.tsx";
+import StickyBuy from "../../components/raffle/StickyBuy.tsx";
 import ShowPlayer from "../../components/ShowPlayer.tsx";
 import RaffleChat from "../../components/RaffleChat.tsx";
-import { ssrGet, type Raffle } from "../../lib/api";
-import { lingotes, usd, pct, timeLeft, GAME_LABEL } from "../../lib/format";
+import Share from "../../components/ui/Share.tsx";
+import { ssr, ssrGet, type Raffle } from "../../lib/api";
+import { GAME_DESC, GAME_ICON, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
+import { limaDate } from "../../lib/time";
+import { img } from "../../lib/img";
 
-const GAME_DESC: Record<string, string> = {
-  ELIMINATION: "Se eliminan tickets al azar, uno por uno, hasta quedar el ganador.",
-  DIGIT_REVEAL: "Se descubren los dígitos del número ganador uno a uno.",
-  SQUID: "Estilo luz roja / luz verde: en cada luz roja se elimina un grupo de tickets.",
-  HORSE_RACE: "Los tickets avanzan como en una carrera; los que quedan atrás salen.",
-  BOMBS: "Caen bombas que explotan tickets por fases hasta llegar al ganador.",
-  ICE_FLOOR: "El piso de hielo se agrieta en oleadas hasta que caen los tickets.",
-  MUSICAL_CHAIRS: "Los tickets giran alrededor de las sillas; quien queda sin silla sale.",
-  ROCKETS: "Los tickets orbitan y una zona de impacto lanza meteoritos que eliminan a los más cercanos.",
-  ROULETTE: "Final de ruleta rusa: los finalistas en un tambor; el revólver dispara hasta que queda uno.",
-};
+const slug = Astro.params.slug!;
+let { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+// Admins preview drafts on their real page: ask again with their session.
+const session = Astro.cookies.get("qori_session")?.value;
+if (!r && !down && session) {
+  const base = process.env.API_INTERNAL || process.env.PUBLIC_API_URL || "http://localhost:3010/api";
+  const res = await fetch(`${base}/raffles/${encodeURIComponent(slug)}`, { headers: { cookie: `qori_session=${session}` } }).catch(() => null);
+  if (res?.ok) r = await res.json();
+}
+if (!r) return Astro.rewrite(down ? "/500" : "/404");
 
-const { slug } = Astro.params;
-const r = await ssrGet<Raffle | null>(`/raffles/${slug}`, null);
-if (!r) return Astro.redirect("/sorteos");
-const isBingo = (r as any).kind === "BINGO";
-// A bingo sells here (buy + pick tarjetas), then hands off to the 3D live room
-// the moment the draw starts.
-// Route into the live 3D room ONLY while the draw is actually happening. A
-// FINISHED bingo stays here (results view); the "Ver el bingo" button below
-// links into the room for replay.
-if (isBingo && r.status === "DRAWING") return Astro.redirect(`/bingo/${slug}`);
-const bingoMeta = isBingo ? await ssrGet<any>(`/raffles/${slug}/bingo`, null) : null;
+const bingo = r.kind === "BINGO";
+// While a bingo is on, everybody belongs in the live room.
+if (bingo && r.status === "DRAWING") return Astro.redirect(`/bingo/${slug}`);
+const showing = !bingo && r.status === "DRAWING";
+const open = r.status === "OPEN" && !r.blocked, closing = r.status === "CLOSED" && !r.blocked;
+const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED", draft = r.status === "DRAFT";
+const free = r.ticketPrice === 0;
+const people = await ssrGet(`/raffles/${slug}/participants`, { count: 0, totalTickets: 0, hideCounts: false, participants: [] as any[] });
+const others = drawn || cancelled
+  ? (await ssrGet<Raffle[]>("/raffles", [])).filter((x) => x.status === "OPEN" && !x.blocked && x.slug !== slug).slice(0, 2)
+  : [];
 
-const sold = isBingo ? (bingoMeta?.meta?.soldCards ?? 0) : (r.ticketsSold ?? 0);
-const unit = isBingo ? "tarjeta" : "ticket";
-const isDrawn = r.status === "DRAWN";
-const isOpen = r.status === "OPEN";
-const isCancelled = r.status === "CANCELLED";
-// While the raffle is selling / about to draw, poll participants live.
-const partActive = r.status === "OPEN" || r.status === "CLOSED" || r.status === "DRAWING";
-// The live show is still playing (route people into it instead of spoiling).
-const showLive = !!(r.show && new Date(r.show.endsAt).getTime() > Date.now());
+const ZONES = [["pe", "Perú", "America/Lima"], ["co", "Colombia", "America/Bogota"], ["ec", "Ecuador", "America/Guayaquil"], ["mx", "México", "America/Mexico_City"], ["bo", "Bolivia", "America/La_Paz"], ["ve", "Venezuela", "America/Caracas"], ["cl", "Chile", "America/Santiago"], ["ar", "Argentina", "America/Argentina/Buenos_Aires"]];
+const FIELD: Record<string, string> = { prizeValue: "Valor del premio", ticketPrice: "Precio", totalTickets: "Cupo", minTickets: "Mínimo", maxTicketsPerUser: "Máximo por persona", winnersCount: "Ganadores", closesAt: "Fecha del sorteo", paidOnly: "Exclusivo para Suertudos", bingoIntervalSec: "Segundos por bola" };
+const show = (k: string, v: any) => (v == null ? "sin límite" : k === "closesAt" ? limaDate(v) : k === "prizeValue" ? usd(v) : typeof v === "boolean" ? (v ? "sí" : "no") : num(v));
+const winnersLabel = r.winners.length > 1 ? "Ganadores" : "Ganador";
+const facts = [
+  !drawn && !cancelled && r.closesAt && ["calendar", "Fecha", null],
+  ["trophy", r.winnersCount > 1 && !bingo ? "Ganadores" : "Premio", r.winnersCount > 1 && !bingo ? String(r.winnersCount) : r.prizeValue > 0 ? usd(r.prizeValue) : "Ver abajo"],
+  ["ticket", bingo ? "Tarjetas" : "Tickets", num(r.totalTickets)],
+  r.maxTicketsPerUser && ["user", "Por persona", `Hasta ${r.maxTicketsPerUser}`],
+].filter(Boolean) as [string, string, string | null][];
+const text = r.description.trim() === r.title.trim() ? "" : r.description;
 
-// Country flags served from /public/flags (real SVGs, not emoji).
-const ZONES = [
-  { cc: "pe", name: "Perú", tz: "America/Lima" },
-  { cc: "mx", name: "México", tz: "America/Mexico_City" },
-  { cc: "co", name: "Colombia", tz: "America/Bogota" },
-  { cc: "cl", name: "Chile", tz: "America/Santiago" },
-  { cc: "ar", name: "Argentina", tz: "America/Argentina/Buenos_Aires" },
-  { cc: "ec", name: "Ecuador", tz: "America/Guayaquil" },
-  { cc: "bo", name: "Bolivia", tz: "America/La_Paz" },
-  { cc: "ve", name: "Venezuela", tz: "America/Caracas" },
-];
-const zoneTime = (iso: string, tz: string) =>
-  new Intl.DateTimeFormat("es", { timeZone: tz, weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-const fmtLog = (iso: string, tz = "America/Lima") =>
-  new Intl.DateTimeFormat("es", { timeZone: tz, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-const exts = Array.isArray(r.extensions) ? r.extensions : [];
-const partData = await ssrGet<any>(`/raffles/${slug}/participants`, { participants: [], totalTickets: 0 });
-const participants = partData.participants ?? [];
-const partTotal = partData.totalTickets ?? 0;
+const jsonLd = open && r.closesAt ? [{
+  "@context": "https://schema.org", "@type": "Event", name: r.title, description: text || r.title, startDate: r.closesAt, eventStatus: "https://schema.org/EventScheduled",
+  eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url: `https://qori.cc/sorteos/${r.slug}` },
+  image: [new URL(img(r.images[0], 1280, 670, "jpg"), "https://qori.cc").href], organizer: { "@type": "Organization", name: "qori", url: "https://qori.cc" },
+  offers: { "@type": "Offer", price: (r.ticketPrice / 10).toFixed(2), priceCurrency: "USD", availability: r.ticketsSold < r.totalTickets ? "https://schema.org/InStock" : "https://schema.org/SoldOut", url: `https://qori.cc/sorteos/${r.slug}` },
+}] : [];
+const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : ""}${free ? "Participar es gratis. " : ""}${open && r.closesAt ? `Se sortea en vivo el ${limaDate(r.closesAt)} (hora Perú).` : drawn && r.winners[0] ? `Ganó ${r.winners[0].nickname ?? "un participante"}. Mira la repetición y comprueba el resultado.` : "Sorteo en vivo que puedes comprobar tú mismo."}`;
 ---
 
-<Layout title={`${r.title} · qori`} description={r.description} image={r.images?.[0] ?? "/og.png"}>
-  {showLive ? (
-    <ShowPlayer client:only="react" slug={slug!} />
-  ) : (
-  <div class="mx-auto max-w-6xl px-5 py-10">
-    <a href="/sorteos" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
-      <Icon name="arrow-right" class="h-4 w-4 rotate-180" /> Volver a sorteos
-    </a>
+<Layout title={`${r.title} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
+  {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-900">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.</p>}
 
-    <div class="mt-4 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-      <!-- Left -->
-      <div>
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-          <img id="rf-main-img" src={r.images?.[0] ?? "/og.png"} alt={r.title} class="aspect-[3/2] w-full object-cover" />
-        </div>
-        {r.images.length > 1 && (
-          <div class="mt-3 grid grid-cols-4 gap-3">
-            {r.images.slice(0, 8).map((img, i) => (
-              <button
-                type="button"
-                data-rf-thumb={img}
-                aria-label={`Ver foto ${i + 1}`}
-                class={`overflow-hidden rounded-lg border-2 transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 ${i === 0 ? "border-emerald-500" : "border-slate-200"}`}
-              >
-                <img src={img} alt="" loading="lazy" class="aspect-square w-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
+  {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
+    <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pt-8">
+      <a href="/sorteos" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-900"><Icon name="chevron-left" class="h-4 w-4" /> Sorteos</a>
 
-        <h1 class="mt-8 text-3xl font-bold text-slate-900">{r.title}</h1>
-        {r.prizeValue > 0 && (
-          <p class="mt-1 text-slate-500">Valor aproximado del premio: <strong data-usd={(r.prizeValue / 100).toFixed(2)}>{usd(r.prizeValue)}</strong></p>
-        )}
-        <p class="mt-4 whitespace-pre-line text-slate-600">{r.description}</p>
-
-        {!isBingo && (
-        <!-- Games -->
-        <div class="mt-6">
-          <h3 class="text-sm font-semibold text-slate-900">Juegos del show</h3>
-          <div class="mt-2 flex flex-wrap gap-2">
-            {r.games.map((g) => (
-              <span
-                title={GAME_DESC[g] ?? ""}
-                class={`cursor-help rounded-full px-3 py-1 text-xs font-medium ${g === r.finale ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
-              >
-                {GAME_LABEL[g] ?? g}{g === r.finale ? " · final" : ""}
-              </span>
-            ))}
-          </div>
-        </div>
-        )}
-        {isBingo && (
-        <div class="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5">
-          <h3 class="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Icon name="clover" class="h-4 w-4 text-emerald-600" /> Bingo en vivo (75 bolas)</h3>
-          <p class="mt-2 text-sm text-emerald-800">Compra tus tarjetas aquí, elige tus números o regenéralas (hasta 5 min antes). Cuando empiece, esta página se convierte en la <strong>sala 3D en vivo</strong>: se cantan las bolas y gana quien complete primero una tarjeta (cartón lleno). Si hay empate, el premio se reparte.</p>
-          <p class="mt-3 text-sm text-emerald-800">¿No te quedó claro? <a href="/bingo-demo" class="font-semibold text-emerald-700 underline hover:text-emerald-600">Mira la demo</a> y verás cómo funciona en acción.</p>
-        </div>
-        )}
-
-        {r.legacy && (
-          <div class="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-            <div class="flex items-center gap-2"><Icon name="document" class="h-5 w-5 text-amber-700" /><h3 class="font-semibold text-amber-800">Sorteo histórico</h3></div>
-            <p class="mt-2 text-sm text-amber-700">Este sorteo se realizó manualmente <strong>antes</strong> de qori.cc, por eso no tiene semilla ni drand y <strong>no es verificable</strong> provably-fair. Lo mostramos como parte de nuestro historial de premios entregados.</p>
-          </div>
-        )}
-        {!r.legacy && (
-        <details class="group mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-5">
-          <summary class="flex cursor-pointer list-none items-center justify-between">
-            <span class="flex items-center gap-2"><Icon name="lock" class="h-5 w-5 text-slate-700" /><h3 class="font-semibold text-slate-900">Transparencia (provably-fair)</h3></span>
-            <Icon name="plus" class="h-4 w-4 text-slate-400 transition group-open:rotate-45" />
-          </summary>
-          <dl class="mt-3 space-y-2 text-sm">
-            <div>
-              <dt class="text-slate-500">Compromiso de la semilla (publicado al abrir)</dt>
-              <dd class="break-all font-mono text-xs text-slate-700">{r.fairness.commitment}</dd>
+      <div class="mt-4 grid gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1fr)_24.5rem] lg:grid-rows-[auto_auto_1fr]">
+        {/* 1. what it is */}
+        <div class="lg:col-start-1">
+          <div class="overflow-hidden rounded-3xl"><RaffleImage id="foto" src={r.images[0]} alt={r.title} eager sizes="(min-width:1024px) 700px, 94vw" class="aspect-[16/10]" /></div>
+          {r.images.length > 1 && (
+            <div class="scroll-x mt-3 gap-2.5" data-gallery>
+              {r.images.slice(0, 10).map((src, i) => <button type="button" data-src={img(src, 1280)} data-bg={img(src, 64)} aria-label={`Ver foto ${i + 1}`} aria-pressed={i === 0} class="h-18 w-24 overflow-hidden rounded-xl border-2 border-transparent transition aria-pressed:border-emerald-600"><img src={img(src, 320)} alt="" loading="lazy" class="h-full w-full object-cover" /></button>)}
             </div>
-            <div>
-              <dt class="text-slate-500">Fuente de azar</dt>
-              <dd class="text-slate-700">{r.fairness.entropySource}</dd>
-            </div>
-            {isDrawn && (
-              <>
-                <div>
-                  <dt class="text-slate-500">Semilla revelada</dt>
-                  <dd class="break-all font-mono text-xs text-emerald-700">{r.fairness.serverSeed}</dd>
+          )}
+          <div class="mt-6 flex flex-wrap gap-2 text-xs font-bold">
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{bingo ? "Bingo en vivo" : "Sorteo en vivo"}</span>
+            {free && !drawn && !cancelled && <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900">Gratis</span>}
+            {r.paidOnly && <span class="inline-flex items-center gap-1 rounded-full bg-gold-400 px-3 py-1 text-slate-900"><Icon name="star" class="h-3 w-3" /> Suertudos</span>}
+            {drawn && <span class="rounded-full bg-slate-900 px-3 py-1 text-white">Finalizado</span>}
+            {cancelled && <span class="rounded-full bg-slate-500 px-3 py-1 text-white">Cancelado</span>}
+          </div>
+          <h1 class="mt-3 text-4xl font-extrabold leading-[1.06] text-slate-900 sm:text-5xl">{r.title}</h1>
+          {r.prizeValue > 0 && <p class="mt-2.5 text-lg text-slate-600">Premio valorado en <Usd cents={r.prizeValue} class="text-slate-900" /></p>}
+        </div>
+
+        {/* 2. what to do now: right after the title on phones, sticky on desktop */}
+        <aside id="compra" class="flex scroll-mt-20 flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
+          {r.blocked && !drawn && !cancelled ? (
+            <div class="rounded-3xl bg-gold-50 p-6"><h2 class="text-xl font-extrabold text-slate-900">En pausa</h2><p class="mt-2 text-slate-700">{r.blockReason ?? "Este sorteo está detenido por el momento."}</p><p class="mt-2 text-sm text-slate-600">Tus entradas siguen siendo tuyas. Lo reactivaremos en cuanto esté listo.</p></div>
+          ) : cancelled ? (
+            <div class="card p-6"><h2 class="text-xl font-extrabold text-slate-900">Se canceló</h2><p class="mt-2 text-slate-600">Necesitaba {units(r.minTickets, r.kind)} y llegó a {num(r.ticketsSold)}. {free ? "Participar era gratis, así que nadie perdió nada." : "Todos los lingotes volvieron al saldo de cada participante."}</p><a href="/sorteos" class="btn btn-primary mt-5 w-full">Ver sorteos abiertos</a></div>
+          ) : drawn ? (
+            <>
+              <div class="ticket-edge"><div class="ticket [--cut:5.5rem]">
+                <div class="bg-gold-50 px-6 pb-6 pt-7">
+                  <h2 class="flex items-center gap-2 font-sans text-sm font-bold tracking-normal text-gold-800"><Icon name="trophy" class="h-5 w-5" /> {winnersLabel}</h2>
+                  <ul class={`mt-4 ${r.winners.length > 4 ? "max-h-80 space-y-3 overflow-y-auto scrollbar-thin" : "space-y-4"}`}>
+                    {r.winners.map((w) => {
+                      const El = w.username ? "a" : "div";
+                      return (
+                        <li><El href={w.username ? `/u/${w.username}` : undefined} class="flex items-center gap-3.5">
+                          <Avatar src={w.avatarUrl} name={w.nickname} size={r.winners.length === 1 ? 60 : 44} gold={w.suertudo} />
+                          <span class="min-w-0"><strong class={`block truncate text-slate-900 ${r.winners.length === 1 ? "font-display text-2xl font-extrabold" : "text-lg"}`}>{w.nickname ?? "Ganador"}</strong><span class="text-sm text-slate-600">{r.winners.length > 1 && !bingo ? `${w.position}.º, ` : ""}{bingo ? `llenó ${(w.cards ?? 1) > 1 ? `${w.cards} tarjetas` : "su tarjeta"}${w.shareUsd != null ? ` y gana ${usd(w.shareUsd * 100)}` : ""}` : `ticket #${w.ticketNumber}`}</span></span>
+                        </El></li>
+                      );
+                    })}
+                  </ul>
                 </div>
-                <div>
-                  <dt class="text-slate-500">drand round · valor</dt>
-                  <dd class="break-all font-mono text-xs text-slate-700">{r.fairness.drandRound} · {r.fairness.drandValue?.slice(0, 32)}…</dd>
+                <div class="relative flex h-22 items-center gap-3 px-5"><span class="perforation absolute inset-x-4 top-0" aria-hidden="true"></span>
+                  {r.legacy ? <p class="text-sm text-slate-600">Sorteo hecho a mano antes de la plataforma. No tiene repetición ni verificación.</p>
+                    : <><a href={bingo ? `/bingo/${r.slug}` : `/sorteos/${r.slug}/show`} class="btn btn-dark flex-1"><Icon name="play" class="h-4 w-4" /> Repetición</a><a href={`/verificar?slug=${r.slug}`} class="btn btn-line flex-1"><Icon name="shield" class="h-4.5 w-4.5" /> Verificar</a></>}
                 </div>
-              </>
-            )}
-          </dl>
-          <a href={`/verificar?slug=${r.slug}`} class="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700">
-            {isDrawn ? "Verificar este sorteo" : "Cómo verificar"}
-          </a>
-        </details>
-        )}
-
-        {/* Participants */}
-        {(participants.length > 0 || isBingo) && (
-          <div id="rf-participants" class="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
-            <div class="flex items-center gap-2"><Icon name="users" class="h-5 w-5 text-slate-700" /><h3 class="font-semibold text-slate-900">Participantes (<span id="rf-part-count">{participants.length}</span>)</h3></div>
-            <p id="rf-part-total" class="mt-1 text-sm text-slate-500">{partTotal} {isBingo ? "tarjeta" : "ticket"}{partTotal === 1 ? "" : "s"} comprad{partTotal === 1 ? "o" : "os"} en total.</p>
-            <div id="rf-part-list" class="mt-3 flex flex-wrap gap-2">
-              {participants.slice(0, 40).map((p: any) => (
-                <a
-                  href={p.username ? `/u/${p.username}` : undefined}
-                  class={`flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 ${p.username ? "transition hover:border-emerald-400" : "cursor-default"}`}
-                >
-                  {p.avatarUrl
-                    ? <img src={p.avatarUrl} class={`h-7 w-7 rounded-full object-cover ${p.suertudo ? "ring-2 ring-amber-400" : ""}`} alt="" title={p.suertudo ? "Suertudo" : undefined} />
-                    : <span class={`flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 ${p.suertudo ? "ring-2 ring-amber-400" : ""}`} title={p.suertudo ? "Suertudo" : undefined}>{(p.nickname || p.username || "?")[0].toUpperCase()}</span>}
-                  <span class="max-w-[9rem] truncate text-sm font-medium text-slate-700">{p.nickname || (p.username ? `@${p.username}` : "Anónimo")}</span>
-                  <span class="flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700" title={p.tickets == null ? "Compró tickets" : `${p.tickets} ticket(s)`}><img src="/ticket.png" class="h-3 w-3" alt="" />{p.tickets != null ? p.tickets : ""}</span>
-                </a>
-              ))}
-              {participants.length > 40 && (
-                <span class="flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-500">+{participants.length - 40} más</span>
+              </div></div>
+              {others.length > 0 && <div class="card p-5"><h2 class="font-sans font-bold tracking-normal text-slate-900">Abiertos ahora</h2><ul class="mt-3 space-y-1">{others.map((o) => <li><a href={`/sorteos/${o.slug}`} class="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50"><img src={img(o.images[0], 160)} alt="" class="h-12 w-16 rounded-lg object-cover" loading="lazy" /><span class="min-w-0 flex-1"><strong class="block truncate text-slate-900">{o.title}</strong><span class="text-sm text-slate-500">{o.ticketPrice === 0 ? "Gratis" : <Lingotes n={o.ticketPrice} />}</span></span><Icon name="chevron-right" class="h-4 w-4 text-slate-400" /></a></li>)}</ul></div>}
+            </>
+          ) : (
+            <>
+              {r.closesAt && !draft && <DrawStage client:load slug={r.slug} kind={r.kind} closesAt={r.closesAt} status={r.status} round={r.fairness.drandRound} roundAt={r.fairness.drandRoundAt ?? null} root={r.fairness.ticketsRoot} />}
+              {!closing && (
+                <div class="px-1">
+                  <div class="flex items-baseline justify-between text-sm"><span class="text-slate-600"><strong class="nums text-slate-900" data-live-sold={r.slug}>{num(r.ticketsSold)}</strong> de {num(r.totalTickets)} {unitName(r.kind)}</span>{r.minTickets > 1 && <span class="text-slate-500">mínimo {num(r.minTickets)}</span>}</div>
+                  <div class="relative mt-2 h-2.5 rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-500 transition-[width] duration-700" data-live-fill={r.slug} style={`width:${pct(r.ticketsSold, r.totalTickets)}%`}></div>{r.minTickets > 1 && r.minTickets < r.totalTickets && <span class="absolute -bottom-1 -top-1 w-0.5 rounded bg-slate-900" style={`left:${pct(r.minTickets, r.totalTickets)}%`} title={`Mínimo: ${r.minTickets}`}></span>}</div>
+                </div>
               )}
-            </div>
-          </div>
-        )}
+              {(open || draft) && <BuyPanel client:load raffle={{ slug: r.slug, kind: r.kind, title: r.title, ticketPrice: r.ticketPrice, maxPerUser: r.maxTicketsPerUser, total: r.totalTickets, sold: r.ticketsSold, paidOnly: r.paidOnly, winners: bingo ? 1 : r.winnersCount, closesAt: r.closesAt }} />}
+              {r.minTickets > 1 && open && <p class="px-1 text-sm text-slate-500">Si no se llega a {num(r.minTickets)} {unitName(r.kind)}, el sorteo se cancela y {free ? "no pierdes nada" : "recuperas tus lingotes al instante"}.</p>}
+            </>
+          )}
+        </aside>
 
-        {/* Live chat (before + during + after the show). Drawn raffles show it
-            in the right column instead. */}
-        {!isDrawn && !r.blocked && !r.legacy && (
-          <div class="mt-8">
-            <RaffleChat client:load slug={r.slug} compact paid={r.ticketPrice > 0} />
-          </div>
-        )}
+        {/* 3. everything else */}
+        <div class="space-y-12 lg:col-start-1">
+          {!drawn && !cancelled && (
+            <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:flex [&>*]:bg-white [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*]:flex-1">
+              {facts.map(([icon, k, v]) => <div class="p-4"><dt class="flex items-center gap-1.5 text-sm text-slate-500"><Icon name={icon} class="h-4 w-4" /> {k}</dt><dd class="mt-1 font-bold leading-snug text-slate-900">{v ?? <span class="first-letter:uppercase inline-block" data-when={r.closesAt} data-when-style="short">{limaDate(r.closesAt!)}</span>}</dd></div>)}
+            </dl>
+          )}
 
-        {/* Postponement history */}
-        {exts.length > 0 && (
-          <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
-            <div class="flex items-center gap-2"><Icon name="refresh" class="h-5 w-5 text-amber-600" /><h3 class="font-semibold text-slate-900">Historial de postergaciones</h3></div>
-            <p class="mt-1 text-sm text-slate-500">Cuando no se alcanza el mínimo de tickets, la fecha del sorteo se posterga +24h (hasta 5 veces) para dar más tiempo. Si aun así no se llega, se cancela y se reembolsa todo.</p>
-            <ol class="mt-3 space-y-2">
-              {exts.map((e, i) => (
-                <li class="flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm">
-                  <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-semibold text-amber-700">{i + 1}</span>
-                  <div>
-                    <div class="text-slate-700">Postergado a <strong>{fmtLog(e.to)}</strong> (hora Perú)</div>
-                    <div class="text-xs text-slate-400">Había {e.ticketCount} de {e.minTickets} tickets mínimos el {fmtLog(e.at)}.</div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </div>
+          {text && <section><h2 class="text-2xl font-extrabold text-slate-900">Sobre el premio</h2><p class="mt-3 max-w-prose whitespace-pre-line text-[1.0625rem] leading-relaxed text-slate-600">{text}</p></section>}
 
-      <!-- Right -->
-      <div class="lg:sticky lg:top-24 lg:self-start">
-        {r.blocked ? (
-          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-            <div class="flex items-center gap-2"><Icon name="lock" class="h-5 w-5 text-amber-700" /><h3 class="font-semibold text-amber-800">Sorteo no disponible</h3></div>
-            <p class="mt-2 text-sm text-amber-700">Este sorteo está temporalmente desactivado{r.blockReason ? `: ${r.blockReason}` : "."}</p>
-            <p class="mt-2 text-xs text-amber-600">Vuelve pronto, se reactivará en cuanto esté listo.</p>
-          </div>
-        ) : isCancelled ? (
-          <div class="rounded-2xl border border-slate-200 bg-white p-6">
-            <div class="flex items-center gap-2"><Icon name="refresh" class="h-5 w-5 text-slate-500" /><h3 class="font-semibold text-slate-900">Sorteo cancelado</h3></div>
-            <p class="mt-2 text-sm text-slate-600">Este sorteo se canceló porque no alcanzó el mínimo de {isBingo ? "tarjetas" : "tickets"} para realizarse (<strong>{sold}/{r.minTickets}</strong>). Se <strong>reembolsaron todos los lingotes</strong> a los participantes, de vuelta a su saldo.</p>
-            <a href="/sorteos" class="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">Ver otros sorteos <Icon name="arrow-right" class="h-4 w-4" /></a>
-          </div>
-        ) : isDrawn ? (
-          <div class="space-y-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-6">
-            <h3 class="flex items-center gap-2 text-lg font-bold text-slate-900"><Icon name="trophy" class="h-5 w-5 text-amber-500" /> Ganadores</h3>
-            <ul class="mt-4 space-y-3">
-              {r.winners?.map((w) => (
-                <li class="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-                  {w.avatarUrl && <img src={w.avatarUrl} class={`h-10 w-10 rounded-full object-cover ${w.suertudo ? "ring-2 ring-amber-400 ring-offset-1" : ""}`} alt="" title={w.suertudo ? "Suertudo" : undefined} />}
-                  <div>
-                    <div class="flex items-center gap-1.5 font-semibold text-slate-900">
-                      {w.position}º · {w.nickname ?? "Ganador"}
-                      {w.suertudo && <span class="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-black uppercase text-white" title="Suertudo">Suertudo</span>}
-                    </div>
-                    <div class="text-xs text-slate-500">
-                      {isBingo
-                        ? <>Cartón lleno{(w as any).cards > 1 ? ` · ${(w as any).cards} tarjetas` : ""}{(w as any).shareUsd != null ? ` · USD ${(w as any).shareUsd.toFixed(2)}` : ""}</>
-                        : <>Ticket #{w.ticketNumber}</>}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            {r.legacy
-              ? <p class="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-700">Sorteo histórico (hecho a mano antes de la plataforma).</p>
-              : isBingo
-                ? <a href={`/bingo/${r.slug}`} class="mt-5 flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-center text-sm font-semibold text-white hover:bg-slate-700"><Icon name="play" class="h-4 w-4" /> Ver el bingo</a>
-                : <a href={`/sorteos/${r.slug}/show`} class="mt-5 flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-center text-sm font-semibold text-white hover:bg-slate-700"><Icon name="play" class="h-4 w-4" /> Ver el show</a>}
-          </div>
-          {!r.legacy && <RaffleChat client:load slug={r.slug} compact paid={r.ticketPrice > 0} />}
-          </div>
-        ) : (
-          <div class="space-y-4">
-            {r.closesAt && <DrawCountdown client:load closesAt={r.closesAt} slug={r.slug} />}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5">
-              <div class="mb-1.5 flex justify-between text-sm text-slate-500">
-                <span id="rf-sold" data-sold={sold} data-total={r.totalTickets} data-live-sold={r.slug} data-live-total={r.totalTickets} data-unit={isBingo ? "tarjetas" : "tickets"}>{sold} / {r.totalTickets} {isBingo ? "tarjetas" : "tickets"}</span>
-                <span class="flex items-center gap-1 font-medium text-slate-700"><Icon name="clock" class="h-4 w-4" /> <span data-closes-at={r.closesAt}>{timeLeft(r.closesAt)}</span></span>
-              </div>
-              <div class="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                <div id="rf-fill" class="h-full rounded-full bg-emerald-500 transition-all" data-live-fill={r.slug} data-live-total={r.totalTickets} style={`width:${pct(sold, r.totalTickets)}%`}></div>
-              </div>
-              <p class="mt-2 text-xs text-slate-400">{r.minTickets > 0 ? `Mínimo ${r.minTickets} ${isBingo ? "tarjetas" : "tickets"} para sortear. Si no se alcanza, se reembolsa.` : `Se sortea en la fecha programada, sin mínimo de ${isBingo ? "tarjetas" : "tickets"}.`}</p>
-              {(r.extensionCount ?? 0) > 0 && r.minTickets > 0 && sold < r.minTickets && (
-                <p class="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                  <Icon name="refresh" class="mt-0.5 h-4 w-4" />
-                  <span>Postergado {r.extensionCount} vez{(r.extensionCount ?? 0) > 1 ? "ces" : ""} +24h para alcanzar el mínimo de tickets. Nueva fecha: <strong>{r.closesAt ? new Date(r.closesAt).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</strong>.</span>
-                </p>
+          {!r.legacy && !cancelled && (
+            <section>
+              <h2 class="text-2xl font-extrabold text-slate-900">{drawn ? "Cómo fue" : "Cómo será"}</h2>
+              {bingo ? (
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                  {[["grid", "Tus tarjetas", "24 números y el centro libre. Puedes elegirlos hasta 5 minutos antes."], ["volume", "Se cantan las bolas", `Una cada ${r.bingoIntervalSec ?? 18} segundos. Tus tarjetas se marcan solas.`], ["trophy", "Gana quien llena una", "La primera tarjeta completa se lleva el premio. Si hay empate, se reparte."]].map(([i, t, d]) => <div class="card p-5"><Icon name={i} class="h-6 w-6 text-emerald-700" /><h3 class="mt-3 font-sans font-bold text-slate-900">{t}</h3><p class="mt-1 text-[0.9375rem] leading-relaxed text-slate-600">{d}</p></div>)}
+                </div>
+              ) : (
+                <ol class="mt-4 space-y-3">
+                  {r.games.map((g) => <li class="card flex items-center gap-4 p-4"><span class={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${g === r.finale ? "bg-gold-400 text-slate-900" : "bg-slate-900 text-white"}`}><Icon name={GAME_ICON[g] ?? "star"} class="h-6 w-6" /></span><div><h3 class="font-sans font-bold text-slate-900">{GAME_LABEL[g] ?? g}{g === r.finale && <span class="ml-2 text-sm font-semibold text-gold-700">La final</span>}</h3><p class="text-[0.9375rem] text-slate-600">{GAME_DESC[g] ?? ""}</p></div></li>)}
+                </ol>
               )}
-            </div>
+              {bingo && !drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href="/bingo-demo" class="font-bold text-emerald-800 hover:underline">Mira una partida de demostración</a>.</p>}
+            </section>
+          )}
 
-            {/* Draw time across LatAm timezones */}
-            {r.closesAt && (
-              <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="flex items-center gap-2"><Icon name="clock" class="h-5 w-5 text-slate-700" /><h3 class="text-sm font-semibold text-slate-900">Hora del sorteo en tu país</h3></div>
-                <ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-                  {ZONES.map((z) => (
-                    <li class="flex items-center gap-2 text-sm">
-                      <img src={`/flags/${z.cc}.svg`} alt={z.name} width="20" height="15" class="h-[15px] w-5 shrink-0 rounded-sm border border-slate-200 object-cover" />
-                      <div class="min-w-0">
-                        <div class="truncate text-xs text-slate-500">{z.name}</div>
-                        <div class="truncate text-xs font-medium text-slate-800">{zoneTime(r.closesAt!, z.tz)}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {!r.legacy && <section><h2 class="mb-3 text-2xl font-extrabold text-slate-900">{drawn || cancelled ? "Quiénes participaron" : "Quiénes participan"}</h2><Participants client:visible slug={r.slug} kind={r.kind} initial={people} /></section>}
 
-            {isBingo && <BingoGate client:load slug={r.slug} />}
-            {isOpen && (isBingo
-              ? <BingoParticipate client:load slug={r.slug} ticketPrice={r.ticketPrice} maxPerUser={r.maxTicketsPerUser} total={r.totalTickets} sold={sold} paidOnly={r.paidOnly} closesAt={r.closesAt} />
-              : <BuyWidget client:load slug={r.slug} ticketPrice={r.ticketPrice} maxPerUser={r.maxTicketsPerUser} total={r.totalTickets} sold={sold} paidOnly={r.paidOnly} />)}
-          </div>
-        )}
+          {!r.legacy && !draft && !r.blocked && <section><h2 class="mb-4 text-2xl font-extrabold text-slate-900">Conversación</h2><RaffleChat client:visible slug={r.slug} paid={!free} /></section>}
+
+          {!drawn && !cancelled && !draft && <section><h2 class="mb-4 text-2xl font-extrabold text-slate-900">Compártelo</h2><Share client:visible path={`/sorteos/${r.slug}`} text={`${r.title}${free ? ", gratis" : ""}. Se sortea en vivo:`} /></section>}
+
+          {!r.legacy && (
+            <section id="transparencia" class="scroll-mt-24">
+              <h2 class="text-2xl font-extrabold text-slate-900">Por qué nadie puede hacer trampa</h2>
+              <div class="mt-6"><Fairness raffle={r} /></div>
+              {drawn && <a href={`/verificar?slug=${r.slug}`} class="btn btn-dark mt-7"><Icon name="shield" class="h-4.5 w-4.5" /> Verificar este sorteo</a>}
+            </section>
+          )}
+
+          {(r.changeLog?.length || r.extensions.length) ? (
+            <section><h2 class="text-2xl font-extrabold text-slate-900">Cambios desde que abrió</h2>
+              <ul class="mt-4 space-y-2.5 text-[0.9375rem] text-slate-600">
+                {r.extensions.map((e) => <li><strong class="text-slate-900">Fecha</strong>: se movió al {limaDate(e.to)} porque había {num(e.ticketCount)} de {num(e.minTickets)} {unitName(r.kind)}.</li>)}
+                {r.changeLog?.map((c) => <li><strong class="text-slate-900">{FIELD[c.field] ?? c.field}</strong>: de {show(c.field, c.from)} a {show(c.field, c.to)} ({limaDate(c.at)}).</li>)}
+              </ul>
+            </section>
+          ) : null}
+
+          {!drawn && !cancelled && r.closesAt && (
+            <details class="card group p-5"><summary class="flex items-center justify-between font-bold text-slate-900">Hora del sorteo en otros países <Icon name="chevron-down" class="h-5 w-5 text-slate-400 transition group-open:rotate-180" /></summary>
+              <ul class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">{ZONES.map(([cc, name, tz]) => <li class="flex items-center gap-3 text-[0.9375rem]"><img src={`/flags/${cc}.webp`} alt="" width="22" height="16" class="h-4 w-5.5 rounded-sm object-cover ring-1 ring-slate-200" loading="lazy" /><span class="flex-1 text-slate-600">{name}</span><strong class="text-slate-900">{limaDate(r.closesAt!, { timeZone: tz })}</strong></li>)}</ul>
+            </details>
+          )}
+        </div>
       </div>
+      {open && <StickyBuy client:idle price={r.ticketPrice} label={free ? "Participar gratis" : "Participar"} />}
     </div>
-  </div>
   )}
 
   <script>
-    // Gallery: clicking a thumbnail swaps the main image (re-bound after each
-    // View Transition).
+    // Gallery thumbnails swap the main photo (and its blurred backdrop).
     document.addEventListener("astro:page-load", () => {
-      const main = document.getElementById("rf-main-img") as HTMLImageElement | null;
-      if (!main) return;
-      document.querySelectorAll<HTMLButtonElement>("[data-rf-thumb]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const src = btn.getAttribute("data-rf-thumb");
-          if (!src) return;
-          main.src = src;
-          document.querySelectorAll<HTMLButtonElement>("[data-rf-thumb]").forEach((b) => {
-            b.classList.toggle("border-emerald-500", b === btn);
-            b.classList.toggle("border-slate-200", b !== btn);
-          });
-        });
-      });
+      const [bg, main] = document.querySelectorAll<HTMLImageElement>("#foto img");
+      document.querySelectorAll<HTMLButtonElement>("[data-gallery] button").forEach((b, _, all) => b.addEventListener("click", () => {
+        main.removeAttribute("srcset"); main.src = b.dataset.src!; bg.src = b.dataset.bg!;
+        all.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      }));
     });
-  </script>
-
-  <script define:vars={{ slug: r.slug, unit, active: partActive }}>
-    // Live participants + total, polled while the raffle is selling (covers bingo
-    // cards too — the endpoint is kind-aware). XSS-safe (textContent, no innerHTML).
-    (function () {
-      function renderChips(parts) {
-        const listEl = document.getElementById("rf-part-list");
-        if (!listEl) return;
-        listEl.innerHTML = "";
-        parts.slice(0, 40).forEach((p) => {
-          const el = document.createElement(p.username ? "a" : "div");
-          if (p.username) el.setAttribute("href", `/u/${p.username}`);
-          el.className = "flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 " + (p.username ? "transition hover:border-emerald-400" : "cursor-default");
-          if (p.avatarUrl) {
-            const img = document.createElement("img"); img.src = p.avatarUrl;
-            img.className = "h-7 w-7 rounded-full object-cover " + (p.suertudo ? "ring-2 ring-amber-400" : "");
-            el.appendChild(img);
-          } else {
-            const sp = document.createElement("span");
-            sp.className = "flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500 " + (p.suertudo ? "ring-2 ring-amber-400" : "");
-            sp.textContent = ((p.nickname || p.username || "?")[0] || "?").toUpperCase();
-            el.appendChild(sp);
-          }
-          const name = document.createElement("span");
-          name.className = "max-w-[9rem] truncate text-sm font-medium text-slate-700";
-          name.textContent = p.nickname || (p.username ? `@${p.username}` : "Anónimo");
-          el.appendChild(name);
-          const badge = document.createElement("span");
-          badge.className = "flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700";
-          const ti = document.createElement("img"); ti.src = "/ticket.png"; ti.className = "h-3 w-3"; badge.appendChild(ti);
-          if (p.tickets != null) badge.appendChild(document.createTextNode(String(p.tickets)));
-          el.appendChild(badge);
-          listEl.appendChild(el);
-        });
-        if (parts.length > 40) {
-          const more = document.createElement("span");
-          more.className = "flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-500";
-          more.textContent = `+${parts.length - 40} más`;
-          listEl.appendChild(more);
-        }
-      }
-      function initParticipantsLive() {
-        if (!active) return;
-        if (!document.getElementById("rf-part-list")) return;
-        const w = window;
-        if (w.__rfPartTimer) clearInterval(w.__rfPartTimer);
-        async function tick() {
-          try {
-            const res = await fetch(`/api/raffles/${slug}/participants`);
-            if (!res.ok) return;
-            const d = await res.json();
-            const countEl = document.getElementById("rf-part-count");
-            const totalEl = document.getElementById("rf-part-total");
-            if (countEl) countEl.textContent = String(d.count ?? 0);
-            if (totalEl) { const t = d.totalTickets ?? 0; totalEl.textContent = `${t} ${unit}${t === 1 ? "" : "s"} comprad${t === 1 ? "o" : "os"} en total.`; }
-            renderChips(d.participants || []);
-          } catch (e) { /* keep polling */ }
-        }
-        tick();
-        w.__rfPartTimer = setInterval(tick, 6000);
-      }
-      document.addEventListener("astro:page-load", initParticipantsLive);
-    })();
   </script>
 </Layout>

@@ -1,13 +1,45 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import ProfileView from "../../components/ProfileView.tsx";
-import { ssrGet } from "../../lib/api";
+import Icon from "../../components/Icon.astro";
+import Avatar from "../../components/ui/Avatar.astro";
+import OwnProfile from "../../components/OwnProfile.tsx";
+import NotFound from "../404.astro";
+import { ssr } from "../../lib/api";
+import { num, units } from "../../lib/format";
+import { ago, limaDate } from "../../lib/time";
+import { img } from "../../lib/img";
 
-const { username } = Astro.params;
-const data = await ssrGet<any>(`/u/${username}`, null);
-if (!data) return Astro.redirect("/404");
-const p = data.profile;
+interface Item { type: string; at: string; quantity?: number; data?: { from?: string | null; to?: string }; raffle?: { slug: string; title: string; image: string | null; kind: string }; }
+interface Data { profile: { username: string; nickname: string | null; avatarUrl: string | null; country: string | null; createdAt: string; ticketsTotal: number; winsCount: number; suertudo: boolean }; feed: Item[]; }
+const { data, down } = await ssr<Data>(`/u/${encodeURIComponent(Astro.params.username ?? "")}`);
+if (!data) Astro.response.status = down ? 503 : 404;
+const p = data?.profile;
+const country = p?.country ? new Intl.DisplayNames(["es"], { type: "region" }).of(p.country) : null;
+// Changing your picture or name isn't news. Entering and winning is.
+const feed = (data?.feed ?? []).filter((f) => f.raffle);
 ---
-<Layout title={`@${p.username} · qori`} description={`Perfil público de @${p.username} en qori: tickets y actividad.`} noindex={false}>
-  <ProfileView username={username!} client:load />
-</Layout>
+
+{!p ? <NotFound /> : (
+  <Layout title={`${p.nickname ?? `@${p.username}`} en qori`} description={`${p.nickname ?? p.username} participa en los sorteos en vivo de qori: ${units(p.ticketsTotal)} y ${p.winsCount} ${p.winsCount === 1 ? "premio" : "premios"}.`} image={p.avatarUrl?.includes("r2.qori.cc") ? p.avatarUrl : null}>
+    <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
+      <header class="flex flex-wrap items-center gap-x-6 gap-y-5">
+        <Avatar src={p.avatarUrl} name={p.nickname ?? p.username} size={96} gold={p.suertudo} />
+        <div class="min-w-0 flex-1">
+          <h1 class="truncate text-3xl font-extrabold text-slate-900 sm:text-4xl">{p.nickname ?? `@${p.username}`}</h1>
+          <p class="mt-1 text-slate-600">@{p.username}{country && `, ${country}`}. Desde {limaDate(p.createdAt, { month: "long", year: "numeric" })}.</p>
+          {p.suertudo && <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-sm font-bold text-gold-800"><Icon name="star" class="h-4 w-4" /> Suertudo</p>}
+        </div>
+        <OwnProfile client:load username={p.username} />
+      </header>
+      <dl class="mt-8 flex gap-10 border-y border-slate-200 py-5">{[["Participaciones", p.ticketsTotal], [p.winsCount === 1 ? "Premio ganado" : "Premios ganados", p.winsCount]].map(([k, v]) => <div class="flex flex-col-reverse"><dt class="text-sm text-slate-500">{k}</dt><dd class="font-display text-3xl font-extrabold text-slate-900">{num(v as number)}</dd></div>)}</dl>
+      <h2 class="mt-10 text-2xl font-extrabold text-slate-900">Actividad</h2>
+      {feed.length === 0 ? <p class="mt-4 text-slate-600">Todavía no participa en ningún sorteo.</p> : (
+        <ul class="mt-4 divide-y divide-slate-200">{feed.map((f) => (
+          <li class="flex items-center gap-4 py-3.5"><img src={img(f.raffle!.image, 160)} alt="" width="72" height="48" loading="lazy" class="h-12 w-18 shrink-0 rounded-lg object-cover" />
+            <p class="min-w-0 flex-1 leading-snug text-slate-600">{f.type === "win" ? <strong class="text-gold-800">Ganó</strong> : `Tomó ${units(f.quantity!, f.raffle!.kind)} de`} <a href={`/sorteos/${f.raffle!.slug}`} class="font-bold text-slate-900 hover:underline">{f.raffle!.title}</a></p>
+            {f.type === "win" && <Icon name="trophy" class="h-6 w-6 shrink-0 text-gold-500" />}<time datetime={f.at} class="shrink-0 text-sm text-slate-500">{ago(f.at)}</time></li>
+        ))}</ul>
+      )}
+    </div>
+  </Layout>
+)}

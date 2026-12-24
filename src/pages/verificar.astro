@@ -1,7 +1,17 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Verifier from "../components/Verifier.tsx";
+import { ssrGet, type Raffle } from "../lib/api";
+import { limaDate } from "../lib/time";
+const options = (await ssrGet<Raffle[]>("/raffles", [])).filter((r) => r.status === "DRAWN" && !r.legacy)
+  .sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime())
+  .map((r) => ({ slug: r.slug, title: r.title, kind: r.kind, when: limaDate(r.drawnAt!, { day: "numeric", month: "short", year: "numeric" }) }));
+const slug = Astro.url.searchParams.get("slug");
 ---
-<Layout title="Verificar · qori">
-  <Verifier client:load />
+<Layout title="Verificar un sorteo | qori" description="Repite cualquier sorteo de qori en tu propio navegador y comprueba que el resultado es el que tenía que ser.">
+  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
+    <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Compruébalo tú mismo</h1>
+    <p class="mb-8 mt-4 max-w-xl text-lg leading-relaxed text-slate-600">Elige un sorteo y tu navegador lo repite desde cero: la semilla, la lista de participantes y el valor que drand emitió ese día. <a href="/como-funciona#transparencia" class="font-bold text-emerald-800 hover:underline">Cómo funciona</a>.</p>
+    <Verifier client:load options={options} initial={slug && /^[\w-]{1,80}$/.test(slug) ? slug : null} />
+  </div>
 </Layout>

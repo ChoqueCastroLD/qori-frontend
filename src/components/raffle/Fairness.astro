@@ -1,0 +1,29 @@
+---
+// The trust story of one raffle, told as what already happened and what is
+// still to come. Every value is there for whoever wants to check it.
+import Icon from "../Icon.astro";
+import type { Raffle } from "../../lib/api";
+import { limaDate } from "../../lib/time";
+const { raffle: r } = Astro.props as { raffle: Raffle };
+const f = r.fairness;
+const v2 = (f.version ?? 1) >= 2;
+const sealed = !!f.ticketsRoot, done = r.status === "DRAWN";
+const steps = [
+  { ok: true, t: "Semilla comprometida", d: "Antes de abrir la venta generamos una semilla secreta y publicamos su huella. Desde ese momento ya no se puede cambiar.", k: "Huella de la semilla", v: f.commitment },
+  { ok: sealed, t: sealed ? "Lista de participantes sellada" : "Al cerrar: se sella la lista", d: sealed ? `Se publicó la huella de la lista completa${f.frozenAt ? ` el ${limaDate(f.frozenAt)} (hora Perú)` : ""}. Cambiar una sola entrada daría otra huella.` : "Publicaremos la huella de todos los participantes.", k: "Huella de la lista", v: f.ticketsRoot },
+  { ok: done, t: done ? `drand emitió la ronda ${f.drandRound}` : "Después: drand emite el azar", d: v2 ? "drand es una red pública e independiente. Usamos la primera ronda posterior al cierre: cuando se selló la lista, ese valor todavía no existía." : "drand es una red pública e independiente. Se usó la ronda de la hora de cierre.", k: "Valor de drand", v: f.drandValue },
+  { ok: done, t: done ? "Semilla revelada" : "Al terminar: se revela la semilla", d: "Con la semilla, la lista y el valor de drand, cualquiera puede repetir el sorteo y obtener el mismo resultado.", k: "Semilla", v: f.serverSeed },
+];
+---
+<ol class="relative space-y-7 before:absolute before:bottom-6 before:left-[0.9375rem] before:top-3 before:w-0.5 before:bg-slate-200">
+  {steps.map((s) => (
+    <li class="relative flex gap-4">
+      <span class={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-4 ring-white ${s.ok ? "bg-emerald-700 text-white" : "border-2 border-slate-300 bg-white text-slate-400"}`}><Icon name={s.ok ? "check" : "clock"} class="h-4 w-4" /></span>
+      <div class="min-w-0 flex-1">
+        <h3 class="font-sans font-bold text-slate-900">{s.t}</h3>
+        <p class="mt-1 text-[0.9375rem] leading-relaxed text-slate-600">{s.d}</p>
+        {s.v && <details class="mt-1.5"><summary class="text-sm font-semibold text-emerald-800 hover:underline">{s.k}</summary><code class="mt-1.5 block select-all break-all rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">{s.v}</code></details>}
+      </div>
+    </li>
+  ))}
+</ol>

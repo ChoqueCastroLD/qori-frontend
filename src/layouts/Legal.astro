@@ -1,0 +1,15 @@
+---
+// Long-form legal text: readable measure, clear headings, date and siblings.
+import Layout from "./Layout.astro";
+interface Props { title: string; updated: string; description: string; }
+const { title, updated, description } = Astro.props;
+const pages = [["/legal/terminos", "Términos"], ["/legal/bases", "Bases de los sorteos"], ["/legal/privacidad", "Privacidad"]];
+---
+<Layout title={`${title} | qori`} description={description}>
+  <article class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
+    <nav aria-label="Documentos legales" class="scroll-x gap-2">{pages.map(([href, label]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined} class="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 aria-[current=page]:bg-slate-900 aria-[current=page]:text-white">{label}</a>)}</nav>
+    <h1 class="mt-8 text-4xl font-extrabold text-slate-900 sm:text-5xl">{title}</h1>
+    <p class="mt-3 text-slate-500">Última actualización: {updated}</p>
+    <div class="mt-4 leading-relaxed text-slate-600 [&_a]:font-semibold [&_a]:text-emerald-800 [&_a]:underline [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_li]:mt-2 [&_p]:mt-3 [&_strong]:text-slate-900 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5"><slot /></div>
+  </article>
+</Layout>

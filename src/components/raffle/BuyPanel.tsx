@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Icon from "../Icon";
+import Lingotes from "../ui/Lingotes";
+import NotifyMe from "../ui/NotifyMe";
+import Share from "../ui/Share";
+import QuickTopup from "./QuickTopup";
+import MyCards from "./MyCards";
+import { useMe } from "../ui/hooks";
+import { api, getMe, refreshMe } from "../../lib/api";
+import { live } from "../../lib/live";
+import { loginHref, calendarHref } from "../../lib/links";
+import { clearIntent, intentHref, readIntent, saveIntent } from "../../lib/intent";
+import { num, odds, unitName, units } from "../../lib/format";
+
+export interface PanelRaffle {
+  slug: string; kind: "SHOW" | "BINGO"; title: string; ticketPrice: number; maxPerUser: number | null;
+  total: number; sold: number; paidOnly: boolean; winners: number; closesAt: string | null;
+}
+interface Mine { numbers: number[]; hasPaid: boolean; balance: number; canBuy: boolean; }
+
+const BUY_ERROR: Record<string, string> = {
+  insufficient_funds: "No te alcanzan los lingotes.",
+  sold_out: "Ya no quedan suficientes. Baja la cantidad.",
+  per_user_limit: "Pasaste el máximo por persona.",
+  requires_paid_user: "Este sorteo es solo para Suertudos: recarga una vez para participar.",
+  buy_disabled: "Tu cuenta no puede participar por ahora. Escríbenos a support@qori.cc.",
+  raffle_blocked: "Este sorteo está en pausa por el momento.",
+  raffle_not_open: "La venta de este sorteo ya cerró.",
+  too_fast: "Vas muy rápido. Espera unos segundos.",
+  network: "No hay conexión. Revisa tu internet e intenta de nuevo.",
+};
+
+/** Take part in a raffle: from the first visit to holding the tickets. */
+export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
+  const me = useMe();
+  const bingo = r.kind === "BINGO";
+  const free = r.ticketPrice === 0;
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [sold, setSold] = useState(r.sold);
+  const [qty, setQty] = useState(1);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [got, setGot] = useState<number[] | null>(null);
+  const [resumed, setResumed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  const loadMine = useCallback(async () => {
+    const m = await api<Mine>(`/raffles/${r.slug}/mine`);
+    if (m.ok) setMine(m.data);
+  }, [r.slug]);
+  useEffect(() => { if (me) void loadMine(); }, [me, loadMine]);
+
+  useEffect(() => live().on((e) => { if ("sold" in e && e.slug === r.slug) setSold(e.sold); }), [r.slug]);
+
+  // Back from signing in or recharging: pick up where they left off.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("continuar") !== "1") return;
+    const i = readIntent(r.slug);
+    if (i) { setQty(i.qty); setComment(i.comment); }
+    setResumed(true);
+    history.replaceState(history.state, "", location.pathname);
+    root.current?.scrollIntoView({ block: "center" });
+  }, [r.slug]);
+
+  const left = Math.max(0, r.total - sold);
+  const held = mine?.numbers.length ?? 0;
+  const allowance = r.maxPerUser != null ? Math.max(0, r.maxPerUser - held) : left;
+  const max = Math.max(0, Math.min(left, allowance, bingo ? 200 : 1000));
+  const n = Math.max(1, Math.min(qty, Math.max(1, max)));
+  const cost = n * r.ticketPrice;
+  const balance = mine?.balance ?? me?.balance ?? 0;
+  const short = !!me && cost > balance;
+  const quick = [...new Set([1, 3, 5, 10, 25, 50].filter((x) => x < max).concat(max > 1 && (r.maxPerUser || max <= 50) ? [max] : []))].slice(0, 6);
+
+  // A crypto payment may take a while to land after coming back: watch for it.
+  useEffect(() => {
+    if (!resumed || !short) return;
+    let tries = 0;
+    const id = window.setInterval(async () => { await getMe(true); await loadMine(); if (++tries >= 40) window.clearInterval(id); }, 4000);
+    return () => window.clearInterval(id);
+  }, [resumed, short, loadMine]);
+
+  async function buy() {
+    setBusy(true); setErr("");
+    const res = await api(`/raffles/${r.slug}/${bingo ? "bingo/buy" : "buy"}`, { body: { quantity: n, comment: comment.trim() || undefined } });
+    setBusy(false);
+    if (!res.ok) { setErr(BUY_ERROR[res.error!] ?? "No se pudo completar. Intenta de nuevo."); void loadMine(); return; }
+    clearIntent();
+    setGot(res.data.numbers); setComment(""); setQty(1); setResumed(false);
+    await loadMine();
+    refreshMe();
+  }
+
+  const frame = (children: ReactNode, cls = "") => <div ref={root} id="participar" className={`card scroll-mt-24 p-5 sm:p-6 ${cls}`}>{children}</div>;
+  if (me === undefined || (me && !mine)) return frame(<div className="space-y-4" aria-busy="true"><div className="h-5 w-1/2 animate-pulse rounded bg-slate-100" /><div className="h-12 animate-pulse rounded-xl bg-slate-100" /><div className="h-12 animate-pulse rounded-xl bg-slate-100" /></div>);
+
+  // ---- just got them
+  if (got) return frame(
+    <>
+      <div className="text-center">
+        <img src="/ticket.png" alt="" width={64} height={64} className="pixel mx-auto h-16 w-16 animate-rise" />
+        <h2 className="mt-3 text-2xl font-extrabold text-slate-900">Ya estás participando</h2>
+        <p className="mt-1.5 text-slate-600">{got.length === 1 ? `Tu ${unitName(r.kind, false)}:` : `Tus ${unitName(r.kind)}:`}</p>
+        <Numbers list={got} />
+        <p className="mt-3 text-sm text-slate-500">{chance(held, sold, r.winners, bingo)}</p>
+      </div>
+      {bingo && <div className="mt-5"><MyCards slug={r.slug} count={held} openByDefault={false} /></div>}
+      <div className="mt-5 space-y-3 border-t border-slate-100 pt-5">
+        <NotifyMe />
+        {r.closesAt && <a href={calendarHref({ title: r.title, slug: r.slug, closesAt: r.closesAt })} target="_blank" rel="noopener" className="btn btn-line w-full"><Icon name="calendar" className="h-4.5 w-4.5" /> Añadir a mi calendario</a>}
+        {max > 0 && <button type="button" onClick={() => setGot(null)} className="btn w-full text-emerald-800 hover:bg-emerald-50">{free ? "Tomar más" : "Comprar más"}</button>}
+      </div>
+      <div className="mt-5 border-t border-slate-100 pt-5"><p className="mb-3 text-sm font-bold text-slate-900">Invita a alguien a jugar contigo</p><Share path={`/sorteos/${r.slug}`} text={`Estoy participando en ${r.title}. Se sortea en vivo:`} /></div>
+    </>, "border-emerald-300",
+  );
+
+  const holding = held > 0 && (
+    <div className="mb-5 rounded-2xl bg-emerald-50 p-4">
+      <p className="flex items-center gap-2 text-sm font-bold text-emerald-900"><Icon name="check-circle" className="h-4.5 w-4.5" /> Ya participas con {units(held, r.kind)}</p>
+      {!bingo && <Numbers list={mine!.numbers} small />}
+      <p className="mt-2 text-xs text-emerald-900/80">{chance(held, sold, r.winners, bingo)}</p>
+      {bingo && <div className="mt-3"><MyCards slug={r.slug} count={held} openByDefault={false} /></div>}
+    </div>
+  );
+
+  if (left <= 0 || (me && allowance <= 0)) return frame(
+    <>
+      {holding}
+      <div className="text-center">
+        <h2 className="text-xl font-extrabold text-slate-900">{left <= 0 ? "Se agotaron" : "Tienes el máximo"}</h2>
+        <p className="mt-1.5 text-slate-600">{left <= 0 ? `Los ${num(r.total)} ${unitName(r.kind)} ya tienen dueño. Quédate para verlo en vivo.` : `Este sorteo permite ${units(r.maxPerUser!, r.kind)} por persona. Suerte.`}</p>
+      </div>
+      <div className="mt-5"><NotifyMe /></div>
+    </>,
+  );
+
+  if (r.paidOnly && me && !mine!.hasPaid) return frame(
+    <div className="text-center">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-400"><Icon name="star" className="h-7 w-7 text-slate-900" /></span>
+      <h2 className="mt-4 text-xl font-extrabold text-slate-900">Exclusivo para Suertudos</h2>
+      <p className="mt-2 text-slate-600">Participan quienes han recargado al menos una vez, desde un dólar. Con una sola recarga entras a este y a todos los sorteos exclusivos.</p>
+      <a href="/recargar" onClick={() => saveIntent({ slug: r.slug, qty: n, comment })} className="btn btn-gold mt-5 w-full">Recargar y ser Suertudo</a>
+    </div>, "border-gold-300",
+  );
+
+  return frame(
+    <>
+      {holding}
+      {resumed && !short && me && <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-900">Todo listo. Solo falta confirmar.</p>}
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-bold text-slate-900">{free ? "Participa gratis" : `¿Cuánt${bingo ? "as tarjetas" : "os tickets"}?`}</h2>
+        {!free && <span className="text-sm text-slate-500"><Lingotes n={r.ticketPrice} className="font-bold text-slate-800" /> cada {bingo ? "una" : "uno"}</span>}
+      </div>
+
+      {max > 1 && (
+        <>
+          <div className="mt-4 flex items-stretch gap-2">
+            <Step label="Quitar" icon="minus" off={n <= 1} onClick={() => setQty(n - 1)} />
+            <input
+              type="number" inputMode="numeric" min={1} max={max} value={n} aria-label={`Cantidad de ${unitName(r.kind)}`}
+              onChange={(e) => setQty(Math.max(1, Math.min(max, Math.floor(Number(e.target.value)) || 1)))} onFocus={(e) => e.target.select()}
+              className="field nums h-13 min-w-0 flex-1 text-center font-display text-2xl! font-extrabold"
+            />
+            <Step label="Agregar" icon="plus" off={n >= max} onClick={() => setQty(n + 1)} />
+          </div>
+          {quick.length > 1 && <div className="mt-2.5 flex flex-wrap gap-2">{quick.map((q) => <button key={q} type="button" onClick={() => setQty(q)} aria-pressed={n === q} className={`nums min-w-11 rounded-lg px-3 py-1.5 text-sm font-bold transition ${n === q ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{q === max && q > 10 ? `Máx. ${q}` : q}</button>)}</div>}
+        </>
+      )}
+
+      <p className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Icon name="dice" className="h-4.5 w-4.5 shrink-0 text-emerald-700" /> {chance(held + n, sold + n, r.winners, bingo, true)}</p>
+
+      <details className="group mt-3">
+        <summary className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"><Icon name="chat" className="h-4 w-4" /> {bingo ? "Dejar un mensaje por si gano" : "Dejar un mensaje para el show"}</summary>
+        <input value={comment} onChange={(e) => setComment(e.target.value.slice(0, 140))} maxLength={140} placeholder={bingo ? "Se muestra si tu tarjeta gana" : "Se ve junto a tu ticket"} aria-label="Mensaje" className="field mt-2" />
+      </details>
+
+      {!free && (
+        <dl className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[0.9375rem]">
+          {me && <div className="flex justify-between"><dt className="text-slate-500">Tu saldo</dt><dd><Lingotes n={balance} className="font-semibold text-slate-700" /></dd></div>}
+          <div className="flex items-baseline justify-between"><dt className="font-semibold text-slate-800">Total</dt><dd className="font-display text-2xl font-extrabold text-slate-900"><Lingotes n={cost} /></dd></div>
+        </dl>
+      )}
+
+      {err && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{err}</p>}
+      <div className="mt-5">
+        {me === null ? (
+          <>
+            <a href={loginHref("/entrar", intentHref(r.slug))} onClick={() => saveIntent({ slug: r.slug, qty: n, comment })} className="btn btn-lg btn-primary w-full">{free ? "Participar gratis" : `Participar con ${units(n, r.kind)}`}</a>
+            <p className="mt-2.5 text-center text-sm text-slate-500">Te pedimos entrar con Google o tu correo y seguimos aquí.</p>
+          </>
+        ) : short ? (
+          resumed ? <p className="flex items-center justify-center gap-2.5 rounded-xl bg-gold-50 px-4 py-4 text-sm font-semibold text-gold-800"><span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> Esperando que se acredite tu recarga</p>
+            : <QuickTopup slug={r.slug} kind={r.kind} qty={n} comment={comment} need={cost - balance} />
+        ) : (
+          <button type="button" onClick={buy} disabled={busy || max < 1} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : free ? `Tomar ${n === 1 ? `mi ${unitName(r.kind, false)}` : units(n, r.kind)} gratis` : `Comprar ${units(n, r.kind)}`}</button>
+        )}
+      </div>
+      {!free && me && !short && <p className="mt-2.5 text-center text-sm text-slate-500">Recibes 1 lingote de regalo por cada {unitName(r.kind, false)}.</p>}
+      {r.maxPerUser != null && <p className="mt-2 text-center text-xs text-slate-500">Máximo {units(r.maxPerUser, r.kind)} por persona.</p>}
+    </>,
+    resumed ? "border-emerald-400 ring-4 ring-emerald-500/15" : "",
+  );
+}
+
+/** Honest odds: what share of the entries is yours if it closed right now. */
+function chance(mine: number, total: number, winners: number, bingo: boolean, future = false): string {
+  if (!mine || total <= 0) return "";
+  const p = odds(Math.min(mine, total), total);
+  if (bingo) return `${future ? "Tendrías" : "Tienes"} ${units(mine, "BINGO")} de las ${num(total)} en juego (${p}).`;
+  return `${future ? "Tendrías" : "Tienes"} ${num(mine)} de ${units(total, "SHOW")}: ${p} de probabilidad${winners > 1 ? ` por cada uno de los ${winners} premios` : ""}, si cerrara ahora.`;
+}
+
+function Step({ label, icon, off, onClick }: { label: string; icon: string; off: boolean; onClick: () => void }) {
+  return <button type="button" aria-label={label} disabled={off} onClick={onClick} className="flex w-13 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800 transition hover:bg-slate-200 disabled:opacity-40"><Icon name={icon} className="h-5 w-5" /></button>;
+}
+
+function Numbers({ list, small }: { list: number[]; small?: boolean }) {
+  return (
+    <div className={`mt-3 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto scrollbar-thin ${small ? "" : "justify-center"}`}>
+      {list.map((x) => <span key={x} className={`nums rounded-lg font-display font-bold ${small ? "bg-white px-2 py-0.5 text-sm text-emerald-900" : "bg-emerald-50 px-3 py-1.5 text-lg text-emerald-900"}`}>#{x}</span>)}
+    </div>
+  );
+}

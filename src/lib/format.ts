@@ -1,61 +1,60 @@
-// Fixed rate: 1 USD = 10 lingotes.
+// Money, dates and words, in one place so the whole site says things the same way.
+
+/** Fixed rate: 1 USD = 10 lingotes. */
 export const LINGOTES_PER_USD = 10;
 
+const nfEs = new Intl.NumberFormat("es-PE");
+/** 1234 -> "1,234". */
+export const num = (n: number | null | undefined): string => nfEs.format(n ?? 0);
+
+/** USD cents -> "$50" or "$2.50": cents only when there are any. */
 export function usd(cents: number): string {
-  return new Intl.NumberFormat("es-PE", { style: "currency", currency: "USD" }).format(cents / 100);
+  const whole = cents % 100 === 0;
+  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+export const lingotesToUsd = (l: number): string => usd(l * 10);
+
+export const pct = (part: number, total: number): number => (total ? Math.min(100, Math.round((part / total) * 100)) : 0);
+
+/** "3 tickets", "1 tarjeta": the noun that belongs to each kind of raffle. */
+export function units(n: number, kind?: string): string {
+  const one = kind === "BINGO" ? "tarjeta" : "ticket";
+  return `${num(n)} ${one}${n === 1 ? "" : "s"}`;
+}
+export const unitName = (kind?: string, plural = true): string => (kind === "BINGO" ? "tarjeta" : "ticket") + (plural ? "s" : "");
+
+/** Your chance of winning, said honestly and short. */
+export function odds(mine: number, total: number): string {
+  if (!mine || !total) return "0 %";
+  const p = (mine / total) * 100;
+  return `${p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1).replace(/\.0$/, "") : p.toFixed(2)} %`;
 }
 
-// Formatted lingote amount (number only). Render the emerald icon alongside it
-// in the UI (e.g. the <Lingote /> component or /lingote.png).
-export function lingotes(n: number): string {
-  return new Intl.NumberFormat("es-PE").format(n);
-}
-
-export function lingotesToUsd(l: number): string {
-  return usd((l / LINGOTES_PER_USD) * 100);
-}
-
-// Approximate local-currency conversion for display only (indicative rates).
-const RATES: Record<string, { code: string; rate: number; locale: string }> = {
-  PE: { code: "PEN", rate: 3.75, locale: "es-PE" },
-  MX: { code: "MXN", rate: 18.5, locale: "es-MX" },
-  CO: { code: "COP", rate: 4000, locale: "es-CO" },
-  CL: { code: "CLP", rate: 950, locale: "es-CL" },
-  AR: { code: "ARS", rate: 1300, locale: "es-AR" },
-};
-
-export function localFromUsdCents(cents: number, country = "PE"): string | null {
-  const r = RATES[country];
-  if (!r) return null;
-  const val = (cents / 100) * r.rate;
-  return new Intl.NumberFormat(r.locale, { style: "currency", currency: r.code, maximumFractionDigits: 0 }).format(val);
-}
-
-export function pct(sold: number, total: number): number {
-  if (!total) return 0;
-  return Math.min(100, Math.round((sold / total) * 100));
-}
+export const initial = (name: string | null | undefined): string => (name?.trim()?.[0] ?? "?").toUpperCase();
 
 export const GAME_LABEL: Record<string, string> = {
   ELIMINATION: "Eliminación",
   DIGIT_REVEAL: "Revelado de dígitos",
-  BOMBS: "Bombas",
+  BOMBS: "Campo minado",
   SQUID: "Luz roja, luz verde",
   HORSE_RACE: "Carrera",
   ICE_FLOOR: "El piso es hielo",
   MUSICAL_CHAIRS: "Las sillas",
-  ROCKETS: "Cohetes",
-  ROULETTE: "Ruleta rusa",
+  ROCKETS: "Lluvia de meteoritos",
+  ROULETTE: "Ruleta final",
 };
-
-export function timeLeft(iso: string | null): string {
-  if (!iso) return "";
-  const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return "Cerrado";
-  const d = Math.floor(ms / 86400000);
-  const h = Math.floor((ms % 86400000) / 3600000);
-  const m = Math.floor((ms % 3600000) / 60000);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
+export const GAME_ICON: Record<string, string> = {
+  ELIMINATION: "bolt", DIGIT_REVEAL: "hash", BOMBS: "bomb", SQUID: "stop", HORSE_RACE: "flag",
+  ICE_FLOOR: "snow", MUSICAL_CHAIRS: "music", ROCKETS: "meteor", ROULETTE: "target",
+};
+export const GAME_DESC: Record<string, string> = {
+  ELIMINATION: "Se eliminan tickets al azar, uno por uno.",
+  DIGIT_REVEAL: "Se descubren los dígitos del número ganador uno a uno.",
+  SQUID: "En cada luz roja cae un grupo de tickets.",
+  HORSE_RACE: "Los tickets corren; los que se quedan atrás salen.",
+  BOMBS: "Las bombas recorren el tablero y borran filas y columnas enteras.",
+  ICE_FLOOR: "El hielo se agrieta en oleadas bajo los tickets.",
+  MUSICAL_CHAIRS: "Quien se queda sin silla cuando para la música, sale.",
+  ROCKETS: "Los tickets orbitan mientras caen meteoritos sobre los más cercanos.",
+  ROULETTE: "Los finalistas giran frente al revólver hasta que queda el ganador.",
+};

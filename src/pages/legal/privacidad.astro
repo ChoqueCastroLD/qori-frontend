@@ -1,20 +1,24 @@
 ---
-import Layout from "../../layouts/Layout.astro";
+import Legal from "../../layouts/Legal.astro";
 ---
-<Layout title="Privacidad · qori">
-  <div class="mx-auto max-w-3xl px-5 py-12">
-    <h1 class="text-3xl font-bold text-slate-900">Política de privacidad</h1>
-    <div class="prose prose-slate mt-8 max-w-none text-slate-600 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_p]:mt-3">
-      <h2>Datos que recopilamos</h2>
-      <p>Correo, nombre/apodo, avatar, teléfono y país (opcionales), historial de recargas y participaciones. No almacenamos datos completos de tarjetas: los pagos los procesan terceros.</p>
-      <h2>Uso</h2>
-      <p>Operar tu cuenta, procesar recargas y sorteos, prevenir fraude, y contactarte si ganas. Tu apodo y avatar pueden mostrarse públicamente durante el show; puedes usar un avatar/apodo en lugar de tu foto real.</p>
-      <h2>Terceros</h2>
-      <p>Procesadores de pago (PayPal, procesadores de cripto, etc.), proveedor de aleatoriedad drand (público) e infraestructura de hosting.</p>
-      <h2>Tus derechos</h2>
-      <p>Puedes acceder, corregir o eliminar tus datos escribiéndonos. Conservamos lo necesario para cumplir obligaciones legales y de auditoría de sorteos.</p>
-      <h2>Contacto</h2>
-      <p>Para cualquier solicitud sobre tus datos, escríbenos a <a href="mailto:support@qori.cc" class="font-semibold text-emerald-700">support@qori.cc</a> desde el correo de tu cuenta.</p>
-    </div>
-  </div>
-</Layout>
+<Legal title="Política de privacidad" updated="diciembre de 2026" description="Qué datos guarda qori.cc, para qué los usa y cómo pedir que se corrijan o se borren.">
+  <h2>Datos que recopilamos</h2>
+  <ul>
+    <li><strong>De tu cuenta:</strong> correo, nombre o apodo, foto de perfil y, si quieres darlos, país y teléfono.</li>
+    <li><strong>De tu actividad:</strong> recargas, tickets, tarjetas, premios y mensajes en el chat.</li>
+    <li><strong>De seguridad:</strong> la dirección IP de tu registro y de tus últimos accesos. Sirve para detectar cuentas múltiples y accesos indebidos. Solo la ve el equipo de qori.</li>
+    <li><strong>De avisos:</strong> si activas las notificaciones, la dirección técnica que tu navegador nos da para enviártelas. Se borra al desactivarlas.</li>
+  </ul>
+  <p>No guardamos los datos de tus tarjetas: los pagos los procesan terceros.</p>
+  <h2>Para qué los usamos</h2>
+  <p>Para operar tu cuenta, procesar recargas y sorteos, prevenir el fraude y avisarte de lo que te importa: que un sorteo empieza, que ganaste o que te devolvimos lingotes. Los correos sobre sorteos nuevos se pueden desactivar en tu cuenta o desde el propio correo.</p>
+  <h2>Qué ven los demás</h2>
+  <p>Tu apodo, tu foto, tus tickets y lo que escribes en el chat son públicos dentro de cada sorteo. No tienes que usar tu nombre ni tu foto reales. La lista de Suertudos de la portada muestra el saldo de lingotes de los diez primeros. Nunca mostramos tu correo, tu teléfono, cuánto dinero recargaste ni tu IP.</p>
+  <p>Para que cualquiera pueda verificar un sorteo, publicamos la lista de tickets con un identificador interno de su dueño, sin datos personales.</p>
+  <h2>Terceros</h2>
+  <p>Procesadores de pago (PayPal y procesadores de cripto), Google si eliges entrar con tu cuenta, el proveedor que envía nuestros correos, drand como fuente pública de azar y la infraestructura donde se aloja el sitio.</p>
+  <h2>Cookies</h2>
+  <p>Usamos una para mantener tu sesión abierta y otra para recordar durante 30 días quién te invitó. No usamos cookies de publicidad.</p>
+  <h2>Tus derechos</h2>
+  <p>Puedes pedir acceder a tus datos, corregirlos o eliminarlos escribiendo a <a href="mailto:support@qori.cc">support@qori.cc</a> desde el correo de tu cuenta. Conservamos lo necesario para cumplir obligaciones legales y para que los sorteos ya realizados se puedan auditar.</p>
+</Legal>

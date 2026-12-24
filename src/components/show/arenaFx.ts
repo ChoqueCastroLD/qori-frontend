@@ -1,133 +1,101 @@
-// Shared "cinematic dark premium" chrome for the canvas games. One visual
-// language: deep lit background with depth, translucent glass HUD, glowing
-// progress + phase banners, and rich tickets (photo/initial with soft glow).
-// Every game composes these so the show feels like one polished product.
+// What the canvas games share: the lit arena, the status strip and the title
+// card. Same ink green, gold and emerald as the rest of the site.
+import { FONT } from "./canvasTicket";
 
-import { getTicketImg } from "./canvasTicket";
+export const TXT = "#F4F8F6";
+export const MUT = "#9DB3A9";
+export const PALETTE = ["#2FA37C", "#4C8DF0", "#E0762F", "#D9578A", "#8A74E8", "#D8A21B"];
 
-export const INK = "#0b0b12";
-export const GLASS = "rgba(18,18,28,0.62)";
-export const GLASS_BORDER = "rgba(255,255,255,0.10)";
-export const TXT = "#F5F6FA";
-export const MUT = "#9aa0b0";
-export const GOLD = "#F5B301";
-export const CYAN = "#38E1FF";
-
-export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rad);
-  ctx.arcTo(x + w, y + h, x, y + h, rad);
-  ctx.arcTo(x, y + h, x, y, rad);
-  ctx.arcTo(x, y, x + w, y, rad);
-  ctx.closePath();
+export function hexA(hex: string, a: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+}
+export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, o: { size?: number; color?: string; weight?: number; align?: CanvasTextAlign } = {}): void {
+  ctx.font = `${o.weight ?? 600} ${o.size ?? 13}px ${FONT}`;
+  ctx.fillStyle = o.color ?? TXT; ctx.textAlign = o.align ?? "left"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y);
 }
 
-// A deterministic bokeh field so the backdrop has depth without wall-clock RNG.
-function bokeh(i: number) {
-  const a = Math.sin(i * 127.1) * 43758.5453; const b = Math.sin(i * 311.7) * 24634.63;
-  return { x: (a - Math.floor(a)), y: (b - Math.floor(b)), s: ((Math.sin(i * 74.7) + 1) / 2) };
+// The backdrop never changes: paint it once per size and accent.
+const backdrops = new Map<string, HTMLCanvasElement>();
+export function drawArena(ctx: CanvasRenderingContext2D, W: number, H: number, accent: string): void {
+  const key = `${W}x${H}${accent}`;
+  let cv = backdrops.get(key);
+  if (!cv) {
+    if (backdrops.size > 12) backdrops.clear();
+    cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d")!;
+    const base = c.createLinearGradient(0, 0, 0, H);
+    base.addColorStop(0, "#0f2a22"); base.addColorStop(0.55, "#0a1c17"); base.addColorStop(1, "#06130f");
+    c.fillStyle = base; c.fillRect(0, 0, W, H);
+    const glow = c.createRadialGradient(W / 2, -40, 20, W / 2, -40, Math.max(W, H) * 0.9);
+    glow.addColorStop(0, hexA(accent, 0.24)); glow.addColorStop(0.4, hexA(accent, 0.07)); glow.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    const dark = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    dark.addColorStop(0, "rgba(0,0,0,0)"); dark.addColorStop(1, "rgba(0,0,0,.5)");
+    c.fillStyle = dark; c.fillRect(0, 0, W, H);
+    backdrops.set(key, cv);
+  }
+  ctx.drawImage(cv, 0, 0, W, H);
 }
 
-export function drawArenaBg(ctx: CanvasRenderingContext2D, W: number, H: number, accent: string, t: number) {
-  // base vertical gradient
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#141420"); g.addColorStop(0.55, "#0d0d15"); g.addColorStop(1, "#08080d");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // top accent glow
-  const rg = ctx.createRadialGradient(W / 2, -40, 20, W / 2, -40, Math.max(W, H) * 0.9);
-  rg.addColorStop(0, hexA(accent, 0.22)); rg.addColorStop(0.4, hexA(accent, 0.06)); rg.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-  // drifting bokeh dots
-  for (let i = 1; i <= 26; i++) {
-    const b = bokeh(i);
-    const x = (b.x * W + t * (0.2 + b.s * 0.3)) % W;
-    const y = (b.y * (H - 40) + 20 + Math.sin(t * 0.01 + i) * 6);
-    ctx.globalAlpha = 0.05 + b.s * 0.06;
-    ctx.beginPath(); ctx.arc(x, y, 1 + b.s * 2.5, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill();
+/** Status strip at the top: what's going on, how many are left, progress. */
+export function hudBar(ctx: CanvasRenderingContext2D, W: number, o: { phase: string; alive: number; goal: number; pct: number; accent: string }): void {
+  const x = 14, y = 22, w = W - 28;
+  label(ctx, o.phase, x, y, { size: 14, weight: 700 });
+  label(ctx, `Quedan ${o.alive}`, x + w, y, { size: 14, weight: 700, align: "right" });
+  ctx.fillStyle = "rgba(255,255,255,.12)"; rr(ctx, x, y + 15, w, 5, 3); ctx.fill();
+  ctx.fillStyle = o.accent; rr(ctx, x, y + 15, Math.max(5, w * Math.max(0, Math.min(1, o.pct))), 5, 3); ctx.fill();
+}
+
+/** Title card in the middle of the arena. `alpha` fades it in and out. */
+export function titleCard(ctx: CanvasRenderingContext2D, W: number, H: number, title: string, sub: string, alpha: number, accent: string): void {
+  if (alpha <= 0.01) return;
+  const a = Math.min(1, alpha);
+  ctx.save();
+  ctx.globalAlpha = a * 0.72; ctx.fillStyle = "#06130f"; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = a;
+  const size = Math.min(34, W / 11);
+  label(ctx, title, W / 2, H / 2 - 12, { size, weight: 800, align: "center" });
+  label(ctx, sub, W / 2, H / 2 + size * 0.75, { size: Math.min(15, W / 26), weight: 500, color: "#c9d9d1", align: "center" });
+  ctx.fillStyle = accent; rr(ctx, W / 2 - 22, H / 2 - size - 18, 44, 4, 2); ctx.fill();
+  ctx.restore();
+}
+
+/** Size a canvas for its box and the screen's pixel density. */
+export function fitCanvas(cvs: HTMLCanvasElement, W: number, H: number): CanvasRenderingContext2D | null {
+  const ctx = cvs.getContext("2d");
+  if (!ctx) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = W * dpr; cvs.height = H * dpr; cvs.style.width = `${W}px`; cvs.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+export interface Particle { x: number; y: number; vx: number; vy: number; life: number; decay: number; r: number; c: string; g: number; smoke?: boolean; }
+/** Sparks. Purely decorative, so real randomness is fine here. */
+export function burst(out: Particle[], x: number, y: number, colors: string[], n: number, speed: number): void {
+  for (let i = 0; i < n && out.length < 700; i++) {
+    const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.65);
+    out.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, life: 1, decay: 0.028, r: 1.5 + Math.random() * 3, c: colors[i % colors.length], g: 0.06 });
+  }
+}
+export function smoke(out: Particle[], x: number, y: number, n: number): void {
+  for (let i = 0; i < n && out.length < 700; i++) out.push({ x: x + (Math.random() - 0.5) * 12, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 0.7, vy: -0.4 - Math.random() * 0.7, life: 1, decay: 0.012, r: 3 + Math.random() * 4, c: "#6b7f76", g: 0, smoke: true });
+}
+/** Advance and draw. `k` = frames at 60 fps since the last call. */
+export function drawParticles(ctx: CanvasRenderingContext2D, ps: Particle[], k: number): Particle[] {
+  for (const p of ps) {
+    p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * k; p.life -= p.decay * k;
+    if (p.smoke) p.r += 0.06 * k;
+    if (p.life <= 0) continue;
+    ctx.globalAlpha = p.life * (p.smoke ? 0.4 : 1);
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // vignette
-  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.55)");
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  return ps.filter((p) => p.life > 0);
 }
-
-export function glassPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 12) {
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  ctx.fillStyle = GLASS; rr(ctx, x, y, w, h, r); ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle = GLASS_BORDER; ctx.lineWidth = 1; rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.stroke();
-  // top sheen
-  ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.beginPath(); ctx.moveTo(x + r, y + 1.5); ctx.lineTo(x + w - r, y + 1.5); ctx.stroke();
-}
-
-export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, opts: { size?: number; color?: string; weight?: number; align?: CanvasTextAlign; spacing?: number; upper?: boolean } = {}) {
-  ctx.save();
-  ctx.font = `${opts.weight ?? 600} ${opts.size ?? 13}px Inter, system-ui, sans-serif`;
-  ctx.fillStyle = opts.color ?? TXT; ctx.textAlign = opts.align ?? "left"; ctx.textBaseline = "middle";
-  try { (ctx as any).letterSpacing = (opts.spacing ?? 0) + "px"; } catch {}
-  ctx.fillText(opts.upper ? text.toUpperCase() : text, x, y);
-  try { (ctx as any).letterSpacing = "0px"; } catch {}
-  ctx.restore();
-}
-
-// Live counter + goal + progress bar in a glass strip at the top.
-export function hudBar(ctx: CanvasRenderingContext2D, W: number, opts: { title: string; icon?: (x: number, y: number) => void; alive: number; goal: number; pct: number; accent: string; phase?: string }) {
-  const x = 12, y = 10, w = W - 24, h = 44;
-  glassPanel(ctx, x, y, w, h, 12);
-  const cy = y + 16;
-  label(ctx, opts.title, x + 16, cy, { size: 13, weight: 700, color: TXT, spacing: 0.5 });
-  if (opts.phase) {
-    ctx.font = "700 13px Inter, system-ui, sans-serif";
-    const titleW = ctx.measureText(opts.title).width + opts.title.length * 0.5;
-    ctx.font = "700 11px Inter, system-ui, sans-serif"; const pw = ctx.measureText(opts.phase.toUpperCase()).width + 20;
-    const px = x + 16 + titleW + 14;
-    if (px + pw < x + w - 110) { // skip the chip when it would collide with the right-side counter
-      ctx.fillStyle = hexA(opts.accent, 0.2); rr(ctx, px, cy - 9, pw, 18, 9); ctx.fill();
-      ctx.strokeStyle = hexA(opts.accent, 0.55); ctx.lineWidth = 1; rr(ctx, px + 0.5, cy - 8.5, pw - 1, 17, 9); ctx.stroke();
-      label(ctx, opts.phase, px + pw / 2, cy, { size: 11, weight: 700, color: lighten(opts.accent), align: "center", upper: true, spacing: 0.6 });
-    }
-  }
-  // right: alive / goal
-  label(ctx, `Quedan ${opts.alive}`, x + w - 16, cy, { size: 13, weight: 700, color: TXT, align: "right" });
-  label(ctx, `avanzan ${opts.goal}`, x + w - 16, y + 33, { size: 10, weight: 600, color: MUT, align: "right", upper: true, spacing: 1 });
-  // progress bar
-  const bx = x + 16, by = y + 31, bw = w - 32 - 120, bh = 5;
-  ctx.fillStyle = "rgba(255,255,255,0.10)"; rr(ctx, bx, by, bw, bh, 3); ctx.fill();
-  ctx.save(); ctx.shadowColor = opts.accent; ctx.shadowBlur = 10;
-  ctx.fillStyle = opts.accent; rr(ctx, bx, by, Math.max(3, bw * Math.max(0, Math.min(1, opts.pct))), bh, 3); ctx.fill();
-  ctx.restore();
-}
-
-// Big centered phase announcement (fades in/out via alpha 0..1).
-export function phaseBanner(ctx: CanvasRenderingContext2D, W: number, H: number, title: string, sub: string, alpha: number, accent: string) {
-  if (alpha <= 0.01) return;
-  ctx.save(); ctx.globalAlpha = Math.min(1, alpha);
-  const w = Math.min(W - 60, 420), h = 92, x = (W - w) / 2, y = H / 2 - h / 2 - 10;
-  ctx.shadowColor = hexA(accent, 0.5); ctx.shadowBlur = 30;
-  glassPanel(ctx, x, y, w, h, 16);
-  ctx.shadowBlur = 0;
-  // accent bar
-  ctx.fillStyle = accent; rr(ctx, x, y + 14, 4, h - 28, 2); ctx.fill();
-  label(ctx, title, W / 2, y + 36, { size: 24, weight: 800, color: TXT, align: "center", upper: true, spacing: 1.5 });
-  label(ctx, sub, W / 2, y + 64, { size: 12.5, weight: 500, color: MUT, align: "center" });
-  ctx.restore();
-}
-
-// utils
-export function hexA(hex: string, a: number) {
-  const h = hex.replace("#", "");
-  const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-  const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
-  return `rgba(${r},${g},${b},${a})`;
-}
-export function lighten(hex: string) {
-  const h = hex.replace("#", ""); const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-  const r = Math.min(255, parseInt(n.slice(0, 2), 16) + 70), g = Math.min(255, parseInt(n.slice(2, 4), 16) + 70), b = Math.min(255, parseInt(n.slice(4, 6), 16) + 70);
-  return `rgb(${r},${g},${b})`;
-}
-
-export { getTicketImg };

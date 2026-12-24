@@ -1,29 +1,29 @@
 ---
-import Layout from "../../layouts/Layout.astro";
+import Legal from "../../layouts/Legal.astro";
 ---
-<Layout title="Bases del sorteo · qori">
-  <div class="mx-auto max-w-3xl px-5 py-12">
-    <h1 class="text-3xl font-bold text-slate-900">Bases generales del sorteo</h1>
-    <div class="prose prose-slate mt-8 max-w-none text-slate-600 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_p]:mt-3">
-      <h2>Organizador</h2>
-      <p>qori.cc, responsable de la organización y ejecución del sorteo.</p>
-      <h2>Participación</h2>
-      <p>Participan los usuarios registrados que compren al menos un ticket del sorteo correspondiente con lingotes, dentro del período de venta indicado.</p>
-      <h2>Determinación del ganador</h2>
-      <p>El ganador se determina de forma <strong>provably-fair</strong>: se publica <code>sha256(semilla)</code> al abrir; a la hora del sorteo se fija la aleatoriedad del faro público drand y la raíz de los tickets; el resultado se calcula con <code>HMAC(semilla, entropía)</code> y se revela la semilla al finalizar para verificación pública.</p>
-      <h2>Mínimo de tickets</h2>
-      <p>Cada sorteo indica un mínimo. Si a la fecha de sorteo no se alcanza, la fecha puede extenderse o el sorteo cancelarse, reembolsando los lingotes gastados.</p>
-      <h2>Entrega del premio</h2>
-      <p>El ganador será contactado por los datos de su cuenta. Deberá acreditar identidad y edad (+18). El premio es personal e intransferible salvo indicación contraria.</p>
-      <h2>Publicación de resultados</h2>
-      <p>Los resultados y datos de verificación se publican en la página del sorteo.</p>
-
-      <h2>Modalidad Bingo (75 bolas)</h2>
-      <p>Algunos sorteos usan la modalidad <strong>Bingo</strong>. En lugar de tickets se compran <strong>tarjetas</strong> (cartones de 5×5, números del 1 al 75 por columnas B-I-N-G-O y centro libre). Cada tarjeta tiene un precio en lingotes y puede haber un cupo total y un máximo por persona.</p>
-      <p>Hasta <strong>5 minutos antes</strong> del inicio, cada jugador puede elegir sus números (dentro del rango de cada columna, sin repetir) o regenerar sus tarjetas. Los cambios se cierran automáticamente en ese plazo.</p>
-      <p>A la hora del sorteo, el <strong>orden de las 75 bolas</strong> se deriva de forma <strong>provably-fair</strong>: <code>HMAC(semilla, entropía)</code>, donde la entropía combina la aleatoriedad del faro público <strong>drand</strong> fijada a la hora de cierre y la <strong>raíz de las tarjetas</strong> en juego. La semilla se revela al finalizar para verificación pública.</p>
-      <p><strong>Gana</strong> quien complete primero una tarjeta entera (<strong>cartón lleno</strong>: los 24 números marcados). El sorteo se detiene en la bola con la que se completó el primer cartón. Si <strong>dos o más tarjetas</strong> se completan con esa misma bola, hay <strong>empate</strong> y el valor del premio se reparte en partes iguales entre los ganadores.</p>
-      <p>La sala del bingo se transmite en vivo para todos al mismo tiempo. La entrega del premio, el mínimo de participación, el reembolso ante cancelación y la verificación pública se rigen por las mismas reglas generales de estas bases. Solo para mayores de edad.</p>
-    </div>
-  </div>
-</Layout>
+<Legal title="Bases generales de los sorteos" updated="diciembre de 2026" description="Bases generales de los sorteos y bingos de qori.cc: participación, determinación del ganador y entrega de premios.">
+  <h2>Organizador</h2>
+  <p>qori.cc, responsable de la organización y ejecución de los sorteos.</p>
+  <h2>Participación</h2>
+  <p>Participan los usuarios registrados que tomen al menos un ticket o una tarjeta del sorteo correspondiente dentro del período indicado. Los sorteos exclusivos para Suertudos requieren haber recargado lingotes al menos una vez.</p>
+  <h2>Determinación del ganador</h2>
+  <p>El resultado se calcula en este orden, y cada paso queda publicado en la página del sorteo:</p>
+  <ul>
+    <li>Al abrir la venta se publica <code>sha256(semilla)</code>, la huella de una semilla secreta.</li>
+    <li>Al cerrar la venta se sella la lista de participantes y se publica su huella (raíz).</li>
+    <li>Se toma el primer valor que el faro público <strong>drand</strong> emite después de sellar la lista.</li>
+    <li>El resultado es <code>HMAC-SHA256(semilla, "ronda:valor:raíz")</code>. Al terminar se revela la semilla para que cualquiera pueda <a href="/verificar">repetir el cálculo</a>.</li>
+  </ul>
+  <p>Los sorteos realizados antes de diciembre de 2026 usaron la ronda de drand correspondiente a la hora de cierre. También se pueden verificar.</p>
+  <h2>Mínimo de participación</h2>
+  <p>Cada sorteo indica un mínimo. Si no se alcanza a la hora de cierre, el sorteo se cancela y los lingotes gastados vuelven al saldo de cada participante.</p>
+  <h2>Entrega del premio</h2>
+  <p>El ganador recibe un correo con un código de canje, que también queda en su cuenta. Deberá acreditar identidad y mayoría de edad. El premio es personal e intransferible salvo indicación contraria.</p>
+  <h2>Publicación de resultados</h2>
+  <p>Los resultados y los datos de verificación se publican en la página del sorteo al terminar la transmisión en vivo.</p>
+  <h2>Modalidad bingo (75 bolas)</h2>
+  <p>En los bingos se toman <strong>tarjetas</strong> de 5×5 con números del 1 al 75 repartidos por columnas (B-I-N-G-O) y el centro libre. Cada bingo puede tener un cupo total y un máximo por persona. No hay dos tarjetas iguales.</p>
+  <p>Hasta <strong>5 minutos antes</strong> del inicio cada jugador puede elegir sus números o pedir otros al azar. Después las tarjetas quedan fijas.</p>
+  <p>El orden de las 75 bolas sale del mismo cálculo descrito arriba. <strong>Gana</strong> quien complete primero una tarjeta entera (los 24 números). Si dos o más tarjetas se completan con la misma bola hay <strong>empate</strong> y el valor del premio se reparte en partes iguales entre ellas.</p>
+  <p>No hace falta estar conectado: las tarjetas se marcan solas. Solo para mayores de edad.</p>
+</Legal>

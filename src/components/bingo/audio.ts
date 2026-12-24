@@ -1,109 +1,56 @@
-// AUDIO ------------------------------------------------------------------------
-// Voice calls ("B", "doce", "B doce") stay stubbed until the pre-generated
-// ElevenLabs clips land. SFX are synthesized on the fly with the Web Audio API
-// (no assets, tiny, satisfying) so daubs/marks/hits already feel good. The
-// AudioContext is created lazily and resumes on the first user gesture (browsers
-// block autoplay until then), so click-driven sounds always work.
-
+// The room's sound: recorded voice for every ball plus small synthesised
+// effects. Everything goes through one AudioContext, which a single tap unlocks
+// for good (iPhones refuse to play <audio> elements that weren't tapped).
 import type { BingoLetter } from "./types";
 
 let ctx: AudioContext | null = null;
-let muted = false;
-let volume = 0.7; // master 0..1
+let out: GainNode | null = null;
+let volume = 0.7;
+let muted = true;
 
-function ac(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  if (!ctx) {
-    try {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      ctx = new AC();
-    } catch {
-      return null;
-    }
-  }
-  if (ctx.state === "suspended") ctx.resume().catch(() => {});
-  return ctx;
+const level = () => { if (ctx && out) out.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.02); };
+/** Call from a tap: turns the sound on. */
+export function unlock(): void {
+  try {
+    if (!ctx) { ctx = new (window.AudioContext ?? (window as any).webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination); }
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    muted = false; level();
+  } catch { /* no audio here */ }
 }
+export function setVolume(v: number): void { volume = Math.max(0, Math.min(1, v)); level(); }
+export function hush(): void { muted = true; level(); }
 
-/** Play a short envelope of tones (an arpeggio when more than one freq). */
-function blip(freqs: number[], dur = 0.12, type: OscillatorType = "sine", gain = 0.06): void {
-  const c = ac();
-  if (!c || muted || volume <= 0) return;
-  const t0 = c.currentTime;
-  const peak = Math.max(0.0002, gain * volume);
+// ------------------------------------------------------------------- voice
+const clips = new Map<string, Promise<AudioBuffer | null>>();
+function clip(name: string): Promise<AudioBuffer | null> {
+  let c = clips.get(name);
+  if (!c) { c = fetch(`/audio/bingo/${name}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).catch(() => { clips.delete(name); return null; }); clips.set(name, c); }
+  return c;
+}
+function say(name: string): void {
+  if (!ctx || muted || !volume) return;
+  void clip(name).then((buf) => { if (!buf || !ctx || !out || muted) return; const s = ctx.createBufferSource(); s.buffer = buf; s.connect(out); s.start(); });
+}
+const callName = (letter: BingoLetter, n: number) => `${letter.toLowerCase()}${n}`;
+/** Load a call ahead of time, so the voice lands on the beat. */
+export function primeCall(letter: BingoLetter, n: number): void { if (ctx && !muted) void clip(callName(letter, n)); }
+/** "Be, veintiocho". */
+export function playCall(letter: BingoLetter, n: number): void { say(callName(letter, n)); }
+export function playWin(kind: "you" | "single" | "tie"): void { say(`win-${kind}`); }
+
+// ----------------------------------------------------------------- effects
+function blip(freqs: number[], dur: number, type: OscillatorType, gain: number): void {
+  if (!ctx || !out || muted) return;
   freqs.forEach((f, i) => {
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = type;
-    o.frequency.value = f;
-    const start = t0 + i * 0.05;
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(peak, start + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(start);
-    o.stop(start + dur + 0.03);
+    const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + i * 0.05;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out!); o.start(t); o.stop(t + dur + 0.03);
   });
 }
-
-export function setMuted(m: boolean): void {
-  muted = m;
-}
-export function isMuted(): boolean {
-  return muted;
-}
-/** Master volume 0..1 (applied to every SFX; 0 = silent). */
-export function setVolume(v: number): void {
-  volume = Math.max(0, Math.min(1, v));
-}
-
-/** Play a pre-generated voice clip (ElevenLabs), respecting mute + master volume. */
-function playClip(src: string, gain = 1): void {
-  if (typeof window === "undefined" || muted || volume <= 0) return;
-  try {
-    const a = new Audio(src);
-    a.volume = Math.max(0, Math.min(1, volume * gain));
-    a.play().catch(() => {});
-  } catch { /* ignore */ }
-}
-
-/** Beat 1 - the letter is revealed alone (visual only; the voice is the call). */
-export function playLetter(letter: BingoLetter): void {
-  void letter;
-}
-
-/** Beat 2 - the number joins the letter (visual only). */
-export function playNumber(number: number): void {
-  void number;
-}
-
-/** Beat 3 - the full spoken call ("Be, veintiocho") from /audio/bingo/{letter}{n}.mp3. */
-export function playCall(letter: BingoLetter, number: number): void {
-  playClip(`/audio/bingo/${letter.toLowerCase()}${number}.mp3`);
-}
-
-/** Spoken end-of-game line: you won / single winner / tie. */
-export function playWin(kind: "you" | "single" | "tie"): void {
-  playClip(`/audio/bingo/win-${kind}.mp3`);
-}
-
-export type Sfx =
-  | "pop" | "mark" | "whoosh" | "bingo" | "tick"
-  | "click" | "daub" | "undaub" | "circle" | "hit";
-
-/** Short synthesized SFX. `hit` is the little dopamine arpeggio for "salio tu numero". */
-export function playSfx(name: Sfx): void {
-  switch (name) {
-    case "pop": blip([440], 0.08, "triangle", 0.05); break;
-    case "mark": blip([660], 0.07, "sine", 0.05); break;
-    case "tick": blip([880], 0.03, "square", 0.03); break;
-    case "whoosh": blip([260], 0.1, "sawtooth", 0.03); break;
-    case "click": blip([520], 0.045, "square", 0.035); break;
-    case "daub": blip([700, 950], 0.09, "sine", 0.05); break;
-    case "undaub": blip([460, 320], 0.08, "sine", 0.04); break;
-    case "circle": blip([600, 480], 0.07, "triangle", 0.04); break;
-    case "hit": blip([660, 880, 1320], 0.16, "sine", 0.06); break; // dopamine
-    case "bingo": blip([523, 659, 784, 1046], 0.22, "triangle", 0.07); break;
-  }
-}
+const SFX = {
+  pop: () => blip([440], 0.08, "triangle", 0.07), mark: () => blip([660], 0.07, "sine", 0.07), click: () => blip([520], 0.045, "square", 0.04),
+  daub: () => blip([700, 950], 0.09, "sine", 0.07), undaub: () => blip([460, 320], 0.08, "sine", 0.06), circle: () => blip([600, 480], 0.07, "triangle", 0.06),
+  hit: () => blip([660, 880, 1320], 0.16, "sine", 0.09), bingo: () => blip([523, 659, 784, 1046], 0.22, "triangle", 0.1),
+};
+export function playSfx(name: keyof typeof SFX): void { try { SFX[name](); } catch { /* ignore */ } }

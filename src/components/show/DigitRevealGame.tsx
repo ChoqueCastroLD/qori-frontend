@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Avatar, OutTray, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
+import { Avatar, TargetRing, arenaMaxH, fitCellFor, gridLayout, hashSeed, rng, useNewSteps, useViewportH, useWidth, type GameProps } from "./shared";
 import { ParticleCanvas, type Burst } from "./Particles";
 
 // REVELADO DE DIGITOS: a giant split-flap odometer. Unrevealed digit slots
 // spin nervously; each reveal (per revealOrder) slams the true digit in with
 // a golden flash while non-matching tickets drop out below.
-export default function DigitRevealGame({ participants, stage, stageIdx, step, elimSeq, myIndices, winnerSet, isFinaleDone }: GameProps) {
+export default function DigitRevealGame({ participants, stage, stageIdx, step, myIndices, winnerSet, isFinaleDone }: GameProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [bursts, setBursts] = useState<Burst[]>([]);
 
@@ -138,7 +138,6 @@ export default function DigitRevealGame({ participants, stage, stageIdx, step, e
           <ParticleCanvas bursts={bursts} />
         </div>
       </div>
-      <OutTray participants={participants} elimSeq={elimSeq} myIndices={myIndices} />
     </div>
   );
 }

@@ -1,0 +1,19 @@
+---
+// Frame of the sign-in pages: the form, and next to it why it's worth it.
+import Icon from "./Icon.astro";
+import Avatar from "./ui/Avatar.astro";
+import { ssrGet, type Raffle } from "../lib/api";
+import { usd } from "../lib/format";
+const drawn = (await ssrGet<Raffle[]>("/raffles", [])).filter((r) => r.status === "DRAWN" && r.winners.length).sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
+const recent = drawn.flatMap((r) => r.winners.slice(0, 1).map((w) => ({ w, r }))).slice(0, 4);
+---
+<div class="mx-auto grid max-w-5xl gap-12 px-4 pb-10 pt-10 sm:px-6 lg:grid-cols-[1fr_25rem] lg:gap-20 lg:pt-16">
+  <div class="mx-auto w-full max-w-md lg:mx-0 lg:py-4"><slot /></div>
+  <aside class="hidden rounded-3xl bg-slate-900 p-8 text-white lg:block">
+    <h2 class="text-2xl font-extrabold">Los últimos en ganar</h2>
+    <ul class="mt-6 space-y-5">{recent.map(({ w, r }) => <li class="flex items-center gap-3.5"><Avatar src={w.avatarUrl} name={w.nickname} size={44} /><span class="min-w-0"><strong class="block truncate">{w.nickname ?? "Ganador"}</strong><span class="block truncate text-sm text-white/65">{r.title}{r.prizeValue > 0 && r.winners.length === 1 ? `, ${usd(r.prizeValue)}` : ""}</span></span></li>)}</ul>
+    <ul class="mt-9 space-y-3.5 border-t border-white/10 pt-7 text-[0.9375rem] text-white/80">
+      {[["gift", "Hay sorteos gratis: no necesitas pagar para empezar"], ["shield", "Cada resultado se puede comprobar"], ["bell", "Te avisamos antes de cada sorteo y si ganas"]].map(([i, t]) => <li class="flex gap-3"><Icon name={i} class="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />{t}</li>)}
+    </ul>
+  </aside>
+</div>
