@@ -107,7 +107,12 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     setMine((m) => m && { ...m, numbers: [...new Set([...m.numbers, ...numbers])].sort((a, b) => a - b) });
     setGot(numbers); setComment(""); setQty(1); setFrom(null);
     refreshMe();
-    requestAnimationFrame(() => celebrate(root.current?.querySelector("[data-got]")));
+    // The good news is at the top of the panel: bring it into sight, then the party.
+    requestAnimationFrame(() => {
+      const el = root.current;
+      if (el && el.getBoundingClientRect().top < 72) el.scrollIntoView({ block: "start" });
+      celebrate(el?.querySelector("[data-got]"));
+    });
   };
   async function buy() {
     const had = new Set(mine?.numbers);
