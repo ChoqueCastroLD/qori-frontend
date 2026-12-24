@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttri
 import { LETTERS, LETTER_COLORS, type Participant } from "../types";
 import { DIGITS_ROW, Faces, shirtOf, TAG_GRID, TAGS, type TagKind } from "./faces";
 import { hash, LIGHT, rgb, shader, type Shared } from "./kit";
-import { Seating, type Seat } from "./seats";
+import { crowdSize, Seating, type Seat } from "./seats";
 
 export const CAPACITY = 384;
 /** Height of the top of a head over the seat, for a person of size 1. */
@@ -173,7 +173,7 @@ export class Crowd {
   private tags: (string | null)[] = Array.from({ length: TAGS }, () => null);
   private u: { uWave: IUniform<Vector2[]>; uParty: IUniform<number>; uRoar: IUniform<Vector2>; uHi: IUniform<Vector2>; uSigns: IUniform<number>; uTense: IUniform<number>; uMove: IUniform<number>; uGrid: IUniform<number>; uFaces: IUniform; uTags: IUniform; uTagGrid: IUniform<Vector2>; uLetters: IUniform };
   private wave = 0; private hi: string | null = null;
-  private count = 0;
+  private count = 0; private big = 1;
 
   constructor(shared: Shared, private faces: Faces, calm: boolean) {
     this.u = {
@@ -199,7 +199,9 @@ export class Crowd {
 
   /** Takes a new list. `t` is the ambient time; `live` says the change is one ball's worth, so it is acted out. */
   setPlayers(players: Participant[], meId: string | null, t: number, live: boolean, change: Change): void {
-    const first = this.ids.size === 0, seen = new Set<string>();
+    const first = this.ids.size === 0, seen = new Set<string>(), big = crowdSize(players.length);
+    // Not while a winner is on their way to the stage: nobody arrives by then.
+    if (big !== this.big) { this.big = big; this.people.forEach((p, i) => { if (p) this.home(i); }); }
     change.helped = 0; change.total = players.length; change.arrived.length = 0;
     for (const p of players) {
       seen.add(p.userId);
@@ -258,7 +260,7 @@ export class Crowd {
   closest(): { i: number; missing: number } { let i = -1, m = 0; this.people.forEach((p, k) => { if (p && p.marks > m) { m = p.marks; i = k; } }); return { i, missing: 25 - m }; }
   /** Puts a person somewhere else than their seat (the stage, for a winner), or back with `home`. */
   place(i: number, x: number, y: number, z: number, size: number, star: number): void { this.seat.setXYZW(i, x, y, z, size); this.game.setW(i, star); this.seat.needsUpdate = true; this.game.needsUpdate = true; }
-  home(i: number): void { const p = this.people[i]; if (p) this.place(i, p.seat.x, p.seat.y, p.seat.z, p.me ? 1.18 : 1, 0); }
+  home(i: number): void { const p = this.people[i]; if (p) this.place(i, p.seat.x, p.seat.y, p.seat.z, this.big * (p.me ? 1.18 : 1), 0); }
   /** The point just over somebody's head, wherever they are right now. */
   head(i: number, out: Vector3): Vector3 { const s = this.seat.array, k = i * 4; return out.set(s[k], s[k + 1] + (HEAD_Y + 0.12) * s[k + 3], s[k + 2]); }
   headRadius(i: number): number { return this.seat.array[i * 4 + 3] * HEAD_R; }

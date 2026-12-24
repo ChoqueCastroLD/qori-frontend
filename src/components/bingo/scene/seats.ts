@@ -21,9 +21,11 @@ const seatAt = (row: number, a: number): Seat => { const r = rowRadius(row); ret
 export const MY_SEAT = seatAt(0, (56 * Math.PI) / 180);
 
 /** Every other seat, best first: the front and the sides of the machine fill up
- * before the far ends and the top rows, like a real hall. */
+ * before the far ends and the top rows, like a real hall. In the first row every
+ * other seat goes later: while there are few people they are drawn bigger
+ * (`crowdSize`) and need the room. */
 export const SEATS: Seat[] = (() => {
-  const all: { s: Seat; score: number }[] = [], best = (40 * Math.PI) / 180;
+  const all: { s: Seat; score: number }[] = [], best = (52 * Math.PI) / 180;
   for (let k = 0; k < ROWS; k++) {
     const r = rowRadius(k), n = Math.floor((r * 2 * ARC) / PITCH);
     for (let j = 0; j < n; j++) {
@@ -31,11 +33,14 @@ export const SEATS: Seat[] = (() => {
       if (Math.abs(a) * r < AISLE + 0.4) continue;
       if (k === 0 && Math.abs(a - MY_SEAT.a) * r < PITCH * 0.8) continue;
       // A tiny deterministic jitter in the score so the edge of the crowd isn't a ruler line.
-      all.push({ s: seatAt(k, a), score: k + Math.abs(Math.abs(a) - best) * 1.35 + (((j * 7919 + k * 104729) % 97) / 97) * 0.35 });
+      all.push({ s: seatAt(k, a), score: k + Math.abs(Math.abs(a) - best) * 1.35 + (((j * 7919 + k * 104729) % 97) / 97) * 0.35 + (k === 0 && j % 2 ? 0.8 : 0) });
     }
   }
   return all.sort((p, q) => p.score - q.score).map((x) => x.s);
 })();
+
+/** How big people are drawn, by how many they are: a handful shouldn't get lost in the hall. */
+export const crowdSize = (n: number): number => 1 + 0.5 * Math.min(1, Math.max(0, (26 - n) / 20));
 
 /** Hands seats out and remembers them. */
 export class Seating {

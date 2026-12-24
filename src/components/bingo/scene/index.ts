@@ -16,7 +16,7 @@ import { Mood, type Desk } from "./mood";
 import { makeNow, readNow } from "./now";
 import { Particles } from "./particles";
 import { Props } from "./props";
-import { ROWS } from "./seats";
+import { crowdSize, ROWS } from "./seats";
 import { Sign } from "./sign";
 import { Countdown, Emojis, Glows, Ring, THROW } from "./sprites";
 import { SIGN, Stage } from "./stage";
@@ -61,7 +61,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
     if (best) o.onPick(best);
   };
   const rig = new Rig(canvas, pick), want = shot(), v = new Vector3(), px = { x: 0, y: 0 };
-  const cue: Cue = { drift: true, held: false, leader: null, focus: finale.focus, lift: 0, mine: false, tension: 0 }, leaderHead = new Vector3();
+  const cue: Cue = { drift: true, held: false, leader: null, focus: finale.focus, lift: 0, mine: false, tension: 0, cosy: 0 }, leaderHead = new Vector3();
   const desk: Desk = { pointed: -1, newcomer: -1, newcomerAt: -100, glance: 0, leader: -1, missing: 24, tick: 0 };
   const change: Change = { helped: 0, total: 0, arrived: [] };
   const pins = new Map<HTMLElement, string>();
@@ -143,6 +143,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
       crowd.setPlayers(players, meId, now.amb, live, change);
       if (live && change.helped) crowd.roar(now.amb + 0.1, Math.min(1, 0.2 + (change.helped / Math.max(1, change.total)) * 2.6));
       if (change.arrived.length) { desk.newcomer = change.arrived[change.arrived.length - 1]; desk.newcomerAt = now.amb + ((change.arrived.length - 1) % 8) * 0.12; }
+      cue.cosy = (crowdSize(players.length) - 1) / (crowdSize(0) - 1);
       const c = crowd.closest();
       desk.leader = c.i; desk.missing = c.missing;
     },

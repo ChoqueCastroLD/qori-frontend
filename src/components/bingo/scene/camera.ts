@@ -96,8 +96,8 @@ export class Rig {
     this.camera.lookAt(c.x, c.y, c.z);
     this.camera.updateMatrix(); this.camera.updateMatrixWorld(true);
 
-    // The ball is held a little under the middle of the free area, a third of its height across.
-    const half = (fh / 2) * lens * ARM, share = fh < 430 ? 0.37 : 0.3;
+    // The ball is held a little under the middle of the free area: the smaller the area, the more of it.
+    const half = (fh / 2) * lens * ARM, share = fh < 430 ? 0.46 : 0.3;
     this.anchorR = Math.min(share * half, 0.42 * (fw / 2) * lens * ARM);
     this.anchor.set(0, -0.14 * half, -ARM).applyMatrix4(this.camera.matrixWorld);
   }
