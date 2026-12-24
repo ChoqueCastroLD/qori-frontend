@@ -213,6 +213,21 @@ select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis
 .tabs-mark { position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-emerald-600); transform-origin: left; transition: transform var(--t-base) var(--ease-move); pointer-events: none; }
 /* A label on a photo or next to a title. Square shoulders: it is a tag, not a button. */
 @utility tag { display: inline-flex; align-items: center; gap: 0.3125rem; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+/* The panel's tables: on a phone each row is a block, each value next to its
+   heading (admin/kit.tsx hands the names over as --h1, --h2...). */
+@media (max-width: 639px) {
+  .rows, .rows tbody, .rows tr { display: block; }
+  .rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rows tr { padding-block: 0.875rem; }
+  .rows td { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); padding: 0.1875rem 0; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+  .rows td::before { content: var(--h); grid-row: 1 / span 4; color: var(--color-slate-500); font-size: 0.875rem; font-weight: 500; }
+  .rows td > button { justify-self: start; }
+  .rows td:nth-child(2) { --h: var(--h2); } .rows td:nth-child(3) { --h: var(--h3); } .rows td:nth-child(4) { --h: var(--h4); }
+  .rows td:nth-child(5) { --h: var(--h5); } .rows td:nth-child(6) { --h: var(--h6); } .rows td:nth-child(7) { --h: var(--h7); }
+  .rows td:first-child, .rows[data-actions] td:last-child { display: block; } .rows td:first-child::before, .rows[data-actions] td:last-child::before { content: none; }
+  .rows td:empty { display: none; }
+  .rows[data-actions] td:last-child { padding-top: 0.625rem; } .rows[data-actions] td:last-child > span { justify-content: flex-start; }
+}
 /* What went wrong, what went well, what is on its way: one shape, three inks. */
 @utility note { display: flex; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.9375rem; font-weight: 500; line-height: 1.45; background: var(--color-slate-100); color: var(--color-slate-800); & > svg:first-child { flex-shrink: 0; margin-top: 0.0625rem; } }
 @utility note-ok { background: var(--color-emerald-50); color: var(--color-emerald-900); }

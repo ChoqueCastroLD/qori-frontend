@@ -1,5 +1,5 @@
 // Shared pieces of the admin panel.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Dialog from "../ui/Dialog";
 import { need, type Reply } from "../../lib/api";
 import { localDate } from "../../lib/time";
@@ -66,8 +66,11 @@ export const UNCLEAR = "Escríbelo sin separar los miles, por ejemplo 1000 o 12.
 export const Wait = () => <div className="space-y-3" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-16" />)}</div>;
 export const None = ({ children }: { children: ReactNode }) => <p className="rounded-2xl bg-slate-50 px-6 py-12 text-center text-slate-600">{children}</p>;
 export const Stat = ({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) => <div className="border-l-2 border-slate-200 pl-4"><p className="text-sm text-slate-500">{label}</p><p className="nums font-display text-2xl font-extrabold text-slate-900">{value}</p>{note && <p className="text-sm text-slate-500">{note}</p>}</div>;
+/** On a phone every row becomes a block, each value next to its heading (.rows in
+ * the CSS). The first column names the row; a last one without heading holds its buttons. */
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return <div className="overflow-x-auto"><table className="w-full text-left text-[0.9375rem] [&_td]:py-3 [&_td]:pr-4 [&_td]:align-top [&_tr]:border-b [&_tr]:border-slate-200"><thead><tr>{head.map((h) => <th key={h} className="whitespace-nowrap py-2.5 pr-4 text-sm font-semibold text-slate-500">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+  const names = Object.fromEntries(head.map((h, i) => [`--h${i + 1}`, JSON.stringify(h)])) as CSSProperties;
+  return <div className="sm:overflow-x-auto"><table className="rows w-full text-left text-[0.9375rem] [&_td]:py-3 [&_td]:pr-4 [&_td]:align-top [&_tr]:border-b [&_tr]:border-slate-200" style={names} data-actions={head.at(-1) === "" || undefined}><thead><tr>{head.map((h) => <th key={h} className="whitespace-nowrap py-2.5 pr-4 text-sm font-semibold text-slate-500">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
 export const when = (d: string | null | undefined): string => (d ? localDate(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 /** For <input type="datetime-local">, in the browser's own time zone. */
