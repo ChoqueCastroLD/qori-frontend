@@ -60,7 +60,11 @@ export async function winnerPhoto(hall: Hall | null, room: Room): Promise<File |
 }
 /** Hand it to the phone's own sharing, or download it. */
 export async function shareFile(file: File, text: string): Promise<void> {
-  if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }).catch(() => {}); return; }
+  if (navigator.canShare?.({ files: [file] })) {
+    // Making the picture takes a moment, and some phones no longer count the tap
+    // by then: only somebody who changed their mind gets nothing.
+    try { await navigator.share({ files: [file], text }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+  }
   const a = document.createElement("a"), url = URL.createObjectURL(file);
   a.href = url; a.download = file.name; a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
