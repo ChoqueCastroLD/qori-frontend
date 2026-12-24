@@ -9,9 +9,12 @@ import BingoRoom, { type Gate } from "./BingoRoom";
 import { DEMO_LINES, DEMO_ME, DEMO_PRIZE, demoGame, demoVotes } from "./demo";
 import { winningCard, type Game, type GamePlayer } from "./engine";
 import { themeOf } from "./theme";
+import { preloadHall } from "./useHall";
 import { useLive } from "./useLive";
 import { useTape } from "./useTape";
 import type { BingoWinner, HallChat, Reaction, Theme } from "./types";
+
+preloadHall(); // while the game is being asked for
 
 /** /bingo/:slug: the hall. Its lobby, the live game and, once over, its replay. */
 export default function BingoPage({ slug }: { slug: string }) {

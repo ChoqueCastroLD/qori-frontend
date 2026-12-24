@@ -6,6 +6,11 @@ import { calmMotion } from "../../lib/motion";
 import { magicOf } from "./magic";
 import type { Hall, Insets, Reaction, Room } from "./types";
 
+/** Everything three.js, a chunk of its own. */
+const scene = () => import("./scene");
+/** Have it downloaded by the time it's needed. */
+export const preloadHall = (): void => void scene().catch(() => {});
+
 const same = (a: Insets, b: Insets) => a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
 
 export function useHall(o: { room: Room; messages: ChatMessage[]; reactions: Reaction[]; /** What the panels cover, in px. */ insets: Insets; drift: boolean; /** Show what the others throw. */ emojis: boolean; onPick: (userId: string) => void }): { canvas: RefObject<HTMLCanvasElement | null>; hall: Hall | null; /** No WebGL here: draw the hall without it. */ flat: boolean } {
@@ -16,7 +21,7 @@ export function useHall(o: { room: Room; messages: ChatMessage[]; reactions: Rea
 
   useEffect(() => {
     let h: Hall | null = null, gone = false;
-    void import("./scene").then((m) => {
+    void scene().then((m) => {
       if (gone || !canvas.current) return;
       if (!m.webglAvailable()) return setFlat(true);
       const { room, insets, drift } = latest.current;

@@ -27,9 +27,9 @@ export default function DrawStage(p: Props) {
   const [here, setHere] = useState(false); // the show opened on top of this page
   const [again, setAgain] = useState(false);
   useEffect(() => setAgain(justTried()), []);
-  // Have the player downloaded by the time it's needed.
+  // Have the show downloaded by the time it's needed.
   const soon = left <= 60_000;
-  useEffect(() => { if (soon && p.kind !== "BINGO") void player().catch(() => {}); }, [soon, p.kind]);
+  useEffect(() => { if (soon) void (p.kind === "BINGO" ? import("../bingo/BingoPage") : player()).catch(() => {}); }, [soon, p.kind]);
 
   useEffect(() => { if (here) document.documentElement.style.overflow = "hidden"; }, [here]);
 
