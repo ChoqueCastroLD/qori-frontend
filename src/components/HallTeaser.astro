@@ -8,7 +8,7 @@ const { next } = Astro.props;
 <section class="relative mt-20 overflow-hidden bg-[#060a1a] text-white" data-hall>
   <div class="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[72%]">
     <video class="aspect-video h-full w-full object-cover" width="1280" height="720" data-poster="/video/sala.webp" muted loop playsinline preload="none" aria-label="La sala del bingo: el público en las gradas, la máquina con las bolas y una bola que se revela"><source src="/video/sala.webm" type="video/webm" /><source src="/video/sala.mp4" type="video/mp4" /></video>
-    <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,#060a1a_0%,transparent_34%)] lg:bg-[linear-gradient(to_right,#060a1a_0%,transparent_42%)]"></div>
+    <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,#060a1a_0%,transparent_34%)] lg:bg-[linear-gradient(to_right,#060a1a_0%,rgb(6_10_26/.72)_24%,transparent_50%)]"></div>
     <button type="button" aria-label="Pausar el video" class="absolute right-3 top-3 hidden h-11 w-11 items-center justify-center rounded-full bg-slate-950/60 text-white transition hover:bg-slate-950/85 data-on:flex lg:bottom-5 lg:right-5 lg:top-auto [&[data-paused]>:first-child]:hidden [&:not([data-paused])>:last-child]:hidden"><Icon name="pause" class="h-5 w-5" /><Icon name="play" class="h-5 w-5" /></button>
   </div>
   <div class="relative mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:flex lg:min-h-[35rem] lg:items-center lg:py-20">
