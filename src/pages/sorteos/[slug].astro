@@ -19,7 +19,9 @@ import { limaDate } from "../../lib/time";
 import { img } from "../../lib/img";
 
 const slug = Astro.params.slug!, path = `/raffles/${encodeURIComponent(slug)}`;
-let { data: r, down } = await ssr<Raffle>(path, Astro.url.searchParams.has("vivo"));
+// The browser heard of a change before our copy did (?vivo: the show started,
+// ?ahora: it was paused, cancelled...): ask again instead of using the copy.
+let { data: r, down } = await ssr<Raffle>(path, Astro.url.searchParams.has("vivo") || Astro.url.searchParams.has("ahora"));
 // Whoever arrives between the closing time and the show comes to see it start.
 if (r?.status === "CLOSED" || (r?.status === "OPEN" && r.closesAt && Date.parse(r.closesAt) <= Date.now())) ({ data: r, down } = await ssr<Raffle>(path, true));
 // Admins preview drafts on their real page: ask again with their session.
@@ -30,6 +32,9 @@ if (!r && !down && session) {
   if (res?.ok) { r = await res.json(); Astro.response.headers.set("cache-control", "private, no-store"); }
 }
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
+// They come to a show that has started and we still see it waiting: don't hand
+// this copy to everybody else (lib/sharedPage.ts).
+if (Astro.url.searchParams.has("vivo") && r.status !== "DRAWING" && r.status !== "DRAWN") Astro.response.headers.set("cache-control", "no-store");
 
 const bingo = r.kind === "BINGO";
 // While a bingo is on, everybody belongs in the live room.
@@ -68,7 +73,7 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
   {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-900">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.</p>}
 
   {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
-    <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pt-8">
+    <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pt-8" data-raffle={r.slug} data-state={[r.status, r.blocked, r.closesAt].join()}>
       <a href="/sorteos" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-900"><Icon name="chevron-left" class="h-4 w-4" /> Sorteos</a>
 
       <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1fr)_24.5rem] lg:grid-rows-[auto_auto_1fr]">

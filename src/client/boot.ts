@@ -1,5 +1,6 @@
 // Small behaviours every page needs, without a framework. Runs once; what
 // depends on the page re-runs after each view transition (astro:page-load).
+import { api, type Raffle } from "../lib/api";
 import { enterShow, justTried } from "../lib/enter";
 import { cleanRef } from "../lib/links";
 import { live } from "../lib/live";
@@ -52,6 +53,21 @@ function onSold(slug: string, sold: number, total: number) {
   all(`[data-live-fill="${CSS.escape(slug)}"]`).forEach((el) => { if (total) el.style.width = `${Math.min(100, Math.round((sold / total) * 100))}%`; });
 }
 
+// --- [data-raffle]: the admin cancelled, paused, resumed or moved a raffle. If
+// it's the one on this page, and the page no longer says the truth, show the
+// new one. (Closing and drawing are told by the countdown itself.)
+let recheck = 0;
+function rafflesChanged() {
+  window.clearTimeout(recheck);
+  recheck = window.setTimeout(async () => {
+    const slug = document.querySelector<HTMLElement>("[data-raffle]")?.dataset.raffle;
+    const r = slug ? await api<Raffle>(`/raffles/${slug}`) : null, el = document.querySelector<HTMLElement>("[data-raffle]");
+    if (!r?.ok || el?.dataset.raffle !== slug || r.data.status === "CLOSED" || r.data.status === "DRAWING") return;
+    // ?ahora: the server's own copy may be a moment old; have it ask again.
+    if (el!.dataset.state !== [r.data.status, r.data.blocked, r.data.closesAt].join()) location.replace(`${location.pathname}?ahora=1`);
+  }, 300 + Math.random() * 1500);
+}
+
 // --- when we can't be reached, say so. The screens keep trying on their own.
 let quiet = 0;
 function reach(yes: boolean) {
@@ -62,6 +78,7 @@ function reach(yes: boolean) {
 }
 
 function eachPage() {
+  if (new URLSearchParams(location.search).has("ahora")) history.replaceState(history.state, "", location.pathname);
   captureRef();
   tick();
   localizeDates();
@@ -75,9 +92,10 @@ if (!w.__qoriBoot) {
   live().start();
   live().on((e) => {
     if ("sold" in e) onSold(e.slug, e.sold, e.total);
+    if ("t" in e && e.t === "raffles") rafflesChanged();
     // A draw just started and we're on its page: go in. Not all in the same
     // instant: the show opens with an eight second countdown.
-    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}` && !justTried()) window.setTimeout(() => enterShow(e.slug), Math.random() * 700);
+    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}` && !justTried()) window.setTimeout(() => enterShow(e.slug, rafflesStore().raffles.find((r) => r.slug === e.slug)?.kind), Math.random() * 700);
   });
   addEventListener("qori:reach", (e) => reach((e as CustomEvent<boolean>).detail));
   addEventListener("offline", () => reach(false));

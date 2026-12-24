@@ -56,7 +56,7 @@ export default function Recharge() {
       if (intent) void need<Raffle>(`/raffles/${intent.slug}`, () => on).then((r) => {
         const x = r?.ok ? r.data : null;
         if (!on) return;
-        if (x?.status === "OPEN" && !x.blocked && (!x.closesAt || Date.parse(x.closesAt) > serverNow())) return location.replace(intentHref(intent.slug, q.get("pp") === "pending" ? "revision" : "pago"));
+        if (x?.status === "OPEN" && !x.blocked && (!x.closesAt || Date.parse(x.closesAt) > serverNow())) return location.replace(intentHref(intent.slug, q.get("pp") === "pending" ? "revision" : n.tone === "ok" ? "cuenta" : "pago")); // ok: it's already in the balance
         clearIntent();
         if (x) setNotice({ ...n, text: `${n.text} ${x.title} ya no recibe participantes, pero te sirven para cualquier otro sorteo.` });
       });

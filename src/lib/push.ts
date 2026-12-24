@@ -35,9 +35,10 @@ export async function enablePush(): Promise<PushState> {
 }
 
 // Which account this browser's subscription is tied to, as far as we told the
-// server. Without it every page load would register it again.
-const TOLD = "qori_push";
-const tie = async (sub: PushSubscription) => `${(await getMe())?.id ?? "nadie"} ${sub.endpoint}`;
+// server. Without it every page load would register it again. Once a week we
+// say it anyway: the server drops the ones that keep failing.
+const TOLD = "qori_push", WEEK = 7 * 86_400_000;
+const tie = async (sub: PushSubscription) => `${(await getMe())?.id ?? "nadie"} ${Math.floor(Date.now() / WEEK)} ${sub.endpoint}`;
 async function register(sub: PushSubscription): Promise<boolean> {
   const { ok } = await api("/push/subscribe", { body: sub.toJSON() });
   try { if (ok) localStorage.setItem(TOLD, await tie(sub)); } catch { /* private mode: we'll say it again */ }

@@ -46,7 +46,7 @@ export default function DrawStage(p: Props) {
         syncClock(res.data.serverNow, sent);
         const d = res.data;
         if (d.status === "DRAWING") { if (!enterShow(p.slug, d.kind)) setHere(true); return; }
-        if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && new Date(d.closesAt).getTime() > new Date(p.closesAt).getTime() + 1000)) { location.reload(); return; }
+        if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && Date.parse(d.closesAt) > Date.parse(p.closesAt) + 1000)) { location.reload(); return; }
         setR({ ...p, status: d.status, round: d.fairness.drandRound, roundAt: d.fairness.drandRoundAt ?? null, root: d.fairness.ticketsRoot });
       }
       timer = window.setTimeout(check, 1500);

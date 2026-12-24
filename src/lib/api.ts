@@ -88,23 +88,35 @@ export interface Reply<T = any> { ok: boolean; status: number; data: T; error: s
 /** The page tells people when we can't be reached (client/boot.ts). */
 const reachable = (yes: boolean) => window.dispatchEvent(new CustomEvent("qori:reach", { detail: yes }));
 
+/** How long to wait. Photos upload slowly on a phone, and some of the panel's
+ * jobs write to everybody. */
+const patience = (path: string, method: string, upload: boolean): number => (method === "GET" ? 15_000 : upload ? 180_000 : path.startsWith("/admin/") ? 300_000 : 30_000);
+
 /** JSON request that never throws: network trouble comes back as `error:
- * "network"`, so callers have a single path to handle. */
-export async function api<T = any>(path: string, init: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {}): Promise<Reply<T>> {
+ * "network"`, so callers have a single path to handle.
+ *
+ * Our API always answers JSON. Anything else (a proxy's 404 page during a
+ * deploy, a reply cut in half) says nothing about what we asked, so it counts
+ * as trouble on the way and never as a "no". */
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown; form?: FormData } = {}): Promise<Reply<T>> {
+  const method = init.method ?? (init.body !== undefined || init.form ? "POST" : "GET");
+  const wait = new AbortController(), timer = setTimeout(() => wait.abort(), patience(path, method, !!init.form));
   try {
     const res = await fetch(`/api${path}`, {
-      method: init.method ?? (init.body !== undefined || init.form ? "POST" : "GET"),
+      method,
       credentials: "same-origin",
       headers: init.body !== undefined ? { "content-type": "application/json" } : undefined,
       body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
-      signal: init.signal,
+      signal: wait.signal,
     });
-    const data = await res.json().catch(() => null);
-    reachable(res.status < 502);
+    const data = await res.json();
+    if (res.status < 500) reachable(true);
     return { ok: res.ok, status: res.status, data, error: res.ok ? null : (data?.error ?? `http_${res.status}`) };
   } catch {
     reachable(false);
     return { ok: false, status: 0, data: null as T, error: "network" };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -117,6 +129,7 @@ export async function need<T>(path: string, wanted: () => boolean = () => true):
   for (let i = 0; wanted(); i++) {
     const r = await api<T>(path);
     if (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) return r;
+    if (i > 0 && r.status >= 500) reachable(false); // it answers, but only to say it can't
     await new Promise((go) => setTimeout(go, Math.min(12_000, 700 * 2 ** i) * (0.8 + Math.random() * 0.4)));
   }
   return null;

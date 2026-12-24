@@ -5,9 +5,10 @@
 export const justTried = (): boolean => new URLSearchParams(location.search).has("vivo");
 
 /** Go in. False when we just did and ended up here again: going round in
- * circles won't help, whoever asks has to open the show by itself. */
+ * circles won't help, whoever asks has to open the show by itself. (Not for a
+ * bingo: its room is another page, and told ?vivo=1 it always opens.) */
 export function enterShow(slug: string, kind = "SHOW"): boolean {
-  if (justTried()) return false;
+  if (kind !== "BINGO" && justTried()) return false;
   location.replace(`${kind === "BINGO" ? "/bingo" : "/sorteos"}/${slug}?vivo=1`);
   return true;
 }

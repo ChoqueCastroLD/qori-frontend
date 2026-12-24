@@ -83,39 +83,50 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
 
   // They paid and the lingotes aren't here yet (crypto takes a while, PayPal
   // sometimes looks twice): watch for them, and stop promising after a while.
-  const paid = from === "pago" || from === "revision" || from === "tarde", waiting = paid && short;
+  const paid = from === "pago" || from === "revision" || from === "tarde", waiting = paid && (short || (r.paidOnly && !!mine && !mine.hasPaid));
   useEffect(() => {
     if (!waiting) return;
     let on = true, id = 0, looks = 0;
     const look = async () => {
       const m = await loadMine();
       if (!on) return;
-      if (m && m.balance >= cost) refreshMe(); // it landed: the header should know too
+      if (m && m.balance !== balance) refreshMe(); // it landed: the header should know too
       if (from === "pago" && ++looks === 45) setFrom("tarde");
       id = window.setTimeout(look, from === "pago" ? 4000 : 20_000);
     };
     id = window.setTimeout(look, 2500);
     return () => { on = false; window.clearTimeout(id); };
-  }, [waiting, from, cost, loadMine]);
+  }, [waiting, from, balance, loadMine]);
 
+  const bought = (numbers: number[]) => {
+    order.current = ""; clearIntent(); setErr("");
+    setGot(numbers); setComment(""); setQty(1); setFrom(null);
+    refreshMe();
+  };
   async function buy() {
+    const had = new Set(mine?.numbers);
     setBusy(true); setErr("");
     // One name for this purchase until we know how it went. If a reply gets
     // lost, asking again brings the same tickets instead of buying more.
     order.current ||= newId();
-    let res = null, sure = false;
-    for (let i = 0; i < 3 && !sure; i++) {
+    let res = null, answered = false;
+    for (let i = 0; i < 3 && !answered; i++) {
       if (i) await pause(1200 * i);
       res = await api(`/raffles/${r.slug}/${bingo ? "bingo/buy" : "buy"}`, { body: { quantity: n, comment: comment.trim() || undefined, requestId: order.current } });
-      sure = res.status > 0 && res.status < 500;
+      answered = res.status > 0 && res.status < 500;
     }
-    if (sure) order.current = "";
+    if (res?.ok) { bought(res.data.numbers); await loadMine(); return setBusy(false); }
+    if (answered) {
+      // "Too fast" is said before looking at the purchase: it may have gone in.
+      if (res!.status !== 429) order.current = "";
+      setErr(BUY_ERROR[res!.error!] ?? "No se pudo completar. Intenta de nuevo.");
+      void loadMine();
+      return setBusy(false);
+    }
+    setErr("Se cortó la conexión. Estamos comprobando si tu compra entró.");
+    const now = await loadMine(), fresh = now?.numbers.filter((x) => !had.has(x)) ?? [];
+    if (fresh.length) bought(fresh); else setErr("Tu compra no llegó a entrar. Intenta otra vez.");
     setBusy(false);
-    if (!res?.ok) { setErr(sure ? BUY_ERROR[res!.error!] ?? "No se pudo completar. Intenta de nuevo." : "Se cortó la conexión. Intenta otra vez: si tu compra ya entró, no se cobra de nuevo."); void loadMine(); return; }
-    clearIntent();
-    setGot(res.data.numbers); setComment(""); setQty(1); setFrom(null);
-    await loadMine();
-    refreshMe();
   }
 
   const frame = (children: ReactNode, cls = "") => <div ref={root} id="participar" className={`card scroll-mt-24 p-5 sm:p-6 ${cls}`}>{children}</div>;
@@ -167,7 +178,7 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     </>,
   );
 
-  if (r.paidOnly && me && !mine!.hasPaid) return frame(
+  if (r.paidOnly && me && !mine!.hasPaid) return waiting ? frame(<Arriving from={from!} />, "border-emerald-400 ring-4 ring-emerald-500/15") : frame(
     <div className="text-center">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-400"><Icon name="star" className="h-7 w-7 text-slate-900" /></span>
       <h2 className="mt-4 text-xl font-extrabold text-slate-900">Exclusivo para Suertudos</h2>
