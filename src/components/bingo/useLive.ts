@@ -50,7 +50,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
         syncClock(x.serverNow, sent);
         if (x.status === "waiting") {
           if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its own page tells why
-          const startsAt = x.meta.raffleStatus === "OPEN" && x.meta.closesAt ? Date.parse(x.meta.closesAt) : null, left = startsAt ? startsAt - x.serverNow : 0;
+          const startsAt = ["OPEN", "DRAFT"].includes(x.meta.raffleStatus) && x.meta.closesAt ? Date.parse(x.meta.closesAt) : null, left = startsAt ? startsAt - x.serverNow : 0;
           lobby.current = { gap, startsAt };
           late.current = false;
           wait = left > 30_000 ? 8000 : 1500;
@@ -108,7 +108,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
     state, late: !!late.current,
     room: {
       mode: "live", slug, status: waiting ? "lobby" : now.finished ? "finished" : "drawing", title: d.prize.title, prizeUsd: d.prize.valueUsd, theme: themeOf(d.prize.title, d.meta.closesAt), year: yearOf(d.prize.title, d.meta.closesAt), pulse: () => read()!,
-      lobby: waiting ? { closesAt: d.meta.closesAt, open: d.meta.raffleStatus === "OPEN", free: d.meta.ticketPrice === 0, sold: d.meta.soldCards, total: d.meta.totalCards } : null,
+      lobby: waiting ? { closesAt: d.meta.closesAt, open: ["OPEN", "DRAFT"].includes(d.meta.raffleStatus), free: d.meta.ticketPrice === 0, sold: d.meta.soldCards, total: d.meta.totalCards } : null,
       balls, ball: now.phase && now.out ? ballOf(d.drawnBalls[now.out - 1]) : null, phase: now.phase,
       intervalSec: d.meta.intervalSec, secondsLeft: () => { const left = read()?.left ?? 0; return Number.isFinite(left) ? Math.max(0, left / 1000) : 0; },
       players, lettersDone: f.lettersDone, totalCards: d.totalCards, cardsPerNumber: d.cardsPerNumber, meId, cards: d.me?.cards ?? [],

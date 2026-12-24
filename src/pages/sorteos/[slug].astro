@@ -70,7 +70,7 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
 ---
 
 <Layout title={`${r.title} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
-  {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-900">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.</p>}
+  {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-900">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.{bingo && <> <a href={`/bingo/${slug}`} class="underline">Mira cómo quedará su sala</a>.</>}</p>}
 
   {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
     <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pt-8" data-raffle={r.slug} data-state={[r.status, r.blocked, r.closesAt].join()}>
