@@ -7,6 +7,7 @@ import { live } from "../lib/live";
 import { serverNow, timeLeft, localDate } from "../lib/time";
 import { rafflesStore } from "../lib/rafflesStore";
 import { linkPush } from "../lib/push";
+import { holdStill } from "./steady";
 
 const all = <T extends HTMLElement>(sel: string) => document.querySelectorAll<T>(sel);
 
@@ -101,5 +102,6 @@ if (!w.__qoriBoot) {
   addEventListener("offline", () => reach(false));
   addEventListener("online", () => reach(true));
   rafflesStore().subscribe(() => tick());
+  holdStill();
   void linkPush();
 }

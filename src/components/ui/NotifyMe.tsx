@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Icon from "../Icon";
-import { disablePush, enablePush, pushState, type PushState } from "../../lib/push";
+import { disablePush, enablePush, pushRefusal, pushState, type PushState } from "../../lib/push";
 
 /** "Avísame": browser notifications in one tap, no account needed. */
 export default function NotifyMe({ label = "Avísame cuando empiece", done = "Te avisaremos en este dispositivo", className = "btn btn-line w-full", tone = "light" }: { label?: string; done?: string; className?: string; tone?: "light" | "dark" }) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
+  // Before the first paint: on a phone that can't receive them, don't show a
+  // button that turns into something else.
+  useLayoutEffect(() => setState(pushRefusal()), []);
   useEffect(() => { pushState().then(setState).catch(() => setState("unsupported")); }, []);
   const run = async (fn: () => Promise<PushState>) => { setBusy(true); setState(await fn().catch(() => "off" as const)); setBusy(false); };
   const note = `text-xs leading-relaxed ${tone === "dark" ? "text-white/65" : "text-slate-500"}`;

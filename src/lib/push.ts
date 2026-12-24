@@ -6,9 +6,15 @@ export type PushState = "unsupported" | "needs-install" | "blocked" | "off" | "o
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
 
-export async function pushState(): Promise<PushState> {
+/** The part of the answer that needs no waiting: this device can't, or won't. */
+export function pushRefusal(): PushState | null {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIos() && !isInstalled() ? "needs-install" : "unsupported";
-  if (Notification.permission === "denied") return "blocked";
+  return Notification.permission === "denied" ? "blocked" : null;
+}
+
+export async function pushState(): Promise<PushState> {
+  const no = pushRefusal();
+  if (no) return no;
   const reg = await navigator.serviceWorker.getRegistration();
   return (await reg?.pushManager.getSubscription()) && Notification.permission === "granted" ? "on" : "off";
 }

@@ -46,7 +46,10 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  /* No smooth scrolling here: it also animates what the browser does on its own
+     (focusing a field, going back), and a tap on a moving page is lost. Where it
+     helps, ask for it: scrollIntoView({ behavior: "smooth" }). */
+  html { -webkit-text-size-adjust: 100%; }
   body { font-feature-settings: "cv11", "ss01"; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
@@ -156,6 +159,5 @@ details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

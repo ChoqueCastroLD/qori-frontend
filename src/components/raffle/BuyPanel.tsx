@@ -100,6 +100,8 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
 
   const bought = (numbers: number[]) => {
     order.current = ""; clearIntent(); setErr("");
+    // Theirs already: say everything at once instead of growing a second later.
+    setMine((m) => m && { ...m, numbers: [...new Set([...m.numbers, ...numbers])].sort((a, b) => a - b) });
     setGot(numbers); setComment(""); setQty(1); setFrom(null);
     refreshMe();
   };
