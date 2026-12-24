@@ -1,6 +1,7 @@
 // Security headers for every page, and the visitor's currency.
 import { defineMiddleware } from "astro:middleware";
 import { currencyOf } from "./lib/currency";
+import { pageKey, shared } from "./lib/sharedPage";
 
 const DRAND = "https://api.drand.sh https://api2.drand.sh https://drand.cloudflare.com";
 
@@ -26,10 +27,11 @@ function csp(host: string, secure: boolean): string {
   ].join("; ");
 }
 
-export const onRequest = defineMiddleware(async ({ request, url, locals }, next) => {
+export const onRequest = defineMiddleware(async ({ request, url, locals, cookies }, next) => {
   // Images and the health check don't show prices.
   locals.currency = /^\/(img\/|healthz$)/.test(url.pathname) ? null : await currencyOf(request.headers.get("cf-ipcountry"));
-  const res = await next();
+  const key = pageKey(request.method, url, !cookies.has("qori_session"), locals.currency);
+  const res = key ? await shared(key, () => next()) : await next();
   const h = res.headers;
   h.set("x-content-type-options", "nosniff");
   h.set("referrer-policy", "strict-origin-when-cross-origin");

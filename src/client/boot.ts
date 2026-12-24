@@ -65,8 +65,9 @@ if (!w.__qoriBoot) {
   live().start();
   live().on((e) => {
     if ("sold" in e) onSold(e.slug, e.sold, e.total);
-    // A draw just started and we're on its page: go in.
-    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}`) location.reload();
+    // A draw just started and we're on its page: go in. Not all in the same
+    // instant: the show opens with an eight second countdown.
+    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}`) window.setTimeout(() => location.reload(), Math.random() * 700);
   });
   rafflesStore().subscribe(() => tick());
   void linkPush();

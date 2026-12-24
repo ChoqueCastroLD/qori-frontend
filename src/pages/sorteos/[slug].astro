@@ -18,14 +18,16 @@ import { GAME_DESC, GAME_ICON, GAME_LABEL, num, pct, unitName, units, usd } from
 import { limaDate } from "../../lib/time";
 import { img } from "../../lib/img";
 
-const slug = Astro.params.slug!;
-let { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+const slug = Astro.params.slug!, path = `/raffles/${encodeURIComponent(slug)}`;
+let { data: r, down } = await ssr<Raffle>(path);
+// Whoever arrives between the closing time and the show comes to see it start.
+if (r?.status === "CLOSED" || (r?.status === "OPEN" && r.closesAt && Date.parse(r.closesAt) <= Date.now())) ({ data: r, down } = await ssr<Raffle>(path, true));
 // Admins preview drafts on their real page: ask again with their session.
 const session = Astro.cookies.get("qori_session")?.value;
 if (!r && !down && session) {
   const base = process.env.API_INTERNAL || process.env.PUBLIC_API_URL || "http://localhost:3010/api";
-  const res = await fetch(`${base}/raffles/${encodeURIComponent(slug)}`, { headers: { cookie: `qori_session=${session}` } }).catch(() => null);
-  if (res?.ok) r = await res.json();
+  const res = await fetch(`${base}${path}`, { headers: { cookie: `qori_session=${session}` } }).catch(() => null);
+  if (res?.ok) { r = await res.json(); Astro.response.headers.set("cache-control", "private, no-store"); }
 }
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
 

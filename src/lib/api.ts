@@ -119,20 +119,28 @@ export function refreshMe(): void {
 
 const ORIGINS = (): string[] => [process.env.API_INTERNAL, process.env.PUBLIC_API_URL, "http://localhost:3010/api"].filter((x): x is string => !!x);
 
-interface Entry { at: number; status: number; data: unknown; refreshing: boolean; }
+interface Entry { at: number; status: number; data: unknown; }
 const cache = new Map<string, Entry>();
+const running = new Map<string, Promise<Entry>>();
 const FRESH_MS = 2_000; // serve as is
 const STALE_MS = 20_000; // serve, and refresh behind the scenes
 const RESCUE_MS = 3_600_000; // only if the API is down: old beats broken
 let downUntil = 0;
 
-async function load(path: string): Promise<Entry> {
+/** Ask the API. Pages rendering at the same time share the same request. */
+function load(path: string): Promise<Entry> {
+  let p = running.get(path);
+  if (!p) running.set(path, (p = ask(path).finally(() => running.delete(path))));
+  return p;
+}
+
+async function ask(path: string): Promise<Entry> {
   let last: unknown;
   for (const origin of ORIGINS().slice(0, 2)) {
     try {
       const res = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(4000) });
       if (res.status >= 500) { last = new Error(`HTTP ${res.status}`); continue; }
-      const e = { at: Date.now(), status: res.status, data: await res.json(), refreshing: false };
+      const e = { at: Date.now(), status: res.status, data: await res.json() };
       cache.set(path, e);
       if (cache.size > 500) for (const [k, v] of cache) if (Date.now() - v.at > STALE_MS) cache.delete(k);
       return e;
@@ -144,14 +152,15 @@ async function load(path: string): Promise<Entry> {
 export interface SsrReply<T> { data: T | null; status: number; /** The API could not be reached at all. */ down: boolean; }
 
 /** Public data for server rendering, with a short stale-while-revalidate cache
- * so pages stay fast and survive an API restart. Never use it for private data. */
-export async function ssr<T>(path: string): Promise<SsrReply<T>> {
+ * so pages stay fast and survive an API restart. Never use it for private data.
+ * `now`: the answer matters by the second (a draw starting), so ask again. */
+export async function ssr<T>(path: string, now = false): Promise<SsrReply<T>> {
   const hit = cache.get(path), age = hit ? Date.now() - hit.at : Infinity;
   const reply = (e: Entry): SsrReply<T> => ({ data: e.status < 400 ? (e.data as T) : null, status: e.status, down: false });
   const stale = (): SsrReply<T> => (hit && age < RESCUE_MS ? reply(hit) : { data: null, status: 0, down: true });
-  if (hit && age < FRESH_MS) return reply(hit);
-  if (hit && age < STALE_MS) {
-    if (!hit.refreshing) { hit.refreshing = true; void load(path).catch(() => { hit.refreshing = false; }); }
+  if (hit && age < (now ? 250 : FRESH_MS)) return reply(hit);
+  if (hit && age < STALE_MS && !now) {
+    void load(path).catch(() => {});
     return reply(hit);
   }
   // It just failed: don't make every page wait for the same timeout again.
