@@ -53,7 +53,7 @@ export class Mood {
     const opening = !lobby && E < 1 ? ramp(0, 0.07, E) * (1 - ramp(0.42, 0.86, E)) : 0;
     let level = lobby ? 0.8 : 1;
     level = lerp(level, calm ? 0.55 : 0.2, opening);
-    level *= 1 - 0.42 * T + 0.1 * pulse;
+    level *= 1 - 0.5 * T + 0.1 * pulse;
     level = lerp(level, calm ? 0.5 : 0.07, dark);
     if (F > PARTY.crown) level *= 1.08;
     shared.uHall.value.copy(this.hall).multiplyScalar(level);
@@ -90,14 +90,14 @@ export class Mood {
     const pop = desk.newcomer >= 0 ? ramp(0, 0.2, amb - desk.newcomerAt) * (1 - ramp(1.3, 2, amb - desk.newcomerAt)) : 0;
     const who = desk.pointed >= 0 ? desk.pointed : pop > 0 ? desk.newcomer : -1, k0 = desk.pointed >= 0 ? 1.3 : pop * 1.1;
     if (who >= 0) { crowd.head(who, this.p); pos[0].set(this.p.x, this.p.y - 0.5, this.p.z, 1.45); }
-    col[0].set(k0, k0 * 0.95, k0 * 0.8, 0).multiplyScalar(who >= 0 ? 1 : 0);
+    col[0].set(k0, k0 * 0.95, k0 * 0.8, 1).multiplyScalar(who >= 0 ? 1 : 0); col[0].w = 0.9;
     finale.update(now, crowd, pos, col, calm ? 0.35 : 1);
     if (F < 0) {
       // Tension: one warm spot on whoever is closest, another holding the machine while the rest dims.
       const lead = desk.leader >= 0 ? Math.max(T, desk.glance * 0.7) : 0;
       if (desk.leader >= 0) { crowd.head(desk.leader, this.p); pos[1].set(this.p.x, this.p.y - 0.5, this.p.z, 1.5); }
-      col[1].set(WARM.r, WARM.g, WARM.b, 0).multiplyScalar(lead * 1.25);
-      pos[2].set(0, 2.4, 0.4, 4.4); col[2].set(WARM.r, WARM.g, WARM.b, 0).multiplyScalar(T * 0.55);
+      col[1].set(WARM.r, WARM.g, WARM.b, 0).multiplyScalar(lead * 1.25); col[1].w = 0.8;
+      pos[2].set(0, 2.4, 0.4, 4.4); col[2].set(WARM.r, WARM.g, WARM.b, 0).multiplyScalar(T * 0.55); col[2].w = 0.5;
       col[3].set(0, 0, 0, 0);
     }
 
@@ -125,7 +125,7 @@ export class Mood {
       const star = finale.stars[j], crowned = F - PARTY.crown;
       this.p.copy(star.pos); this.p.y -= 0.45 * star.size; this.p.z -= 0.5;
       const flare = crowned > 0 && crowned < 900 ? Math.sin((crowned / 900) * Math.PI) : 0;
-      glows.add(this.p, star.size * (1 + 0.25 * flare), GOLD, 0.26 * finale.lift * (0.85 + 0.15 * Math.sin(amb * 2)) + flare * (calm ? 0.15 : 0.4), calm ? 0 : 0.5 + 0.4 * flare);
+      glows.add(this.p, star.size * (0.8 + 0.25 * flare), GOLD, 0.26 * finale.lift * (0.85 + 0.15 * Math.sin(amb * 2)) + flare * (calm ? 0.15 : 0.4), calm ? 0 : 0.5 + 0.4 * flare);
       if (j === 0) particles.hold(1, star.pos.x, star.pos.y, star.pos.z, crowned >= 0 ? crowned / 1000 : -1, GOLD, calm ? 1.2 : 2.2);
     }
     if (!finale.count) particles.hold(1, 0, 0, 0, -1, GOLD, 1);

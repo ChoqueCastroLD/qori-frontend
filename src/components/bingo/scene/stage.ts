@@ -94,7 +94,7 @@ void main() {
   if (i < ${SPOTS}.0) {
     // A follow spot: it comes from the front of the rig and lands where it's told.
     int n = int(i);
-    o = vec3((i - 1.5) * 4.4, ${RIG.y.toFixed(1)}, 7.4); target = uSpotPos[n].xyz; col = uSpotCol[n].rgb * 1.1; amount = min(1.0, dot(col, vec3(1.0))); wide = uSpotPos[n].w * 0.55;
+    o = vec3((i - 1.5) * 4.4, ${RIG.y.toFixed(1)}, 7.4); target = uSpotPos[n].xyz; col = uSpotCol[n].rgb * uSpotCol[n].w; amount = min(1.0, dot(col, vec3(1.0))); wide = uSpotPos[n].w * 0.55;
   } else {
     // A free beam: it hangs from the ring and sweeps the hall on its own.
     float j = i - ${SPOTS}.0, a = j / ${FREE_BEAMS}.0 * 6.2832 + 0.4, h = hash1(j + 3.0);

@@ -87,7 +87,7 @@ void main() {
   float grow = min(1.0, k * 7.0), end = max(0.0, k - 1.0) / 0.25, alive = k > 0.0 && end < 1.0 ? 1.0 : 0.0;
   vI = vec3(aInfo.y, 1.0 - end, sin(uTime * 5.0 + aInfo.z * 30.0) * 0.25);
   vec4 mv = viewMatrix * vec4(p, 1.0);
-  gl_PointSize = min(160.0, 0.75 * uScale / -mv.z * grow * (1.0 + end * 0.8)) * alive; gl_Position = projectionMatrix * mv;
+  gl_PointSize = min(160.0, 0.95 * uScale / -mv.z * grow * (1.0 + end * 0.8)) * alive; gl_Position = projectionMatrix * mv;
 }`, /* glsl */ `uniform sampler2D uMap; varying vec3 vI;
 void main() {
   vec2 q = gl_PointCoord - 0.5; float c = cos(vI.z), s = sin(vI.z); q = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * 1.3;

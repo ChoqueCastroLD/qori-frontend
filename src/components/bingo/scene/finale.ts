@@ -46,7 +46,7 @@ export class Finale {
   update(now: Now, crowd: Crowd, spotPos: Vector4[], spotCol: Vector4[], move: number): void {
     const F = now.party, on = F >= 0;
     crowd.winners(this.ids);
-    for (const i of this.away) if (!on || !this.ids.slice(0, ON_STAGE).includes(i)) crowd.home(i);
+    for (const i of this.away) { const j = this.ids.indexOf(i); if (!on || j < 0 || j >= ON_STAGE) crowd.home(i); }
     this.away.length = 0;
     this.podium.visible = this.crown.visible = on && this.ids.length > 0 && F > PARTY.found;
     this.count = on ? this.ids.length : 0; this.mine = on && this.ids.length > 0 && crowd.isMe(this.ids[0]);
@@ -65,7 +65,7 @@ export class Finale {
       // The crown comes down from above and lands with a bounce; then it rides the winner's little hops.
       const d = sat((F - PARTY.crownFalls) / (PARTY.crown - PARTY.crownFalls)), fall = (1 - d) * (1 - d) * 5 + (d >= 1 ? Math.abs(Math.sin(Math.min(1, (F - PARTY.crown) / 500) * Math.PI * 2)) * 0.12 * (1 - Math.min(1, (F - PARTY.crown) / 500)) : 0);
       const hop = Math.abs(Math.sin(now.amb * 3.2)) * 0.1 * move * size;
-      this.m.compose(this.s.set(this.p.x, this.p.y + (1.2 + fall) * size + hop, this.p.z + 0.3 * size), this.q.setFromAxisAngle(Y, now.amb * 0.7), this.head.setScalar(F > PARTY.crownFalls ? size * 1.05 : 0)).toArray(this.crown.instanceMatrix.array, j * 16);
+      this.m.compose(this.s.set(this.p.x, this.p.y + (1.13 + fall) * size + hop, this.p.z + 0.3 * size), this.q.setFromAxisAngle(Y, now.amb * 0.7), this.head.setScalar(F > PARTY.crownFalls ? size * 1.05 : 0)).toArray(this.crown.instanceMatrix.array, j * 16);
     }
     this.podium.count = this.crown.count = m;
     this.podium.instanceMatrix.needsUpdate = this.crown.instanceMatrix.needsUpdate = true;
@@ -80,7 +80,8 @@ export class Finale {
       if (m) { const star = this.stars[s % m]; this.head.copy(star.pos); this.head.y -= 0.5 * star.size; this.p.lerp(this.head, find); radius = lerp(2.7, 1.5 + star.size * 0.75, find); }
       pos.set(this.p.x, this.p.y, this.p.z, radius);
       const k = ramp(PARTY.accents[s], PARTY.accents[s] + 110, F) * (s < Math.max(1, m) || F < PARTY.found ? 1 : 1 - ramp(PARTY.found, PARTY.lift + 300, F)) * (1.7 - 0.9 * ramp(PARTY.crown, PARTY.crown + 3000, F));
-      spotCol[s + 1].set(1.0 * k, 0.93 * k, 0.74 * k, 0);
+      // Once the winners are crowned the light stays on them but its beam thins out: it would cover half the picture.
+      spotCol[s + 1].set(1.0 * k, 0.93 * k, 0.74 * k, 1.1 - 0.8 * ramp(PARTY.landed, PARTY.crown, F));
     }
   }
   dispose(): void { this.podium.geometry.dispose(); this.crown.geometry.dispose(); this.paint.dispose(); }

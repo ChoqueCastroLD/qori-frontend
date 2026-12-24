@@ -132,7 +132,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
   raf = requestAnimationFrame(frame);
 
   /** Where something thrown starts or ends when nobody in the stands is named. */
-  const offstage = (out: Vector3, toStage: boolean): Vector3 => (toStage ? out.set((Math.random() - 0.5) * 2.4, 5.4 + Math.random() * 1.2, 0.6 + Math.random()) : out.set((Math.random() - 0.5) * 6, 0.4, 8.5));
+  const offstage = (out: Vector3, toStage: boolean): Vector3 => (toStage ? out.set((Math.random() - 0.5) * 3, 4.3 + Math.random() * 1.4, 1.4 + Math.random()) : out.set((Math.random() - 0.5) * 6, 0.4, 8.5));
   const from = new Vector3(), to = new Vector3();
 
   return {

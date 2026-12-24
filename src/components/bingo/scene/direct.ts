@@ -36,7 +36,7 @@ export function direct(out: Shot, now: Now, cue: Cue): void {
     // Wide while the spots search, then in on the winners and a slow orbit for as long as the party lasts.
     const wide = ramp(0, 600, now.party) * (1 - cue.lift), w = cue.lift;
     out.x = cue.focus.x * w; out.y = lerp(lerp(BASE.y, 3.5, wide), cue.focus.y, w); out.z = lerp(lerp(0, -1.5, wide), cue.focus.z, w);
-    out.dist = lerp(lerp(BASE.dist, 14.6, wide), cue.mine ? 11 : 12, w); out.phi = lerp(BASE.phi, 0.15, wide);
+    out.dist = lerp(lerp(BASE.dist, 14.6, wide), (cue.focus.x ? 12 : 14.5) - (cue.mine ? 0.8 : 0), w); out.phi = lerp(BASE.phi, 0.15, wide);
     out.theta = 0.22 * Math.sin(a * 0.1) * ramp(PARTY.crown, PARTY.crown + 4000, now.party);
     return;
   }
