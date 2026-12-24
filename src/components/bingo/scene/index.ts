@@ -18,7 +18,7 @@ import { Particles } from "./particles";
 import { Props } from "./props";
 import { ROWS } from "./seats";
 import { Sign } from "./sign";
-import { Countdown, Emojis, Glows, THROW } from "./sprites";
+import { Countdown, Emojis, Glows, Ring, THROW } from "./sprites";
 import { SIGN, Stage } from "./stage";
 import { watchFonts } from "./text";
 
@@ -44,10 +44,10 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
 
   const shared = makeShared(), fonts = watchFonts(), scene = new Scene(), now = makeNow(calm);
   const faces = new Faces(fonts), crowd = new Crowd(shared, faces, calm), stage = new Stage(shared, look), machine = new Machine(shared, fonts), sign = new Sign(shared, fonts, calm);
-  const finale = new Finale(shared), glows = new Glows(shared), particles = new Particles(shared, look, calm), emojis = new Emojis(shared), props = new Props(shared, look, o.theme);
+  const finale = new Finale(shared), glows = new Glows(shared), particles = new Particles(shared, look, calm), emojis = new Emojis(shared), ring = new Ring(shared), props = new Props(shared, look, o.theme, fonts, o.year);
   const countdown = new Countdown(shared, fonts, new Vector3(0, SIGN.y - 0.1, SIGN.z + 2.6), calm);
-  const mood = new Mood({ shared, look, stage, sign, machine, crowd, finale, glows, particles });
-  scene.add(stage.group, props.group, machine.group, sign.group, crowd.mesh, finale.group, ...particles.list, glows.mesh, emojis.points, countdown.mesh);
+  const mood = new Mood({ shared, look, stage, sign, machine, crowd, finale, glows, ring, particles });
+  scene.add(stage.group, props.group, machine.group, sign.group, crowd.mesh, finale.group, ...particles.list, glows.mesh, ring.mesh, emojis.points, countdown.mesh);
 
   const pick = (x: number, y: number): void => {
     if (!o.onPick) return;
@@ -74,7 +74,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
     if (w === width && h === height && q.ratio === ratio) return;
     width = w; height = h; ratio = q.ratio;
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-    rig.resize(w, h, ratio); stage.resize(w, h);
+    rig.resize(w, h, ratio);
   };
   const tune = (): void => {
     const q = governor.quality;
@@ -102,13 +102,12 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
     desk.glance = glance(now, cue);
     direct(want, now, cue);
     rig.update(want, now.amb, now.dt, first || calm);
-    shared.uScale.value = rig.scale; stage.u.uCenter.value.set(rig.center.x, rig.center.y);
+    shared.uScale.value = rig.scale;
 
     machine.update(now, rig);
     desk.tick = countdown.update(now.stage === "lobby" ? now.left : -1);
     mood.update(now, desk);
     for (const l of landings) if (l.at >= 0 && now.amb >= l.at) { particles.burst(l.x, l.y, l.z, gold, 1.1, now.amb); l.at = -1; }
-    props.update(now);
     renderer.render(scene, rig.camera);
 
     for (const [el, id] of pins) {
@@ -133,7 +132,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
   raf = requestAnimationFrame(frame);
 
   /** Where something thrown starts or ends when nobody in the stands is named. */
-  const offstage = (out: Vector3, toStage: boolean): Vector3 => (toStage ? out.set((Math.random() - 0.5) * 2.4, 5.4 + Math.random() * 1.2, 0.6 + Math.random()) : out.set((Math.random() - 0.5) * 6, 0.4, 8.5));
+  const offstage = (out: Vector3, toStage: boolean): Vector3 => (toStage ? out.set((Math.random() - 0.5) * 3, 4.3 + Math.random() * 1.4, 1.4 + Math.random()) : out.set((Math.random() - 0.5) * 6, 0.4, 8.5));
   const from = new Vector3(), to = new Vector3();
 
   return {
@@ -178,12 +177,12 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
           Object.assign(want, shot(), winners ? { x: finale.focus.x, y: 2, z: finale.focus.z, dist: 11.5 } : { y: 2.4 });
           const back = rig.pose(want, w, h);
           renderer.setPixelRatio(1); renderer.setSize(w, h, false);
-          shared.uScale.value = rig.scale; stage.u.uCenter.value.set(rig.center.x, rig.center.y); stage.resize(w, h);
+          shared.uScale.value = rig.scale;
           renderer.render(scene, rig.camera);
           canvas.toBlob(resolve, "image/jpeg", 0.9);
           back();
           renderer.setPixelRatio(ratio); renderer.setSize(width, height, false);
-          shared.uScale.value = rig.scale; stage.u.uCenter.value.set(rig.center.x, rig.center.y); stage.resize(width, height);
+          shared.uScale.value = rig.scale;
           renderer.render(scene, rig.camera);
         } catch { resolve(null); }
       });
@@ -194,7 +193,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
       watcher?.disconnect(); window.removeEventListener("resize", fit);
       canvas.removeEventListener("webglcontextlost", onLost); canvas.removeEventListener("webglcontextrestored", onRestored);
       rig.dispose(); fonts.dispose(); pins.clear();
-      for (const part of [faces, crowd, stage, machine, sign, finale, glows, particles, emojis, props, countdown]) part.dispose();
+      for (const part of [faces, crowd, stage, machine, sign, finale, glows, ring, particles, emojis, props, countdown]) part.dispose();
       // The context stays: the same canvas gets the next hall when the theme changes.
       renderer.dispose();
     },

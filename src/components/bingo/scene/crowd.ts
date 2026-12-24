@@ -116,7 +116,7 @@ void main() {
     vec3 photo = texture2D(uFaces, vTex).rgb;
     c = r < 0.72 ? photo : r < 0.8 ? vec3(1.0) : r < 0.9 ? first : second;
     // Faces never go fully dark: they are who we came to see.
-    c *= r < 0.8 ? 0.3 + 0.7 * min(vLight, vec3(1.5)) : 0.45 + 0.55 * min(vLight, vec3(1.6));
+    c *= r < 0.8 ? 0.22 + 0.78 * min(vLight, vec3(1.5)) : 0.3 + 0.7 * min(vLight, vec3(1.6));
   } else if (vPart < 3.5) {
     vec4 t = texture2D(uTags, vTex);
     a = t.a; c = t.rgb * (0.5 + 0.5 * min(vLight, vec3(1.3)));
@@ -175,7 +175,7 @@ export class Crowd {
   private wave = 0; private hi: string | null = null;
   private count = 0;
 
-  constructor(private shared: Shared, private faces: Faces, calm: boolean) {
+  constructor(shared: Shared, private faces: Faces, calm: boolean) {
     this.u = {
       uWave: { value: [new Vector2(0, -100), new Vector2(0, -100)] }, uParty: { value: 0 }, uRoar: { value: new Vector2(-100, 0) }, uHi: { value: new Vector2(-1, 0) },
       uSigns: { value: 0 }, uTense: { value: 0 }, uMove: { value: calm ? 0.35 : 1 }, uGrid: { value: faces.grid }, uFaces: { value: faces.faces.tex }, uTags: { value: faces.tags.tex },

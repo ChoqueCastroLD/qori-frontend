@@ -27,7 +27,7 @@ export interface Shared {
   uHall: IUniform<Color>;
   /** The colour of the letter being called, and how much of it is in the air. */
   uTint: IUniform<Vector4>;
-  /** Follow spots: where they land (xyz, radius) and their colour times strength. */
+  /** Follow spots: where they land (xyz, radius), and their colour times strength (w: how much of the beam shows in the air). */
   uSpotPos: IUniform<Vector4[]>; uSpotCol: IUniform<Vector4[]>;
   /** Device pixels that one unit takes at distance 1: the size of point sprites. */
   uScale: IUniform<number>;
@@ -111,11 +111,4 @@ export function canvasTexture(w: number, h: number, mips = true): { c: CanvasRen
   const tex = new CanvasTexture(el);
   tex.colorSpace = SRGBColorSpace; tex.generateMipmaps = mips; tex.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; tex.anisotropy = 4;
   return { c: el.getContext("2d")!, tex };
-}
-/** A soft round glow, for additive sprites. */
-export function glowTexture(): CanvasTexture {
-  const { c, tex } = canvasTexture(64, 64), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,0.55)"); g.addColorStop(0.6, "rgba(255,255,255,0.12)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  return tex;
 }

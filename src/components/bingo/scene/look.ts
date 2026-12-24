@@ -22,7 +22,7 @@ export interface Look {
   confetti: string[];
 }
 
-export const GOLD = "#f5b301", GREEN = "#10b981", DEEP = "#06130f";
+export const GOLD = "#f5b301";
 const PARTY = ["#f5b301", "#10b981", "#3b82f6", "#ef4444", "#8b5cf6", "#ffffff", "#ff7ab8"];
 
 export const LOOKS: Record<Theme, Look> = {
