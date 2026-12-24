@@ -12,6 +12,8 @@ npm run dev               # http://localhost:4321
 
 En producción el sitio y la API comparten dominio (`/api` va a la API). En local hace falta lo mismo para que la sesión funcione: pon un proxy delante o abre la API con el mismo origen.
 
+Variables de entorno: `PUBLIC_API_URL` es la dirección pública de la API. `API_INTERNAL`, opcional, la de la red privada, para que el servidor no salga a internet a preguntarle.
+
 ```bash
 npm run build && npm start   # como en producción
 npm run check                # tipos
@@ -38,5 +40,8 @@ npm run check:mirror         # el algoritmo y los tiempos del show siguen iguale
 - Si cambias una duración en `timeline.ts`, cámbiala también en `qori-api/src/lib/showTiming.ts`. `check:mirror` avisa si se separan.
 - **Los sorteos pasados tienen que seguir verificándose.** Los algoritmos v1 y v2 de `lib/fair/show.ts` no se tocan.
 - Fotos y avatares pasan siempre por `img()`: hay originales de 5 MB.
+- **El servidor no escribe nada personal en las páginas.** El nombre, el saldo y los tickets los pone el navegador. Por eso `lib/sharedPage.ts` puede servir la misma copia a todos durante un segundo, que es lo que aguanta el momento en que arranca un sorteo. Una página que dependa de quién la pide tiene que marcarse `cache-control: private, no-store`.
+- **Que no haya respuesta no es una respuesta.** `need()` insiste hasta tenerla; nadie queda como "sin sesión" ni compra dos veces por un corte. Lo que gasta lingotes lleva un `requestId`.
+- Lo que no es imprescindible (el tipo de cambio) se pide por detrás con `background()`: ninguna página lo espera.
 - Sin emojis en la interfaz (iconos en `lib/icons.ts`); la única excepción son las reacciones del bingo.
 - Se dice "tickets" en los sorteos y "tarjetas" en los bingos.
