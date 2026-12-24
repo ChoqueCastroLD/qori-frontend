@@ -1,0 +1,115 @@
+// The part of a raffle's show that can be reasoned about without a screen.
+//   bun test
+import { describe, expect, test } from "bun:test";
+import { meteors, mines, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { tell } from "../src/components/show/facts";
+import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
+import { generateShowFor, type Show } from "../src/lib/fair/show";
+
+const digest = (n: number) => new Bun.CryptoHasher("sha256").update(`show ${n}`).digest("hex");
+const show = (tickets: number, winners = 1, seed = tickets, version = 3): Show => generateShowFor(version, { digest: digest(seed), ticketCount: tickets, winnersCount: winners, games: ["ROCKETS", "BOMBS", "ROULETTE"], finale: "ROULETTE" });
+const SHOWS = [show(7), show(24, 3), show(31, 1, 5, 2), show(60, 1), show(92, 10, 4, 2), show(120, 5), show(300, 3), show(300, 40), show(900, 2)];
+const each = (s: Show, game: string) => s.stages.map((stage, i) => ({ stage, i })).filter((x) => x.stage.game === game);
+const p: Spot = { x: 0, z: 0 };
+
+describe("meteor shower", () => {
+  test("inside the circle at the moment of impact: whoever the draw says, and nobody else", () => {
+    for (const s of SHOWS) for (const { stage, i } of each(s, "ROCKETS")) {
+      const m = meteors(stage, i), plan = rocketsPlan(stage), out = new Set<number>();
+      plan.waves.forEach((w, k) => {
+        const z = m.zones[k], inside = stage.aliveBefore.filter((id) => !out.has(id) && Math.hypot(m.at(id, w.impactAt, p).x - z.x, p.z - z.z) < z.r);
+        expect(inside.sort()).toEqual(w.victims.slice().sort());
+        w.victims.forEach((id) => out.add(id));
+      });
+    }
+  });
+  test("nobody walks on top of anybody else in their ring, or off the stage", () => {
+    for (const s of SHOWS) for (const { stage, i } of each(s, "ROCKETS")) {
+      const m = meteors(stage, i), at = stage.aliveBefore.map((id) => ({ ...m.at(id, 5000, p) }));
+      for (const a of at) expect(Math.hypot(a.x, a.z)).toBeLessThanOrEqual(1);
+      const again = stage.aliveBefore.map((id) => ({ ...m.at(id, 5000, p) }));
+      expect(again).toEqual(at);
+      expect(m.pitch).toBeGreaterThan(0);
+    }
+  });
+  test("the light ends where the meteor lands", () => {
+    const { stage, i } = each(SHOWS[3], "ROCKETS")[0], m = meteors(stage, i);
+    rocketsPlan(stage).waves.forEach((w, k) => { const a = m.aim(w.impactAt - 1)!; expect([a.x, a.z, a.part, a.wave]).toEqual([m.zones[k].x, m.zones[k].z, "fall", k]); expect(a.r).toBeCloseTo(m.zones[k].r); expect(m.aim(w.warnAt + 10)!.part).toBe("roam"); });
+    expect(m.aim(-500)).toBeNull();
+  });
+});
+
+describe("minefield", () => {
+  test("a cross takes people from its row and its column only", () => {
+    let crosses = 0;
+    for (const s of SHOWS) for (const { stage, i } of each(s, "BOMBS")) {
+      const m = mines(stage, i), plan = bombsPlan(stage);
+      plan.evs.forEach((ev, k) => {
+        if (ev.type !== "cross") return;
+        crosses++;
+        const lines = new Map(m.lines(ev.epoch, ev.target).map((l) => [l.slot, l.far]));
+        for (const v of ev.victims) expect(lines.has(m.slotOf(ev.epoch, v))).toBe(true);
+        expect(m.cross(k, ev.detAt - 1).over).toBe(ev.target);
+        expect(m.cross(k, ev.detAt - 1).settled).toBe(true);
+      });
+    }
+    expect(crosses).toBeGreaterThan(5);
+  });
+  test("one person per tile, turned or not, and nobody jumps between two instants", () => {
+    for (const s of SHOWS) for (const { stage, i } of each(s, "BOMBS")) for (const turned of [false, true]) {
+      const m = mines(stage, i, turned), plan = bombsPlan(stage), last = plan.epochs.length - 1, tiles = plan.epochs[last].ids.map((id) => { m.at(id, plan.ms, p); return `${p.x},${p.z}`; });
+      expect(new Set(tiles).size).toBe(tiles.length);
+      const id = plan.epochs[last].ids[0], a: Spot = { x: 0, z: 0 }, far = Math.max(m.size(0).wide, m.size(0).deep);
+      for (let ms = 0; ms < plan.ms; ms += 40) { m.at(id, ms, a); m.at(id, ms + 10, p); expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeLessThan(far * 0.06); }
+    }
+  });
+  test("the hopping one lands on who falls", () => {
+    let n = 0;
+    for (const s of SHOWS) for (const { stage, i } of each(s, "BOMBS")) bombsPlan(stage).evs.forEach((ev, k) => { if (ev.type !== "jump") return; n++; const h = mines(stage, i).hop(k, ev.detAt - 1); expect([h.from, h.left]).toEqual([ev.victims[0], 0]); });
+    expect(n).toBeGreaterThan(0);
+  });
+});
+
+describe("the final", () => {
+  test("whoever is aimed at is in front of the cannon when it fires", () => {
+    for (const s of SHOWS) for (const { stage } of each(s, "ROULETTE")) {
+      const w = wheel(stage);
+      for (const it of roulettePlan(stage).items) {
+        expect(Math.abs(w.angle(it.sh.aimedSlot, it.fireAt))).toBeLessThan(1e-6);
+        expect(w.now(it.fireAt - 1).part).toBe("aim");
+        expect(w.now(it.fireAt + 1)).toMatchObject({ part: "result", shot: it });
+        expect(w.chambers(it, it.fireAt - 1)[it.sh.shot]).toBeNull();
+        expect(w.chambers(it, it.fireAt)[it.sh.shot]).toBe(it.sh.hit);
+      }
+      expect(w.now(roulettePlan(stage).celebAt + 1).part).toBe("party");
+    }
+  });
+});
+
+describe("the narrator", () => {
+  const people = (s: Show) => Array.from({ length: s.ticketCount }, (_, i) => ({ number: i + 1, nickname: `P${i % 11}`, ownerId: `u${i % 11}`, avatarUrl: null, comment: null }));
+  const told = (s: Show, upTo: number, mine: number[] = []) => tell({ stages: s.stages, timeline: timelineOf(s.stages), participants: people(s), mine: new Set(mine), winners: s.winners, upTo, startsAt: 0 });
+  test("never says who wins before the end", () => {
+    for (const s of SHOWS) { const ms = timelineOf(s.stages).ms; expect(told(s, ms - 1).some((f) => f.kind === "win")).toBe(false); expect(told(s, ms + 1).filter((f) => f.kind === "win")).toHaveLength(1); }
+  });
+  test("tells every fall once, in order, and only what has happened", () => {
+    for (const s of SHOWS) {
+      const tl = timelineOf(s.stages), all = told(s, tl.ms + 1), ids = all.map((f) => f.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(all.filter((f) => f.kind === "fall").flatMap((f) => f.tickets!).sort((a, b) => a - b)).toEqual(s.stages.flatMap((x) => x.eliminated).sort((a, b) => a - b));
+      const half = tl.ms / 2, until = new Date(half).toISOString();
+      expect(told(s, half)).toEqual(all.filter((f) => f.at <= until && f.id !== "end").slice(0, told(s, half).length));
+      expect(told(s, half).every((f) => f.at <= until)).toBe(true);
+    }
+  });
+  test("tells me about mine", () => {
+    const s = SHOWS[3], mine = s.stages[0].eliminated.slice(0, 2), f = told(s, Infinity, mine).filter((x) => x.kind === "mine");
+    expect(f.flatMap((x) => x.tickets!).sort()).toEqual(mine.slice().sort());
+    expect(f.at(-1)!.text).toEndWith("Era el último.");
+    expect(told(s, Infinity, s.winners).at(-1)!.text).toBe("Ganaste");
+  });
+  test("the pause between two rounds belongs to the one that ended", () => {
+    const tl = timelineOf(SHOWS[3].stages), end = tl.stages[0].ms;
+    expect(positionAt(tl, end + GAP_MS / 2)).toMatchObject({ stage: 0, step: SHOWS[3].stages[0].eliminated.length });
+  });
+});
