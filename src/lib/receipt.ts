@@ -18,6 +18,8 @@ const METHOD_LABEL: Record<string, string> = {
   PLIN: "Plin",
   TRANSFER: "Transferencia bancaria",
   CRYPTO: "Cripto",
+  FLOW: "Flow",
+  DIRECTO: "Pago directo",
 };
 
 const usd = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
@@ -36,12 +38,12 @@ export function downloadReceipt(t: TopUp, user: { email: string; nickname?: stri
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const M = 48;
-  const emerald: [number, number, number] = [16, 185, 129];
-  const slate: [number, number, number] = [51, 65, 85];
-  const gray: [number, number, number] = [148, 163, 184];
+  const ink: [number, number, number] = [11, 31, 26];
+  const slate: [number, number, number] = [24, 43, 37];
+  const gray: [number, number, number] = [83, 103, 96];
 
   // Header band
-  doc.setFillColor(...emerald);
+  doc.setFillColor(...ink);
   doc.rect(0, 0, W, 96, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -109,13 +111,13 @@ export function downloadReceipt(t: TopUp, user: { email: string; nickname?: stri
   doc.setFontSize(9);
   const note =
     "Los lingotes son saldo interno de qori.cc (10 lingotes = 1 USD) y se usan para participar en sorteos. " +
-    "Este comprobante certifica la acreditacion de lingotes en tu cuenta; no es una factura fiscal. " +
+    "Este comprobante certifica la acreditación de lingotes en tu cuenta; no es una factura fiscal. " +
     "Si un sorteo se cancela, los lingotes usados vuelven a tu saldo. Soporte: support@qori.cc";
   doc.text(doc.splitTextToSize(note, W - M * 2), M, y);
 
   y += 60;
   doc.setTextColor(...gray);
-  doc.text("qori.cc · Sorteos en vivo para toda Latinoamerica", M, y);
+  doc.text("qori.cc, sorteos y bingos en vivo para toda Latinoamérica", M, y);
 
   doc.save(`recibo-qori-${t.id.slice(-8)}.pdf`);
 }

@@ -18,7 +18,6 @@ export function photo(url: string | null | undefined): HTMLImageElement | null {
   if (hit !== undefined) return hit;
   photos.set(url, null);
   const img = new Image();
-  img.referrerPolicy = "no-referrer";
   img.onload = () => { photos.set(url, img); loaded++; };
   img.src = avatar(url, 64);
   return null;

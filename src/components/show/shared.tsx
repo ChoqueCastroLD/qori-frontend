@@ -149,7 +149,7 @@ export function Avatar({
         style={{ width: size, height: size }}
       >
         {p.avatarUrl ? (
-          <img src={avatar(p.avatarUrl, 64)} referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" alt="" loading="lazy" draggable={false} />
+          <img src={avatar(p.avatarUrl, 64)} className="h-full w-full rounded-full object-cover" alt="" loading="lazy" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-300 font-bold text-slate-600" style={{ fontSize: size * 0.34 }}>
             {(p.nickname || "?")[0]}
@@ -166,7 +166,7 @@ export function Avatar({
       <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 hidden w-44 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-xl group-hover:block">
         <div className="flex items-center gap-2">
           {p.avatarUrl ? (
-            <img src={avatar(p.avatarUrl, 64)} referrerPolicy="no-referrer" className="h-8 w-8 rounded-full object-cover" alt="" />
+            <img src={avatar(p.avatarUrl, 64)} className="h-8 w-8 rounded-full object-cover" alt="" />
           ) : (
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500">{(p.nickname || "?")[0]}</span>
           )}

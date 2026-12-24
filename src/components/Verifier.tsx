@@ -27,7 +27,9 @@ export default function Verifier({ options, initial }: { options: Option[]; init
       if (mine === run.current) setState({ s: "error", text: e instanceof NotVerifiable ? e.message : "No se pudieron cargar los datos de este sorteo. Revisa el enlace o tu conexión." });
     }
   }
-  useEffect(() => { if (initial) void verify(initial); }, []);
+  const picker = useRef<HTMLSelectElement>(null);
+  // Also if they picked one before this script arrived.
+  useEffect(() => { const early = picker.current?.value; if (initial || (early && early !== slug)) void verify(early || initial!); }, []);
 
   const checks = state.s === "running" ? state.checks : state.s === "done" ? state.out.checks : [];
   const chosen = options.find((o) => o.slug === slug);
@@ -35,7 +37,7 @@ export default function Verifier({ options, initial }: { options: Option[]; init
     <div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="sorteo" className="sr-only">Sorteo</label>
-        <select id="sorteo" value={slug} onChange={(e) => verify(e.target.value)} className="field sm:flex-1">
+        <select ref={picker} id="sorteo" value={slug} onChange={(e) => verify(e.target.value)} className="field sm:flex-1">
           {!chosen && slug && <option value={slug}>{slug}</option>}
           {options.map((o) => <option key={o.slug} value={o.slug}>{o.title} ({o.when})</option>)}
         </select>

@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import Avatar from "./ui/Avatar";
+import { useEarlyInput } from "./ui/hooks";
 import { api } from "../lib/api";
 import { num } from "../lib/format";
 
@@ -19,6 +20,7 @@ function People({ title, list }: { title: string; list: Person[] }) {
 /** How any invitation code is doing: open to everyone, brands included. */
 export default function ReferralLookup() {
   const [code, setCode] = useState("");
+  const typed = useEarlyInput(setCode);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Found | null>(null);
   const [msg, setMsg] = useState("");
@@ -36,7 +38,7 @@ export default function ReferralLookup() {
   const max = Math.max(1, ...(res?.daily ?? []).map((d) => d.total));
   return (
     <div>
-      <form onSubmit={search} className="flex gap-2.5"><label htmlFor="codigo" className="sr-only">Código de invitación</label><input id="codigo" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Escribe un código" autoCapitalize="off" autoCorrect="off" className="field" /><button disabled={busy || !code.trim()} className="btn btn-dark shrink-0">{busy ? "Buscando" : "Buscar"}</button></form>
+      <form onSubmit={search} className="flex gap-2.5"><label htmlFor="codigo" className="sr-only">Código de invitación</label><input ref={typed} id="codigo" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Escribe un código" autoCapitalize="off" autoCorrect="off" className="field" /><button disabled={busy || !code.trim()} className="btn btn-dark shrink-0">{busy ? "Buscando" : "Buscar"}</button></form>
       {msg && <p role="status" className="mt-3 text-sm font-medium text-slate-600">{msg}</p>}
       {res && (
         <div className="card mt-6 space-y-8 p-6">

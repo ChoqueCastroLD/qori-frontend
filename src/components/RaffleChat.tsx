@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import Avatar from "./ui/Avatar";
-import { useMe } from "./ui/hooks";
+import { useEarlyInput, useMe } from "./ui/hooks";
 import type { Me } from "../lib/api";
 import { useChat, type ChatMessage } from "../lib/useChat";
 import { loginHref } from "../lib/links";
@@ -33,6 +33,7 @@ interface ViewProps {
 }
 export function ChatView({ messages, closed, ready, me, send, remove, elimNumbers, paid, height = "h-[26rem]", onReact }: ViewProps) {
   const [text, setText] = useState("");
+  const typed = useEarlyInput(setText);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [unseen, setUnseen] = useState(0);
@@ -79,7 +80,7 @@ export function ChatView({ messages, closed, ready, me, send, remove, elimNumber
             <form onSubmit={submit}>
               {err && <p role="alert" className="mb-2 text-sm font-medium text-red-700">{err}</p>}
               <div className="flex gap-2">
-                <input value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} maxLength={300} placeholder="Escribe un mensaje" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" className="field py-2.5" />
+                <input ref={typed} value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} maxLength={300} placeholder="Escribe un mensaje" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" className="field py-2.5" />
                 <button disabled={busy || !text.trim()} aria-label="Enviar" className="btn btn-primary w-12 shrink-0 px-0"><Icon name="send" className="h-5 w-5" /></button>
               </div>
             </form>

@@ -19,7 +19,7 @@ const cta = live ? "Entrar" : open ? (r.ticketPrice === 0 ? "Participar" : "Comp
 const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finalizado" : cancelled ? "Cancelado" : null;
 ---
 <a href={href} class={`ticket-edge group block hover:-translate-y-1 ${drawn || cancelled ? "" : "hover:drop-shadow-lg"}`}>
-  <article class="ticket flex h-full flex-col">
+  <div class="ticket flex h-full flex-col">
     <div class="relative">
       <RaffleImage src={r.images[0]} alt={r.title} eager={eager} sizes="(min-width:1024px) 360px, (min-width:640px) 46vw, 92vw" />
       <div class="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5 text-xs font-bold">
@@ -65,5 +65,5 @@ const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finaliza
       </span>
       <span class={open || live ? `btn btn-sm ${live ? "bg-red-600 text-white" : "btn-primary"}` : "inline-flex items-center gap-1 text-sm font-bold text-emerald-800 group-hover:underline"}>{cta} <Icon name="arrow-right" class="h-4 w-4" /></span>
     </div>
-  </article>
+  </div>
 </a>

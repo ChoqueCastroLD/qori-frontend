@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { getMe, type Me } from "../../lib/api";
 import { serverNow } from "../../lib/time";
 
@@ -46,4 +46,13 @@ export function useWakeLock(on: boolean): void {
     document.addEventListener("visibilitychange", ask); // the lock is lost when hidden
     return () => { gone = true; document.removeEventListener("visibilitychange", ask); void lock?.release(); };
   }, [on]);
+}
+
+/** For fields rendered by the server. What somebody typed (or the browser
+ * filled in) before the JavaScript arrived is on the screen, but React doesn't
+ * know about it and would submit an empty form. This hands it over. */
+export function useEarlyInput(set: (v: string) => void): RefObject<HTMLInputElement | null> {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { const el = ref.current; if (el && el.value !== el.defaultValue) set(el.value); }, []);
+  return ref;
 }

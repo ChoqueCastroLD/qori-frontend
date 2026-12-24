@@ -194,7 +194,6 @@ export class AvatarAtlas {
     if (this.imageCache.has(url)) return;
     const img = new Image();
     img.crossOrigin = "anonymous"; // WebGL refuses textures painted without it
-    img.referrerPolicy = "no-referrer";
     this.imageCache.set(url, img);
     img.onload = () => {
       if (!this.disposed) this.draw(p, isMe, compact);

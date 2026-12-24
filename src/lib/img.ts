@@ -13,5 +13,10 @@ export function img(src: string | null | undefined, w: (typeof WIDTHS)[number], 
 export function srcset(src: string, widths: readonly (typeof WIDTHS)[number][] = [320, 480, 640, 960, 1280]): string | undefined {
   return optimizable(src) ? widths.map((w) => `${img(src, w)} ${w}w`).join(", ") : undefined;
 }
-/** A small square, for avatars. */
-export const avatar = (src: string, px: number): string => { const w = px <= 40 ? 96 : 160; return img(src, w, w); };
+const GOOGLE = "https://lh3.googleusercontent.com/";
+/** A small square, for avatars. Google's go through /img too: same origin (the
+ * 3D hall needs it), cached at the edge and free of Google's rate limits. */
+export function avatar(src: string, px: number): string {
+  const w = px <= 40 ? 96 : px <= 80 ? 160 : 320;
+  return src.startsWith(GOOGLE) ? `/img/${w}x${w}/g/${src.slice(GOOGLE.length)}.webp` : img(src, w, w);
+}

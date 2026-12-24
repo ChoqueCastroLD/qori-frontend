@@ -1,4 +1,6 @@
-// Image resizer: /img/<w>[x<h>]/<raffles|avatars>/<file>.<webp|jpg>
+// Image resizer:
+//   /img/<w>[x<h>]/<raffles|avatars>/<file>.<webp|jpg>   our storage
+//   /img/<w>x<w>/g/<path>.webp                            Google profile photos
 //
 // The real extension stays in the name (photo.png.webp), so Cloudflare caches
 // the result at the edge like any static file and each size is made once.
@@ -9,9 +11,10 @@ const SOURCE = (process.env.R2_PUBLIC_BASE_URL ?? "https://r2.qori.cc").replace(
 const WIDTHS = new Set([64, 96, 160, 320, 480, 640, 960, 1280, 1600]);
 // Crops: avatars and link previews. A short list, so nobody can keep the CPU
 // busy asking for thousands of odd sizes.
-const CROPS = new Set(["64x64", "96x96", "160x160", "1280x670"]);
+const CROPS = new Set(["96x96", "160x160", "320x320", "1280x670"]);
 // Only these folders: payment receipts live in the same bucket.
 const SPEC = /^(\d{2,4})(?:x(\d{2,4}))?\/((?:raffles|avatars)\/[\w-]+(?:\/[\w-]+)?\.(?:jpe?g|png|webp|gif|avif))\.(webp|jpg)$/i;
+const GOOGLE = /^(\d{2,3})x(\d{2,3})\/g\/(a-?\/[\w-]{20,240})(?:=s\d{2,4}-c)?\.webp$/;
 const MAX_BYTES = 12 * 1024 * 1024;
 
 sharp.concurrency(2);
@@ -35,8 +38,19 @@ async function turn<T>(fn: () => Promise<T>): Promise<T> {
 }
 const pending = new Map<string, Promise<Uint8Array>>();
 
-async function render(key: string, w: number, h: number | undefined, format: string): Promise<Uint8Array> {
-  const res = await fetch(`${SOURCE}/${key}`, { signal: AbortSignal.timeout(10_000) });
+/** Download the original. The network hiccups now and then: try twice. */
+async function original(url: string, tries = 2): Promise<Response> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (res.status >= 500) throw new Error(`origen ${res.status}`);
+    return res;
+  } catch (e) {
+    if (tries > 1) return original(url, tries - 1);
+    throw e;
+  }
+}
+async function render(url: string, w: number, h: number | undefined, format: string): Promise<Uint8Array> {
+  const res = await original(url);
   if (!res.ok) throw new Error(`origen ${res.status}`);
   const input = Buffer.from(await res.arrayBuffer());
   if (input.length > MAX_BYTES) throw new Error("origen demasiado grande");
@@ -48,17 +62,17 @@ async function render(key: string, w: number, h: number | undefined, format: str
 }
 
 export const GET: APIRoute = async ({ params, redirect }) => {
-  const m = SPEC.exec(params.spec ?? "");
+  const spec = params.spec ?? "", g = GOOGLE.exec(spec), m = g ?? SPEC.exec(spec);
   const w = Number(m?.[1]), h = m?.[2] ? Number(m[2]) : undefined;
   if (!m || !WIDTHS.has(w) || (h !== undefined && !CROPS.has(`${w}x${h}`))) return new Response("Not found", { status: 404 });
-  const [spec, , , key] = m, format = m[4].toLowerCase();
+  const source = g ? `https://lh3.googleusercontent.com/${m[3]}=s${w}-c` : `${SOURCE}/${m[3]}`, format = g ? "webp" : m[4].toLowerCase();
   // AVIF decoding has had serious bugs; let the browser handle those itself.
-  if (/\.avif$/i.test(key)) return redirect(`${SOURCE}/${key}`, 302);
+  if (/\.avif$/i.test(m[3])) return redirect(source, 302);
   try {
     let body = done.get(spec);
     if (!body) {
       let job = pending.get(spec);
-      if (!job) pending.set(spec, (job = turn(() => render(key, w, h, format)).finally(() => pending.delete(spec))));
+      if (!job) pending.set(spec, (job = turn(() => render(source, w, h, format)).finally(() => pending.delete(spec))));
       body = await job;
       if (!done.has(spec)) keep(spec, body);
     }
@@ -66,7 +80,8 @@ export const GET: APIRoute = async ({ params, redirect }) => {
       headers: { "content-type": format === "jpg" ? "image/jpeg" : "image/webp", "cache-control": "public, max-age=31536000, immutable" },
     });
   } catch (e) {
-    console.warn("img", key, (e as Error).message);
-    return redirect(`${SOURCE}/${key}`, 302); // better the heavy original than nothing
+    console.warn("img", m[3], (e as Error).message);
+    // A photo: better the heavy original than nothing. An avatar: its initial.
+    return h === w ? new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=300" } }) : redirect(source, 302);
   }
 };
