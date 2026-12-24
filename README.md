@@ -17,6 +17,7 @@ Variables de entorno: `PUBLIC_API_URL` es la dirección pública de la API. `API
 ```bash
 npm run build && npm start   # como en producción
 npm run check                # tipos
+npm test                     # la lógica de la sala de bingo (usa bun)
 npm run check:mirror         # el algoritmo y los tiempos del show siguen iguales a los de la API (usa bun)
 ```
 

@@ -9,6 +9,7 @@
     "start": "node ./dist/server/entry.mjs",
     "astro": "astro",
     "check": "astro check",
+    "test": "bun test",
     "check:mirror": "bun scripts/check-mirror.mjs ../qori-api"
   },
   "dependencies": {
