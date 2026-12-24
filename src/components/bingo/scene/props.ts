@@ -41,16 +41,15 @@ void main() {
   gl_FragColor = vec4(0.11, 0.04, 0.2, 1.0);
 }`;
 
-/** The year about to begin, in gold lights. */
-function yearBoard(fonts: Fonts): CanvasTexture {
+/** The year being welcomed, in gold lights. */
+function yearBoard(fonts: Fonts, year: number): CanvasTexture {
   const { c, tex } = canvasTexture(512, 256);
   fonts.paint(() => {
-    // From July on, the year being celebrated is the next one.
-    const now = new Date(), year = String(now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0)), g = c.createLinearGradient(0, 40, 0, 220);
+    const g = c.createLinearGradient(0, 40, 0, 220), text = String(year);
     c.clearRect(0, 0, 512, 256);
     g.addColorStop(0, "#fff6c9"); g.addColorStop(0.5, "#ffd23f"); g.addColorStop(1, "#e89a06");
     c.font = `800 190px ${DISPLAY}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
-    c.lineWidth = 16; c.strokeStyle = "#5a3a00"; c.strokeText(year, 256, 136); c.fillStyle = g; c.fillText(year, 256, 136);
+    c.lineWidth = 16; c.strokeStyle = "#5a3a00"; c.strokeText(text, 256, 136); c.fillStyle = g; c.fillText(text, 256, 136);
     tex.needsUpdate = true;
   });
   return tex;
@@ -60,7 +59,7 @@ export class Props {
   readonly group = new Group();
   private mats: ShaderMaterial[] = []; private texs: CanvasTexture[] = []; private extras: (Mesh | Points)[] = [];
 
-  constructor(shared: Shared, look: Look, theme: Theme, fonts: Fonts) {
+  constructor(shared: Shared, look: Look, theme: Theme, fonts: Fonts, year: number) {
     const r = rng(theme.length * 977), keep = (m: ShaderMaterial) => { this.mats.push(m); return m; };
     // Strings of lights hanging in swags from the rig.
     const pos: number[] = [], col: number[] = [], seed: number[] = [], palette = [...look.beams, look.trim].map((c) => rgb(c));
@@ -92,7 +91,7 @@ export class Props {
         for (let k = 0; k < 16; k++) { const a = (k % 4) * 1.5708 + Math.floor(k / 4) * 0.785, y = 0.5 + Math.floor(k / 4) * 0.66; w.add(new SphereGeometry(0.4, 12, 9), at(x + Math.sin(a) * 0.36, y, z + Math.cos(a) * 0.36, { s: [1, 1.12, 1] }), tones[(k + Math.floor(k / 4)) % tones.length], 0.06); }
         w.add(new SphereGeometry(0.62, 14, 10), at(x, 3.45, z, { s: [1, 1.1, 1] }), "#ffd23f", 0.2);
       }
-      const tex = yearBoard(fonts); this.texs.push(tex);
+      const tex = yearBoard(fonts, year); this.texs.push(tex);
       const board = keep(shader(shared, /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
         /* glsl */ `${LIGHT} uniform sampler2D uMap; varying vec2 vUv;
 void main() { vec4 t = texture2D(uMap, vUv); float sh = 0.75 + 0.25 * sin(vUv.x * 30.0 - uTime * 2.0); gl_FragColor = vec4(t.rgb * sh * (0.4 + 0.6 * min(1.0, dot(uHall, vec3(0.4)))), t.a); }`, { uMap: { value: tex } }, { transparent: true, depthWrite: false }));

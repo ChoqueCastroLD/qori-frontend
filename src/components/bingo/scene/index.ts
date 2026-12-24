@@ -44,7 +44,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
 
   const shared = makeShared(), fonts = watchFonts(), scene = new Scene(), now = makeNow(calm);
   const faces = new Faces(fonts), crowd = new Crowd(shared, faces, calm), stage = new Stage(shared, look), machine = new Machine(shared, fonts), sign = new Sign(shared, fonts, calm);
-  const finale = new Finale(shared), glows = new Glows(shared), particles = new Particles(shared, look, calm), emojis = new Emojis(shared), ring = new Ring(shared), props = new Props(shared, look, o.theme, fonts);
+  const finale = new Finale(shared), glows = new Glows(shared), particles = new Particles(shared, look, calm), emojis = new Emojis(shared), ring = new Ring(shared), props = new Props(shared, look, o.theme, fonts, o.year);
   const countdown = new Countdown(shared, fonts, new Vector3(0, SIGN.y - 0.1, SIGN.z + 2.6), calm);
   const mood = new Mood({ shared, look, stage, sign, machine, crowd, finale, glows, ring, particles });
   scene.add(stage.group, props.group, machine.group, sign.group, crowd.mesh, finale.group, ...particles.list, glows.mesh, ring.mesh, emojis.points, countdown.mesh);
