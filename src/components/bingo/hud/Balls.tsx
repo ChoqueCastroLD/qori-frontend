@@ -9,8 +9,9 @@ import Sheet from "./Sheet";
 export function CalledStrip() {
   const { room, open } = useUi(), { balls } = room;
   return (
-    <button type="button" onClick={() => open("board")} aria-label={`Salieron ${balls.length} de 75 bolas. Ver el tablero`} className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-black/35 pl-3 pr-1.5 text-white transition hover:bg-black/50">
-      <span className="nums flex shrink-0 items-center gap-1 text-sm font-bold"><Icon name="grid" className="h-4 w-4 text-white/70 max-[339px]:hidden" />{balls.length}<span className="-ml-0.5 hidden font-medium text-white/65 min-[400px]:inline">/75</span></span>
+    <button type="button" onClick={() => open("board")} className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-black/35 pl-3 pr-1.5 text-white transition hover:bg-black/50">
+      <span className="sr-only">Salieron {balls.length} de 75 bolas. Ver el tablero</span>
+      <span aria-hidden="true" className="nums flex shrink-0 items-center gap-1 text-sm font-bold"><Icon name="grid" className="h-4 w-4 text-white/70 max-[339px]:hidden" />{balls.length}<span className="-ml-0.5 hidden font-medium text-white/65 min-[400px]:inline">/75</span></span>
       {/* Reversed: the newest stays in sight and the old ones leave on the left. */}
       {balls.length === 0 ? <span aria-hidden="true" className="min-w-0 flex-1 truncate text-left text-sm text-white/75">de 75 bolas</span> : (
         <span aria-hidden="true" className="hall-fade-left flex min-w-0 flex-1 flex-row-reverse items-center gap-1 overflow-hidden">

@@ -20,7 +20,7 @@ const canonical = new URL(Astro.url.pathname, "https://qori.cc").href, og = new 
     <link rel="icon" href="/favicon.ico" sizes="48x48" /><link rel="apple-touch-icon" href="/icons/apple-touch.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body class="overflow-hidden bg-slate-950 font-sans text-slate-700 antialiased">
-    <slot />
+    <main class="contents"><slot /></main>
     <noscript><p style="padding:3rem;text-align:center">La sala necesita JavaScript. <a href="/sorteos">Volver a los sorteos</a></p></noscript>
   </body>
 </html>

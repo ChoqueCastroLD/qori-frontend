@@ -33,9 +33,9 @@ export default function Lobby({ onSound }: { onSound: () => void }) {
           {s > 0 ? <p role="timer" aria-label={`Empieza en ${s >= 60 ? `${Math.floor(s / 60)} minutos` : `${s} segundos`}`} className={`nums font-display text-5xl font-extrabold leading-none tracking-tight ${soon ? "text-gold-300" : "text-white"}`}>{clock(s)}</p>
             : <p className="flex items-center gap-2 pt-1 font-display text-2xl font-extrabold leading-tight text-white"><span className="live-dot text-gold-300" />Ya casi</p>}
         </div>
-        <button type="button" onClick={() => open("players")} aria-label={`${num(here.length)} en la sala. Ver quiénes`} className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white/8 py-1 pl-1.5 pr-3 hover:bg-white/15">
-          <span className="flex -space-x-2">{here.slice(-3).map((p) => <Avatar key={p.userId} src={p.avatarUrl} name={p.nickname} size={28} className="ring-2 ring-slate-950" />)}</span>
-          <span className="nums text-sm font-bold text-white">{num(here.length)}<span className="font-medium text-white/70"> aquí</span></span>
+        <button type="button" onClick={() => open("players")} className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white/8 py-1 pl-1.5 pr-3 hover:bg-white/15">
+          <span aria-hidden="true" className="flex -space-x-2">{here.slice(-3).map((p) => <Avatar key={p.userId} src={p.avatarUrl} name={p.nickname} size={28} className="ring-2 ring-slate-950" />)}</span>
+          <span className="nums text-sm font-bold text-white">{num(here.length)}<span className="font-medium text-white/70"> aquí</span><span className="sr-only">. Ver quiénes</span></span>
         </button>
       </div>
       <p className="mt-2 text-sm leading-snug text-white/80">{lobby.open ? "Empieza solo, no cierres esta página." : "Ya no entra nadie más. Esperamos un número público que nadie controla, ni nosotros: con él se ordenan las bolas."}</p>

@@ -26,10 +26,11 @@ export function RaceLine() {
   const left = FULL - first.marks, mine = first.userId === room.meId, n = left === 1 ? "falta 1" : `faltan ${left}`, place = placeText(game.place, room.players.length);
   const text = left > 3 ? place : mine ? `Vas primero: te ${n}` : `Al primero le ${n}`;
   return (
-    <button type="button" onClick={() => open("players")} aria-label={`${text}. ${place}. Ver a todos`} className="hall-hit nums flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/50 px-3 text-xs font-bold text-white">
+    <button type="button" onClick={() => open("players")} className="hall-hit nums flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/50 px-3 text-xs font-bold text-white">
+      <span className="sr-only">{text === place ? "" : `${text}. `}{place}. Ver a todos</span>
       <Icon name={left > 3 ? "users" : "fire"} className={`h-3.5 w-3.5 shrink-0 ${left > 3 ? "text-white/70" : "text-gold-300"}`} />
-      <span className={`truncate ${left > 3 ? "" : "text-gold-300"}`}>{text}</span>
-      {left <= 3 && !mine && game.place && <span className="shrink-0 font-semibold text-white/85">Vas {ordinal(game.place)}</span>}
+      <span aria-hidden="true" className={`truncate ${left > 3 ? "" : "text-gold-300"}`}>{text}</span>
+      {left <= 3 && !mine && game.place && <span aria-hidden="true" className="shrink-0 font-semibold text-white/85">Vas {ordinal(game.place)}</span>}
     </button>
   );
 }

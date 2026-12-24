@@ -54,7 +54,7 @@ export default function PlayCard({ item, best, lone }: { item: Ranked; /** The c
         {LETTERS.map((L) => <span key={L} aria-hidden="true" className="flex h-[1.125rem] items-center justify-center rounded-t-md font-display text-[0.8125rem] font-extrabold leading-none" style={{ background: LETTER_COLORS[L], color: INK }}>{L}</span>)}
         {[0, 1, 2, 3, 4].map((r) => cols.map((col, c) => {
           const n = col[r];
-          if (n === null) return <span key="libre" aria-label="Centro libre" className="hall-cell" data-k="free"><Icon name="clover" className="h-[58%] w-auto" /></span>;
+          if (n === null) return <span key="libre" role="img" aria-label="Centro libre" className="hall-cell" data-k="free"><Icon name="clover" className="h-[58%] w-auto" /></span>;
           const k = kind(n), circled = (k === "plain" || k === "need") && stamps.circles.has(`${card.seq}:${n}`), won = !!lone && n === lone.last;
           return (
             <button key={n} type="button" data-at={`${r},${c}`} data-k={k} tabIndex={ask !== null ? (k === "ask" ? 0 : -1) : r + c === 0 ? 0 : -1} onClick={() => tap(n, k)} aria-label={`${n}${SAYS[k] && `, ${SAYS[k]}`}${circled ? ", lo esperas" : ""}`} className="hall-cell nums">
