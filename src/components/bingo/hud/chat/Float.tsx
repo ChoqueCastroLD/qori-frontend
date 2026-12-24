@@ -5,8 +5,8 @@ import { useUi } from "../ctx";
 import { nameTint } from "../kit";
 
 const SHOWN_MS = 9000;
-interface Line { key: string; who?: string; tint?: string; text: string; loud?: boolean; }
-const lineOf = (i: FeedItem): Line | null => i.type === "message" ? { key: i.key, who: i.message.nickname, tint: nameTint(i.message.userId), text: i.message.text }
+interface Line { key: string; userId?: string | null; who?: string; tint?: string; text: string; loud?: boolean; }
+const lineOf = (i: FeedItem): Line | null => i.type === "message" ? { key: i.key, userId: i.message.userId, who: i.message.nickname, tint: nameTint(i.message.userId), text: i.message.text }
   : i.type === "moment" && i.moment.kind !== "join" && i.moment.kind !== "start" ? { key: i.key, text: i.moment.text, loud: true } : null;
 
 /** The last things said, for a while each: what a live stream shows over the picture. */
@@ -27,12 +27,16 @@ function useLines(max: number): Line[] {
   return list;
 }
 
-/** Phones: the chat floats over the lower part of the show. A tap opens it whole. */
-export function FloatChat({ max, aside }: { max: number; /** A ball is on stage: nothing goes over it. */ aside: boolean }) {
-  const { talk } = useUi(), lines = useLines(max);
+/** Phones: the chat floats over the lower part of the show. A tap opens it whole.
+ * With a ball on stage nothing goes over it, except what I just said: one line
+ * at the foot of the show, or it would look like it wasn't sent. */
+export function FloatChat({ max, aside }: { max: number; /** A ball is on stage. */ aside: boolean }) {
+  const { talk, chat } = useUi(), lines = useLines(max), mine = aside && chat.me ? [...lines].reverse().find((l) => l.userId === chat.me!.id) : undefined;
+  const line = (l: Line) => <p key={l.key} onClick={() => talk(true)} className={`hall-float pointer-events-auto ${l.loud ? "text-gold-200" : "text-white"}`}>{l.who && <b className={l.tint}>{l.who} </b>}{l.text}</p>;
   return (
-    <div aria-hidden="true" className={`pointer-events-none flex flex-col items-start gap-1 px-2.5 pb-1.5 transition-opacity duration-300 ${aside ? "invisible opacity-0" : ""}`}>
-      {lines.map((l) => <p key={l.key} onClick={() => talk(true)} className={`hall-float pointer-events-auto ${l.loud ? "text-gold-200" : "text-white"}`}>{l.who && <b className={l.tint}>{l.who} </b>}{l.text}</p>)}
+    <div aria-hidden="true" className="pointer-events-none relative px-2.5 pb-1.5">
+      <div className={`flex flex-col items-start gap-1 transition-opacity duration-300 ${aside ? "invisible opacity-0" : ""}`}>{lines.map(line)}</div>
+      {mine && <div className="absolute bottom-1.5 left-2.5 max-w-[70%] [&>p]:truncate">{line(mine)}</div>}
     </div>
   );
 }
