@@ -3,10 +3,34 @@
 @import "@fontsource-variable/bricolage-grotesque";
 
 /* ---------------------------------------------------------------------------
-   qori visual system.
+   qori visual system. White and careful by day, a show at night.
+
    The brand is three pixel-art objects: a clover, an emerald ingot and a gold
-   ticket. Colour comes from them (emerald, gold and an ink green instead of
-   black), and the signature shape is the ticket: cards with a perforated stub.
+   ticket. Colour comes from them: emerald for what you can do, gold for what
+   you can win, an ink green instead of black. The live moments (what is on,
+   the next draw, the hall) are night stages set inside the white pages, in
+   the colours of the bingo hall they lead to.
+
+   TYPE      Bricolage Grotesque for display, Figtree for text.
+             display  clamp(2.25rem, 6vw, 4.25rem) / 1.02, 800   (.t-display)
+             title    clamp(1.75rem, 4vw, 2.5rem) / 1.08, 800    (.t-title)
+             heading  1.25rem / 1.25, 700                         (.t-heading)
+             lead     1.0625rem / 1.6                             body 1rem / 1.6
+             small    .875rem                                     label .75rem, 700 (.t-label)
+   SPACE     4 px grid. Inside a control 8-12, between related things 16-24,
+             between blocks 40, between sections 72 on a phone and 112 beyond
+             (.section). The gutter is 16 px, 24 from 640 px (.wrap).
+   RADIUS    6 tags, 8 small controls, 12 controls, 16 panels and photos,
+             24 stages: rounded-md, -lg, -xl, -2xl, -3xl. Round only for
+             people (avatars), balls and dots.
+   SHADOW    One light from above. shadow-card: a hairline and a soft foot,
+             for what lies on the page. shadow-lift: what the finger raised.
+             shadow-pop: what floats over the page (menus, sheets, toasts).
+   COLOUR    Text slate-900 / 600 / 500. emerald-700 is the action, one per
+             screen. gold is prizes and winners. red-600 only means "live".
+   MOTION    Tokens below. Only transform and opacity move. Arrivals ease
+             out, answers to a tap spring back, nothing loops unless it is
+             live. Everything keeps working with less motion asked for.
    ------------------------------------------------------------------------ */
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -38,83 +62,264 @@
   --color-gold-700: #8a5a00;
   --color-gold-800: #6f4700;
 
-  --shadow-card: 0 1px 2px rgb(11 31 26 / 0.05), 0 8px 24px -12px rgb(11 31 26 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(11 31 26 / 0.06), 0 18px 40px -16px rgb(11 31 26 / 0.22);
+  /* The night of the hall. */
+  --color-night-700: #2b2170;
+  --color-night-800: #130f3d;
+  --color-night-900: #0a0b24;
+  --color-night-950: #05050f;
 
-  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  --shadow-card: 0 0 0 1px rgb(11 31 26 / 0.08), 0 1px 2px rgb(11 31 26 / 0.04), 0 10px 24px -16px rgb(11 31 26 / 0.22);
+  --shadow-lift: 0 0 0 1px rgb(11 31 26 / 0.1), 0 2px 4px rgb(11 31 26 / 0.05), 0 22px 40px -20px rgb(11 31 26 / 0.34);
+  --shadow-pop: 0 0 0 1px rgb(11 31 26 / 0.08), 0 8px 16px -6px rgb(11 31 26 / 0.12), 0 32px 64px -24px rgb(11 31 26 / 0.4);
+
+  /* Motion tokens. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);        /* arrivals */
+  --ease-move: cubic-bezier(0.6, 0, 0.2, 1);         /* from one place to another */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);     /* the answer to a tap */
+  --ease-leave: cubic-bezier(0.5, 0, 0.9, 0.5);      /* going away */
+
+  --animate-rise: enter 0.48s var(--ease-out) both;
+}
+:root {
+  --t-tap: 90ms;      /* pressed */
+  --t-fast: 160ms;    /* colour, small state changes */
+  --t-base: 260ms;    /* controls settling, menus */
+  --t-slow: 480ms;    /* content arriving */
+  --t-stage: 900ms;   /* bars filling, numbers counting */
+  --stagger: 60ms;    /* between siblings arriving together: style="--i:2" */
+  --line: rgb(11 31 26 / 0.1);
+  /* The edge of a field has to be seen (3:1 on white). */
+  --edge: #84978e;
 }
 
 @layer base {
   /* No smooth scrolling here: it also animates what the browser does on its own
      (focusing a field, going back), and a tap on a moving page is lost. Where it
      helps, ask for it: scrollIntoView({ behavior: "smooth" }). */
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body { font-feature-settings: "cv11", "ss01"; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
-  h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1, h2 { font-family: var(--font-display); letter-spacing: -0.022em; }
   button, [role="button"], summary, label[for], select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   /* Sent before the page finished loading: it goes out by itself (ui/Form.tsx). */
   [data-held] button:not([type="button"]) { opacity: 0.5; pointer-events: none; }
   /* 16px stops iOS from zooming the page when a field gets focus. */
-  @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+  @media (max-width: 640px) { input:not([data-big]), select, textarea { font-size: 16px !important; } }
   input[type="number"] { appearance: textfield; }
   input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
   :focus-visible { outline: 2.5px solid var(--color-emerald-500); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: var(--color-gold-200); color: var(--color-slate-900); }
 }
 
-/* --- buttons ---
-   Flat, one colour, one edge. They answer to the finger: a little give when
-   pressed, a little light when pointed at. */
-@utility btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  min-height: 2.875rem; padding: 0.625rem 1.375rem; border-radius: 0.875rem;
-  font-weight: 700; font-size: 0.9375rem; line-height: 1.2; text-align: center; white-space: nowrap;
-  transition: background-color .18s, border-color .18s, color .18s, box-shadow .22s, transform .32s cubic-bezier(.2, 1.4, .4, 1);
-  &:active:not(:disabled) { transform: scale(.965); transition-duration: .18s, .18s, .18s, .22s, .08s; }
-  &:disabled, &[aria-disabled="true"] { opacity: 0.5; }
-}
-@utility btn-primary { background: var(--color-emerald-700); color: #fff; &:hover:not(:disabled) { background: var(--color-emerald-600); box-shadow: 0 8px 20px -8px rgb(10 127 90 / .7); } }
-@utility btn-dark { background: var(--color-slate-900); color: #fff; &:hover:not(:disabled) { background: var(--color-slate-700); box-shadow: 0 8px 20px -8px rgb(11 31 26 / .6); } }
-@utility btn-gold { background: var(--color-gold-400); color: var(--color-slate-900); &:hover:not(:disabled) { background: var(--color-gold-300); box-shadow: 0 8px 20px -8px rgb(245 179 1 / .8); } }
-@utility btn-line { background: #fff; color: var(--color-slate-800); box-shadow: inset 0 0 0 1.5px var(--color-slate-200); &:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--color-slate-400); } }
-@utility btn-sm { min-height: 2.25rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; border-radius: 0.625rem; }
-@utility btn-lg { min-height: 3.375rem; padding: 0.75rem 1.75rem; font-size: 1.0625rem; border-radius: 1rem; }
-
-/* --- surfaces --- */
-@utility card { background: #fff; border: 1px solid var(--color-slate-200); border-radius: 1.25rem; }
-@utility field {
-  width: 100%; border: 1.5px solid var(--color-slate-200); border-radius: 0.75rem; background: #fff;
-  padding: 0.6875rem 0.875rem; font-size: 0.9375rem; color: var(--color-slate-900);
-  transition: border-color .15s, box-shadow .15s;
-  &::placeholder { color: var(--color-slate-400); opacity: .8; }
-  &:focus { outline: none; border-color: var(--color-emerald-500); box-shadow: 0 0 0 3px rgb(16 185 129 / .18); }
-  &[aria-invalid="true"] { border-color: #dc2626; }
-}
+/* --- type and layout --- */
+@utility wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1rem; @media (min-width: 640px) { padding-inline: 1.5rem; } }
+@utility section { padding-top: 4.5rem; @media (min-width: 768px) { padding-top: 7rem; } }
+@utility t-display { font-family: var(--font-display); font-size: clamp(2.25rem, 1.2rem + 5vw, 4.25rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
+@utility t-title { font-family: var(--font-display); font-size: clamp(1.75rem, 1.3rem + 2.2vw, 2.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.025em; }
+@utility t-heading { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
+@utility t-label { font-size: 0.75rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.06em; text-transform: uppercase; }
 @utility pixel { image-rendering: pixelated; }
 @utility nums { font-variant-numeric: tabular-nums; }
 @utility scroll-x { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; &::-webkit-scrollbar { display: none; } & > * { scroll-snap-align: start; flex-shrink: 0; } }
 
-/* A raffle: photo on top, facts below, one clean shape. */
-@utility ticket-edge { border-radius: 1.5rem; box-shadow: 0 0 0 1px rgb(11 31 26 / .09), 0 14px 32px -18px rgb(11 31 26 / .28); transition: box-shadow .3s, transform .45s cubic-bezier(.2, .9, .3, 1); }
-@utility ticket { background: #fff; border-radius: 1.5rem; overflow: hidden; }
-@utility perforation { background: var(--color-slate-100); height: 1px; }
+/* --- buttons ---
+   One family. A flat block of one colour that gives under the finger and
+   springs back. Each kind only says its colours; `aria-busy` swaps the words
+   for a spinner without changing the width. */
+@utility btn {
+  --btn-bg: transparent; --btn-fg: var(--color-emerald-800); --btn-over: var(--color-slate-100);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; flex-shrink: 0;
+  min-height: 2.75rem; padding: 0.5rem 1.25rem; border-radius: 0.75rem;
+  background: var(--btn-bg); color: var(--btn-fg);
+  font-weight: 700; font-size: 0.9375rem; line-height: 1.2; text-align: center; white-space: nowrap;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  transition: background-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast), opacity var(--t-fast), transform var(--t-base) var(--ease-spring);
+  @media (hover: hover) { &:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { background: var(--btn-over); } }
+  &:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); transition-duration: var(--t-fast), var(--t-fast), var(--t-fast), var(--t-fast), var(--t-tap); }
+  &:focus-visible { outline-offset: 3px; border-radius: 0.75rem; }
+  &:disabled:not([aria-busy="true"]), &[aria-disabled="true"] { opacity: 0.42; }
+  &[aria-busy="true"] { color: transparent; pointer-events: none; & > :not(.sr-only) { visibility: hidden; } }
+  &[aria-busy="true"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.125rem; height: 1.125rem; margin: -0.5625rem; border: 2.5px solid var(--btn-fg); border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+}
+@utility btn-primary { --btn-bg: var(--color-emerald-700); --btn-fg: #fff; --btn-over: var(--color-emerald-800); }
+@utility btn-dark { --btn-bg: var(--color-slate-900); --btn-fg: #fff; --btn-over: var(--color-slate-700); }
+@utility btn-gold { --btn-bg: var(--color-gold-400); --btn-fg: var(--color-slate-950); --btn-over: var(--color-gold-300); }
+@utility btn-live { --btn-bg: var(--color-red-600); --btn-fg: #fff; --btn-over: var(--color-red-700); }
+@utility btn-line { --btn-bg: #fff; --btn-fg: var(--color-slate-900); --btn-over: var(--color-slate-50); box-shadow: inset 0 0 0 1.5px var(--color-slate-300); @media (hover: hover) { &:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--color-slate-900); } } }
+/* On a night stage. */
+@utility btn-dim { --btn-bg: rgb(255 255 255 / 0.12); --btn-fg: #fff; --btn-over: rgb(255 255 255 / 0.2); }
+@utility btn-sm { min-height: 2.25rem; padding: 0.375rem 0.875rem; font-size: 0.8125rem; border-radius: 0.5rem; gap: 0.375rem; /* the finger still gets 44 px */ &::before { content: ""; position: absolute; inset: -4px 0; } }
+@utility btn-lg { min-height: 3.25rem; padding: 0.625rem 1.5rem; font-size: 1.0625rem; border-radius: 0.875rem; }
+/* A round button with only an icon. */
+@utility btn-icon { width: 2.75rem; padding: 0; border-radius: 50%; }
+
+/* A link inside text: its line grows from the left when pointed at. */
+@utility link {
+  font-weight: 700; color: var(--color-emerald-800); text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size var(--t-base) var(--ease-out);
+  &:hover, &:focus-visible { background-size: 100% 1.5px; }
+}
+/* "See all" and the like: the arrow leans forward. */
+@utility more { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; font-weight: 700; color: var(--color-emerald-800); white-space: nowrap; & svg { transition: transform var(--t-base) var(--ease-spring); } &:hover svg { transform: translateX(4px); } }
+
+/* --- fields --- */
+@utility field {
+  width: 100%; min-height: 2.875rem; border: 1.5px solid var(--edge); border-radius: 0.75rem; background: #fff;
+  padding: 0.625rem 0.875rem; font-size: 0.9375rem; line-height: 1.35; color: var(--color-slate-900);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  &::placeholder { color: var(--color-slate-400); opacity: 0.85; }
+  @media (hover: hover) { &:hover:not(:focus, :disabled) { border-color: var(--color-slate-600); } }
+  &:focus { outline: none; border-color: var(--color-emerald-600); box-shadow: 0 0 0 3.5px rgb(16 185 129 / 0.22); }
+  &[aria-invalid="true"] { border-color: #dc2626; &:focus { box-shadow: 0 0 0 3.5px rgb(220 38 38 / 0.18); } }
+  &:disabled { background: var(--color-slate-50); color: var(--color-slate-500); }
+}
+/* The native arrow is drawn by each system in its own way: ours is one chevron. */
+select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d5049' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4 4 4-4'/%3E%3C/svg%3E") right 0.75rem center / 1.375rem no-repeat; }
+/* On or off. */
+.switch { appearance: none; position: relative; flex-shrink: 0; width: 3rem; height: 1.75rem; border-radius: 99px; background: var(--edge); cursor: pointer; transition: background-color var(--t-base); }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(11 31 26 / 0.3); transition: transform var(--t-base) var(--ease-spring); }
+.switch:checked { background: var(--color-emerald-600); }
+.switch:checked::after { transform: translateX(1.25rem); }
+.switch:active::after { transform: scaleX(1.15); } .switch:checked:active::after { transform: translateX(1.1rem) scaleX(1.15); }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+/* How many: less, the number, more, in one piece. */
+.stepper { display: flex; align-items: stretch; height: 3.5rem; border: 1.5px solid var(--edge); border-radius: 0.875rem; background: #fff; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+.stepper:focus-within { border-color: var(--color-emerald-600); box-shadow: 0 0 0 3.5px rgb(16 185 129 / 0.22); }
+.stepper button { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 3.5rem; margin: 3px; border-radius: 0.625rem; background: var(--color-slate-100); color: var(--color-slate-900); transition: background-color var(--t-fast), transform var(--t-base) var(--ease-spring), opacity var(--t-fast); }
+.stepper button:hover:not(:disabled) { background: var(--color-slate-200); }
+.stepper button:active:not(:disabled) { transform: scale(0.9); transition-duration: var(--t-fast), var(--t-tap), var(--t-fast); }
+.stepper button:disabled { opacity: 0.35; }
+.stepper input { flex: 1; min-width: 0; border: 0; background: none; text-align: center; font-family: var(--font-display); font-size: 1.625rem; font-weight: 800; color: var(--color-slate-900); font-variant-numeric: tabular-nums; outline: none; }
+/* A choice among a few (amounts, payment methods, quick quantities). */
+.pick { position: relative; border-radius: 0.875rem; background: #fff; box-shadow: inset 0 0 0 1.5px var(--color-slate-300); text-align: left; transition: box-shadow var(--t-fast), background-color var(--t-fast), transform var(--t-base) var(--ease-spring); }
+@media (hover: hover) { .pick:hover { box-shadow: inset 0 0 0 1.5px var(--color-slate-600); } }
+.pick:active { transform: scale(0.975); transition-duration: var(--t-fast), var(--t-fast), var(--t-tap); }
+.pick[aria-checked="true"], .pick[aria-pressed="true"] { background: var(--color-emerald-50); box-shadow: inset 0 0 0 2.5px var(--color-emerald-600); }
+/* Tabs: the mark under the current one slides (ui/Tabs.tsx moves it). */
+.tabs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--color-slate-200); }
+.tabs::-webkit-scrollbar { display: none; }
+/* More to one side: it fades out there instead of ending in half a word. */
+.tabs[data-more="right"] { mask-image: linear-gradient(to left, transparent, #000 3rem); }
+.tabs[data-more="left"] { mask-image: linear-gradient(to right, transparent, #000 3rem); }
+.tabs[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
+/* On a phone the five of the account fit, spread over the width. */
+@media (max-width: 420px) { .tabs > a { padding-inline: 0.5rem; font-size: 0.875rem; } .tabs [role="tab"] { flex: 1 0 auto; padding-inline: 0.25rem; font-size: 0.875rem; } }
+@media (max-width: 340px) { .tabs [role="tab"] { font-size: 0.8125rem; } }
+.tabs [role="tab"], .tabs > a { flex-shrink: 0; min-height: 2.75rem; padding: 0.5rem 1rem 0.875rem; font-weight: 700; color: var(--color-slate-500); white-space: nowrap; transition: color var(--t-fast); }
+.tabs [role="tab"]:hover, .tabs > a:hover { color: var(--color-slate-800); }
+.tabs [role="tab"][aria-selected="true"], .tabs > a[aria-current="page"] { color: var(--color-slate-900); }
+.tabs-mark { position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-emerald-600); transform-origin: left; transition: transform var(--t-base) var(--ease-move); pointer-events: none; }
+/* A label on a photo or next to a title. Square shoulders: it is a tag, not a button. */
+@utility tag { display: inline-flex; align-items: center; gap: 0.3125rem; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+/* What went wrong, what went well, what is on its way: one shape, three inks. */
+@utility note { display: flex; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.9375rem; font-weight: 500; line-height: 1.45; background: var(--color-slate-100); color: var(--color-slate-800); & > svg:first-child { flex-shrink: 0; margin-top: 0.0625rem; } }
+@utility note-ok { background: var(--color-emerald-50); color: var(--color-emerald-900); }
+@utility note-wait { background: var(--color-gold-50); color: var(--color-gold-800); }
+@utility note-bad { background: var(--color-red-50); color: var(--color-red-800); }
+/* Waiting for data: a soft sweep instead of a blinking box. */
+@utility skeleton { border-radius: 0.75rem; background: linear-gradient(100deg, var(--color-slate-100) 40%, var(--color-slate-50) 50%, var(--color-slate-100) 60%) 0 0 / 300% 100%; animation: sweep 1.4s linear infinite; }
+
+/* --- surfaces --- */
+@utility card { background: #fff; border-radius: 1rem; box-shadow: var(--shadow-card); }
+/* Rows that belong together: a rule between them, none around. */
+@utility rows { & > * + * { border-top: 1px solid var(--line); } border-block: 1px solid var(--line); }
+/* How full a raffle is. The fill is as wide as it says (boot.ts moves it live)
+   and grows from the left the first time it is seen. */
+.bar { position: relative; height: 0.5rem; border-radius: 99px; background: var(--color-slate-100); }
+.bar > i { display: block; height: 100%; min-width: 0.5rem; border-radius: 99px; background: var(--color-emerald-500); transition: width var(--t-stage) var(--ease-out); transform-origin: left; }
+.stage .bar { background: rgb(255 255 255 / 0.16); }
+.stage .bar > i { background: var(--color-gold-300); }
+/* The minimum it needs to take place. */
+.bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--color-slate-900); }
+.stage .bar > b { background: #fff; }
+
+/* A raffle as a card: photo on top, facts below, one clean shape. */
+/* Where a ticket would tear. */
+@utility perforation { height: 0; border-top: 1.5px dashed var(--color-slate-200); }
+.raffle-card { display: flex; flex-direction: column; min-width: 0; height: 100%; overflow-wrap: anywhere; border-radius: 1.25rem; background: #fff; box-shadow: var(--shadow-card); transition: box-shadow var(--t-base), transform var(--t-slow) var(--ease-out); }
+@media (hover: hover) { .raffle-card:hover { box-shadow: var(--shadow-lift); transform: translateY(-4px); } }
+.raffle-card:active { transform: scale(0.985); transition-duration: var(--t-base), var(--t-tap); }
 
 /* A photo in its frame (RaffleImage.astro). */
 .photo { position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; background: var(--color-slate-900); }
 .photo-back { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); filter: blur(26px) saturate(1.25) brightness(.72); }
-.photo-main { width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.photo-main { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s var(--ease-out); }
 .photo[data-fit="full"] .photo-back { display: none; }
 .photo[data-fit="poster"] .photo-main { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 90%; max-height: 88%; aspect-ratio: var(--shape, auto); border-radius: .75rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 22px 44px -16px rgb(0 0 0 / .75); }
-.group:hover .photo-main { transform: scale(1.035); }
+@media (hover: hover) { .group:hover .photo-main { transform: scale(1.035); } }
 
-/* --- motion --- */
+/* --- the stage ---
+   A piece of the night inside a white page: what is live, what comes next,
+   the hall. The colours are the hall's own, with its gold rule on top. */
+.stage { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, var(--color-night-700) 0%, var(--color-night-800) 42%, var(--color-night-950) 100%); color: #fff; }
+.stage :focus-visible { outline-color: var(--color-gold-300); }
+/* Two spotlights from the rig: they open once, when the stage is seen. */
+.stage-beams::before, .stage-beams::after { content: ""; position: absolute; z-index: -1; top: -12%; width: 46%; height: 105%; background: linear-gradient(rgb(255 232 160 / 0.2), transparent 80%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; pointer-events: none; }
+.stage-beams::before { left: -4%; rotate: -14deg; }
+.stage-beams::after { right: -4%; rotate: 14deg; }
+/* A lower third, as on television: who just won. */
+.third { border-radius: 1rem; background: rgb(22 24 56 / 0.86); box-shadow: inset 0 1.5px 0 rgb(252 203 74 / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: background-color var(--t-fast), transform var(--t-base) var(--ease-spring); }
+.third:hover { background: rgb(34 36 76 / 0.92); }
+.third:active { transform: scale(0.98); }
+/* A row of marquee bulbs. */
+.bulbs { height: 6px; background: radial-gradient(circle, var(--color-gold-300) 0 2.5px, transparent 3px) 0 50% / 18px 6px repeat-x; }
+/* A bingo ball, drawn the way the hall draws them: its letter's colour around a white face. */
+.ball { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: var(--d, 3rem); aspect-ratio: 1; border-radius: 50%; background: var(--c, var(--color-emerald-600)); box-shadow: inset 0 calc(var(--d, 3rem) * -0.06) calc(var(--d, 3rem) * 0.1) rgb(0 0 0 / 0.28); }
+.ball > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 74%; height: 74%; border-radius: 50%; background: #fff; color: var(--color-slate-950); font-family: var(--font-display); font-weight: 800; font-size: calc(var(--d, 3rem) * 0.34); line-height: 0.9; }
+.ball > span > small { font-size: 0.5em; font-weight: 800; color: var(--c); }
+/* A flip-clock digit pair. */
+.flip { display: flex; align-items: center; justify-content: center; overflow: hidden; contain: paint; border-radius: 0.75rem; background: var(--color-slate-900); color: #fff; font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; box-shadow: inset 0 -0.5em 0 rgb(255 255 255 / 0.05); }
+.stage .flip { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+
+/* --- motion ---
+   .enter       the first moment of a page: what is on the first screen rises
+                in order (style="--i:n"). Pure CSS: it runs after every
+                navigation because the elements are new.
+   .reveal      what arrives while scrolling. Tied to the scroll itself where
+                the browser can (animation-timeline: view()); elsewhere
+                client/motion.ts marks it .is-in when it gets near. Without
+                JavaScript it is simply there.
+   [data-seen]  things that play once when seen (bars, balls, counters):
+                motion.ts marks them .is-seen. The resting state is the
+                final one, so nothing is ever missing.
+   Page to page the browser's view transitions carry the header, the bottom
+   bar and each raffle's photo (transition:name) from where they were to
+   where they go. */
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.7); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sweep { to { background-position: -300% 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes drop-in { 0% { opacity: 0; transform: translateY(-140%) scale(0.6); } 70% { opacity: 1; transform: translateY(6%) scale(1.04); } 100% { transform: none; } }
+@keyframes beam-open { from { opacity: 0; transform: scaleX(0.2); } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.enter { animation: enter var(--t-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.pop-in { animation: pop-in var(--t-base) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.shake { animation: shake 0.36s var(--ease-out); }
+@supports (animation-timeline: view()) {
+  .reveal { animation: enter linear both; animation-timeline: view(); animation-range: entry 0px entry 180px; }
+}
+@supports not (animation-timeline: view()) {
+  .reveal { transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+  html.io .reveal:not(.is-in) { opacity: 0; transform: translateY(14px); }
+}
+html.js [data-seen]:not(.is-seen) .bar > i { transform: scaleX(0); }
+[data-seen].is-seen .bar > i { animation: grow-x var(--t-stage) var(--ease-out) both; }
+html.js [data-seen]:not(.is-seen) .seen-drop { opacity: 0; }
+[data-seen].is-seen .seen-drop { animation: drop-in 0.6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 0.16s); }
+html.js [data-seen]:not(.is-seen) .seen-pop { opacity: 0; }
+[data-seen].is-seen .seen-pop { animation: pop-in var(--t-slow) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.stage-beams.is-seen::before, .stage-beams.is-seen::after, .stage-beams:not([data-seen])::before, .stage-beams:not([data-seen])::after { animation: beam-open 1.1s var(--ease-out) both; }
+html.js .stage-beams[data-seen]:not(.is-seen)::before, html.js .stage-beams[data-seen]:not(.is-seen)::after { opacity: 0; }
+
 /* Flip-clock digit of the draw countdown. */
-@keyframes qori-flip { 0% { transform: translateY(-45%); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
-.qori-flip { animation: qori-flip 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes qori-flip { 0% { transform: translateY(-40%) rotateX(70deg); opacity: 0; } 55% { opacity: 1; } }
+/* No fill mode: before it starts and after it ends, and in a tab that doesn't
+   animate, the digit is simply in its tile. */
+.qori-flip { display: block; animation: qori-flip 0.4s var(--ease-out); }
 /* Final seconds. */
 @keyframes qori-pop { from { transform: scale(1.35); opacity: .35; } to { transform: none; opacity: 1; } }
 .qori-pop { animation: qori-pop .35s cubic-bezier(.2, .7, .3, 1); }
@@ -122,6 +327,59 @@
 .qori-glow { animation: qori-glow 1s ease-in-out infinite; }
 @keyframes qori-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .live-dot { width: .5rem; height: .5rem; border-radius: 99px; background: currentColor; animation: qori-live 1.2s ease-in-out infinite; flex-shrink: 0; }
+
+/* A dialog: a sheet from the bottom on a phone, a window beyond. It comes
+   and it goes (ui/Dialog.tsx keeps what it holds until it has left). */
+dialog.sheet { opacity: 0; transform: translateY(2.5rem); transition: opacity var(--t-base) var(--ease-leave), transform var(--t-base) var(--ease-leave), overlay var(--t-base) allow-discrete, display var(--t-base) allow-discrete; }
+dialog.sheet[open] { opacity: 1; transform: none; transition-timing-function: var(--ease-out); transition-duration: 0.34s; }
+dialog.sheet::backdrop { background: rgb(6 19 15 / 0); transition: background-color var(--t-base), overlay var(--t-base) allow-discrete, display var(--t-base) allow-discrete; }
+dialog.sheet[open]::backdrop { background: rgb(6 19 15 / 0.56); }
+@starting-style { dialog.sheet[open] { opacity: 0; transform: translateY(2.5rem); } dialog.sheet[open]::backdrop { background: rgb(6 19 15 / 0); } }
+@media (min-width: 640px) { dialog.sheet { transform: translateY(0.75rem) scale(0.96); } @starting-style { dialog.sheet[open] { transform: translateY(0.75rem) scale(0.96); } } }
+/* A menu that drops from its button. */
+.menu { transform-origin: top right; animation: menu-in var(--t-base) var(--ease-out) both; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+
+/* Toasts (lib/toast.ts): what just happened, said once, above the bottom bar. */
+#avisos { position: fixed; left: 0; right: 0; bottom: calc(5.5rem + env(safe-area-inset-bottom)); z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding-inline: 1rem; pointer-events: none; }
+@media (min-width: 768px) { #avisos { bottom: 2rem; } }
+.toast { display: flex; align-items: center; gap: 0.625rem; max-width: 100%; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--color-slate-900); color: #fff; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; box-shadow: var(--shadow-pop); animation: toast-in 0.36s var(--ease-spring) both; }
+.toast[data-bad] { background: var(--color-red-700); }
+.toast svg { flex-shrink: 0; width: 1.25rem; height: 1.25rem; color: var(--color-emerald-300); }
+.toast[data-out] { animation: toast-out var(--t-base) var(--ease-leave) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(1rem) scale(0.94); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(0.5rem) scale(0.97); } }
+/* The small party of a success (lib/toast.ts, celebrate): pixel confetti. */
+.confetti { position: fixed; z-index: 96; width: 8px; height: 8px; pointer-events: none; image-rendering: pixelated; }
+/* A tick that draws itself. */
+.tick path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tick-draw 0.4s var(--ease-out) 0.08s forwards; }
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+
+/* Questions and other things that open: the answer unfolds where the browser
+   can animate it, and simply appears elsewhere. */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+@supports (interpolate-size: allow-keywords) {
+  details.unfold { interpolate-size: allow-keywords; }
+  details.unfold::details-content { block-size: 0; overflow: hidden; opacity: 0; transition: block-size var(--t-slow) var(--ease-out), opacity var(--t-base), content-visibility var(--t-slow) allow-discrete; }
+  details.unfold[open]::details-content { block-size: auto; opacity: 1; }
+}
+
+/* From page to page. The page itself changes with a short fade; what stays
+   (header, bottom bar) doesn't blink, and a raffle's photo travels. */
+::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease-move); }
+::view-transition-old(root) { animation-duration: 0.14s; }
+::view-transition-new(root) { animation-duration: 0.24s; }
+.site-header { view-transition-name: cabecera; }
+.nav-mark { view-transition-name: marca; }
+.legal-mark { view-transition-name: marca-legal; }
+.tabbar { view-transition-name: barra; }
+::view-transition-group(cabecera), ::view-transition-group(barra) { z-index: 3; animation: none; }
+::view-transition-group(marca) { z-index: 4; }
+::view-transition-old(marca), ::view-transition-new(marca), ::view-transition-old(marca-legal), ::view-transition-new(marca-legal) { height: 100%; }
+.photo { view-transition-class: foto; }
+::view-transition-group(.foto) { animation-duration: 0.42s; z-index: 1; }
+::view-transition-old(.foto), ::view-transition-new(.foto) { height: 100%; object-fit: cover; }
 
 /* ---------------------------------------------------------------------------
    Bingo hall: everything drawn over the 3D (components/bingo/hud). A live show
@@ -272,14 +530,18 @@ button.hall-cell:active { transform: scale(.93); }
 .scrollbar-thin::-webkit-scrollbar { width: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(97 117 108 / .45); border-radius: 3px; }
 
-/* FAQ and other disclosure widgets. */
-details > summary { list-style: none; }
-details > summary::-webkit-details-marker { display: none; }
-
 /* Whoever asks for less movement still gets fades and answers to their taps:
    what goes is what slides, flies, shakes or never stops. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-  .animate-rise, .qori-flip, .qori-pop { animation: qori-fade .3s ease both !important; }
+  .enter, .pop-in, .animate-rise, .qori-flip, .qori-pop, .menu, .toast, [data-seen].is-seen .seen-drop, [data-seen].is-seen .seen-pop { animation: fade-in 0.3s ease both !important; }
+  .reveal { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+  [data-seen] .bar > i { animation: none !important; transform: none !important; }
+  .stage-beams::before, .stage-beams::after { animation: none !important; opacity: 1 !important; }
+  .shake { animation: none !important; }
+  dialog.sheet, dialog.sheet[open] { transform: none !important; }
+  .btn, .pick, .raffle-card, .stepper button, .photo-main, .more svg { transition-property: background-color, color, box-shadow, opacity !important; transform: none !important; }
+  .btn[aria-busy="true"]::after { animation-iteration-count: infinite !important; }
+  .skeleton { animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01s !important; }
 }
-@keyframes qori-fade { from { opacity: 0; } to { opacity: 1; } }

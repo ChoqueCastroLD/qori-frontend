@@ -1,5 +1,5 @@
 ---
-// A raffle as a ticket: the picture and the prize on top, the price on the stub.
+// A raffle in a list: its photo and what matters about it right now.
 import type { Raffle } from "../lib/api";
 import Icon from "./Icon.astro";
 import Usd from "./ui/Usd.astro";
@@ -9,8 +9,8 @@ import Lingotes from "./ui/Lingotes.astro";
 import { num, pct, unitName } from "../lib/format";
 import { raffleHref } from "../lib/links";
 import { timeLeft } from "../lib/time";
-interface Props { raffle: Raffle; eager?: boolean; }
-const { raffle: r, eager } = Astro.props;
+interface Props { raffle: Raffle; eager?: boolean; class?: string; style?: string; }
+const { raffle: r, eager, class: cls = "", style } = Astro.props;
 const live = r.status === "DRAWING" || r.status === "CLOSED";
 const open = r.status === "OPEN" && !r.blocked;
 const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED";
@@ -18,53 +18,50 @@ const href = raffleHref(r);
 const w = r.winners[0];
 const cta = live ? "Entrar" : open ? (r.ticketPrice === 0 ? "Participar" : "Comprar") : drawn ? "Ver resultado" : "Ver detalle";
 const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finalizado" : cancelled ? "Cancelado" : null;
+const left = Math.max(0, r.totalTickets - r.ticketsSold);
 ---
-<a href={href} class={`ticket-edge group block hover:-translate-y-1 ${drawn || cancelled ? "" : "hover:drop-shadow-lg"}`}>
-  <div class="ticket flex h-full flex-col">
-    <div class="relative">
-      <RaffleImage of={r.slug} src={r.images[0]} alt={r.title} eager={eager} sizes="(min-width:1024px) 360px, (min-width:640px) 46vw, 92vw" />
-      <div class="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5 text-xs font-bold">
-        {label && <span class={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${live ? "bg-red-600 text-white" : r.blocked ? "bg-gold-400 text-slate-900" : "bg-slate-900/85 text-white"}`}>{live && <span class="live-dot" />}{label}</span>}
-        {open && r.ticketPrice === 0 && <span class="rounded-full bg-emerald-700 px-2.5 py-1 text-white">Gratis</span>}
-        {r.kind === "BINGO" && <span class="rounded-full bg-white/95 px-2.5 py-1 text-slate-800">Bingo</span>}
-        {r.winnersCount > 1 && <span class="rounded-full bg-white/95 px-2.5 py-1 text-slate-800">{r.winnersCount} ganadores</span>}
-        {r.paidOnly && <span class="ml-auto inline-flex items-center gap-1 rounded-full bg-gold-400 px-2.5 py-1 text-slate-900"><Icon name="star" class="h-3 w-3" /> Suertudos</span>}
-      </div>
+<a href={href} class={`raffle-card group ${cls}`} style={style} data-seen>
+  <div class="relative">
+    <RaffleImage of={r.slug} src={r.images[0]} alt={r.title} eager={eager} class="rounded-t-[1.25rem]" sizes="(min-width:1024px) 360px, (min-width:640px) 46vw, 92vw" />
+    <div class="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5">
+      {label && <span class={`tag ${live ? "bg-red-600 text-white" : r.blocked ? "bg-gold-400 text-slate-950" : "bg-slate-950/85 text-white"}`}>{live && <span class="live-dot" />}{label}</span>}
+      {open && r.ticketPrice === 0 && <span class="tag bg-emerald-700 text-white">Gratis</span>}
+      {r.kind === "BINGO" && <span class="tag bg-white text-slate-900">Bingo</span>}
+      {r.winnersCount > 1 && <span class="tag bg-white text-slate-900">{r.winnersCount} ganadores</span>}
+      {r.paidOnly && <span class="tag ml-auto bg-gold-400 text-slate-950"><Icon name="star" class="h-3 w-3" /> Suertudos</span>}
     </div>
+    {open && r.closesAt && <span class="tag nums absolute bottom-3 left-3 h-7 bg-slate-950/85 px-2.5 text-[0.8125rem] text-white"><Icon name="clock" class="h-3.5 w-3.5 text-gold-300" /><span data-closes-at={r.closesAt}>{timeLeft(r.closesAt, Date.now())}</span></span>}
+  </div>
 
-    <div class="flex flex-1 flex-col px-5 pb-4 pt-4">
-      <h3 class="font-display text-lg font-bold leading-snug tracking-tight text-slate-900 line-clamp-2">{r.title}</h3>
-      {r.prizeValue > 0 && <p class="mt-0.5 text-sm text-slate-500">Premio de <Usd cents={r.prizeValue} class="font-normal" /></p>}
-      <div class="mt-auto pt-4">
-        {drawn && w ? (
-          <div class="flex items-center gap-2.5">
-            <Avatar src={w.avatarUrl} name={w.nickname} size={36} />
-            <div class="min-w-0 text-sm"><p class="truncate font-bold text-slate-900">{w.nickname ?? "Ganador"}{r.winners.length > 1 && <span class="font-medium text-slate-500"> y {r.winners.length - 1} más</span>}</p><p class="text-slate-500">{r.kind === "BINGO" ? "Llenó su tarjeta" : `Ticket #${w.ticketNumber}`}</p></div>
+  <div class="flex flex-1 flex-col px-4 pb-4 pt-3.5 sm:px-5">
+    <h3 class="t-heading line-clamp-2 text-slate-900">{r.title}</h3>
+    {r.prizeValue > 0 && <p class="mt-1 text-sm text-slate-600">Premio de <Usd cents={r.prizeValue} class="text-slate-900" /></p>}
+    <div class="mt-auto pt-4">
+      {drawn && w ? (
+        <div class="flex items-center gap-3 border-t border-slate-100 pt-3.5">
+          <Avatar src={w.avatarUrl} name={w.nickname} size={40} />
+          <div class="min-w-0 flex-1 text-sm"><p class="truncate font-bold text-slate-900">{w.nickname ?? "Ganador"}{r.winners.length > 1 && <span class="font-medium text-slate-500"> y {r.winners.length - 1} más</span>}</p><p class="text-slate-500">{r.kind === "BINGO" ? "Llenó su tarjeta" : `Ticket #${w.ticketNumber}`}</p></div>
+          <span class="more min-h-0 text-sm"><span class="sr-only">{cta}</span><Icon name="arrow-right" class="h-5 w-5" /></span>
+        </div>
+      ) : cancelled ? (
+        <p class="border-t border-slate-100 pt-3.5 text-sm text-slate-600">{r.ticketsSold < r.minTickets ? `No llegó al mínimo (${r.ticketsSold} de ${r.minTickets}).` : "Se canceló."} Se devolvió todo.</p>
+      ) : r.blocked ? (
+        <p class="border-t border-slate-100 pt-3.5 text-sm text-slate-600">{r.blockReason ?? "Pausado por el momento."}</p>
+      ) : (
+        <>
+          {!live && (
+            <>
+              <p class="flex items-baseline justify-between gap-2 text-sm text-slate-600"><span><strong class="nums text-slate-900" data-live-sold={r.slug}>{num(r.ticketsSold)}</strong> de {num(r.totalTickets)} {unitName(r.kind)}</span>{left > 0 && left <= r.totalTickets * 0.15 && <strong class="text-red-700">Quedan {num(left)}</strong>}</p>
+              <div class="bar mt-2"><i data-live-fill={r.slug} style={`width:${pct(r.ticketsSold, r.totalTickets)}%`}></i></div>
+            </>
+          )}
+          {live && <p class="text-sm font-semibold text-red-700">El sorteo está ocurriendo ahora.</p>}
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <span class="font-display text-xl font-extrabold text-slate-900">{r.ticketPrice === 0 ? "Gratis" : <><Lingotes n={r.ticketPrice} /><span class="ml-1.5 font-sans text-sm font-medium text-slate-500 max-[339px]:hidden">por {unitName(r.kind, false)}</span></>}</span>
+            <span class={`btn btn-sm ${live ? "btn-live" : "btn-primary"}`}>{cta}</span>
           </div>
-        ) : cancelled ? (
-          <p class="text-sm text-slate-500">{r.ticketsSold < r.minTickets ? `No llegó al mínimo (${r.ticketsSold} de ${r.minTickets}).` : "Se canceló."} Se devolvió todo.</p>
-        ) : live ? (
-          <p class="text-sm font-semibold text-red-700">El sorteo está ocurriendo ahora.</p>
-        ) : r.blocked ? (
-          <p class="text-sm text-slate-500">{r.blockReason ?? "Pausado por el momento."}</p>
-        ) : (
-          <>
-            <div class="flex items-baseline justify-between gap-2 text-sm">
-              <span class="text-slate-500"><strong class="nums text-slate-800" data-live-sold={r.slug}>{num(r.ticketsSold)}</strong> de {num(r.totalTickets)} {unitName(r.kind)}</span>
-              {r.closesAt && <span class="nums inline-flex items-center gap-1 font-bold text-slate-800"><Icon name="clock" class="h-3.5 w-3.5 text-slate-400" /><span data-closes-at={r.closesAt}>{timeLeft(r.closesAt, Date.now())}</span></span>}
-            </div>
-            <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-500 transition-[width] duration-700" data-live-fill={r.slug} style={`width:${pct(r.ticketsSold, r.totalTickets)}%`}></div></div>
-          </>
-        )}
-      </div>
-    </div>
-
-    <div class="relative flex h-18 shrink-0 items-center justify-between gap-3 px-5">
-      <span class="perforation absolute inset-x-4 top-0" aria-hidden="true"></span>
-      <span class="font-display text-lg font-extrabold text-slate-900">
-        {r.ticketPrice === 0 ? "Gratis" : <><Lingotes n={r.ticketPrice} /><span class="ml-1.5 font-sans text-sm font-medium text-slate-500">por {unitName(r.kind, false)}</span></>}
-      </span>
-      <span class={open || live ? `btn btn-sm ${live ? "bg-red-600 text-white" : "btn-primary"}` : "inline-flex items-center gap-1 text-sm font-bold text-emerald-800 group-hover:underline"}>{cta} <Icon name="arrow-right" class="h-4 w-4" /></span>
+        </>
+      )}
     </div>
   </div>
 </a>

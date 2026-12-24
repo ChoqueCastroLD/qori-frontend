@@ -7,13 +7,13 @@ import { usd } from "../lib/format";
 const drawn = (await ssrGet<Raffle[]>("/raffles", [])).filter((r) => r.status === "DRAWN" && r.winners.length).sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime());
 const recent = drawn.flatMap((r) => r.winners.slice(0, 1).map((w) => ({ w, r }))).slice(0, 4);
 ---
-<div class="mx-auto grid max-w-5xl gap-12 px-4 pb-10 pt-10 sm:px-6 lg:grid-cols-[1fr_25rem] lg:gap-20 lg:pt-16">
-  <div class="mx-auto w-full max-w-md lg:mx-0 lg:py-4"><slot /></div>
-  <aside class="hidden rounded-3xl bg-slate-900 p-8 text-white lg:block">
-    <h2 class="text-2xl font-extrabold">Los últimos en ganar</h2>
-    <ul class="mt-6 space-y-5">{recent.map(({ w, r }) => <li class="flex items-center gap-3.5"><Avatar src={w.avatarUrl} name={w.nickname} size={44} /><span class="min-w-0"><strong class="block truncate">{w.nickname ?? "Ganador"}</strong><span class="block truncate text-sm text-white/65">{r.title}{r.prizeValue > 0 && r.winners.length === 1 ? `, ${usd(r.prizeValue)}` : ""}</span></span></li>)}</ul>
-    <ul class="mt-9 space-y-3.5 border-t border-white/10 pt-7 text-[0.9375rem] text-white/80">
-      {[["gift", "Hay sorteos gratis: no necesitas pagar para empezar"], ["shield", "Cada resultado se puede comprobar"], ["bell", "Te avisamos antes de cada sorteo y si ganas"]].map(([i, t]) => <li class="flex gap-3"><Icon name={i} class="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />{t}</li>)}
+<div class="wrap grid max-w-5xl gap-10 pb-10 pt-8 lg:grid-cols-[1fr_25rem] lg:gap-20 lg:pt-14">
+  <div class="enter mx-auto w-full max-w-md lg:mx-0 lg:py-4"><slot /></div>
+  <aside class="stage stage-beams enter rounded-3xl p-6 sm:p-8" style="--i:1">
+    <h2 class="t-label text-gold-300">Los últimos en ganar</h2>
+    <ul class="mt-5 space-y-4">{recent.map(({ w, r }, i) => <li class="pop-in flex items-center gap-3.5" style={`--i:${i + 3}`}><Avatar src={w.avatarUrl} name={w.nickname} size={44} /><span class="min-w-0 flex-1"><strong class="block truncate">{w.nickname ?? "Ganador"}</strong><span class="block truncate text-sm text-white/70">{r.title}</span></span>{r.prizeValue > 0 && r.winners.length === 1 && <strong class="font-display text-xl font-extrabold text-gold-300">{usd(r.prizeValue)}</strong>}</li>)}</ul>
+    <ul class="mt-8 space-y-3.5 border-t border-white/15 pt-6 text-[0.9375rem] text-white/85">
+      {[["gift", "Hay sorteos gratis: no necesitas pagar para empezar"], ["shield", "Cada resultado se puede comprobar"], ["bell", "Te avisamos antes de cada sorteo y si ganas"]].map(([i, t]) => <li class="flex gap-3"><Icon name={i} class="mt-0.5 h-5 w-5 shrink-0 text-gold-300" />{t}</li>)}
     </ul>
   </aside>
 </div>

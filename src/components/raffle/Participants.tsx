@@ -25,15 +25,15 @@ export default function Participants({ slug, kind, initial }: { slug: string; ki
   return (
     <>
       <p className="text-slate-600"><strong className="nums text-slate-900">{num(d.count)}</strong> {d.count === 1 ? "persona" : "personas"} con <strong className="nums text-slate-900">{units(d.totalTickets, kind)}</strong>.{d.hideCounts && " Cuántos tiene cada quien se muestra al sortear."}</p>
-      <ul className="mt-4 flex flex-wrap gap-2">
+      <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3">
         {shown.map((p, i) => {
           const name = p.nickname || (p.username ? `@${p.username}` : "Anónimo");
-          const inner = <><Avatar src={p.avatarUrl} name={name} size={28} gold={p.suertudo} /><span className="max-w-36 truncate">{name}</span>{p.tickets != null && <span className="nums rounded-full bg-white px-1.5 text-xs font-bold text-slate-600">{p.tickets}</span>}</>;
-          const cls = "flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-1 pr-3 text-sm font-medium text-slate-800";
-          return <li key={`${p.username ?? name}-${i}`}>{p.username ? <a href={`/u/${p.username}`} className={`${cls} transition hover:bg-slate-200`}>{inner}</a> : <span className={cls}>{inner}</span>}</li>;
+          const inner = <><Avatar src={p.avatarUrl} name={name} size={32} gold={p.suertudo} /><span className="min-w-0 flex-1 truncate">{name}</span>{p.tickets != null && <span className="nums shrink-0 text-sm font-bold text-slate-500">{p.tickets}</span>}</>;
+          const cls = "flex min-h-11 items-center gap-2.5 text-[0.9375rem] font-semibold text-slate-800";
+          return <li key={`${p.username ?? name}-${i}`} className="min-w-0">{p.username ? <a href={`/u/${p.username}`} className={`${cls} transition-colors hover:text-emerald-800`}>{inner}</a> : <span className={cls}>{inner}</span>}</li>;
         })}
-        {!all && d.participants.length > FIRST && <li><button type="button" onClick={() => setAll(true)} className="rounded-full px-3 py-1.5 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Ver los {num(d.participants.length)}</button></li>}
       </ul>
+      {!all && d.participants.length > FIRST && <button type="button" onClick={() => setAll(true)} className="btn btn-line mt-4">Ver los {num(d.participants.length)}</button>}
     </>
   );
 }

@@ -4,10 +4,10 @@ import Icon from "../components/Icon.astro";
 const ok = Astro.url.searchParams.get("ok") === "1";
 ---
 <Layout title={ok ? "Correo verificado | qori" : "Enlace vencido | qori"} noindex bare>
-  <div class="mx-auto max-w-md px-4 py-20 text-center">
-    <span class={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${ok ? "bg-emerald-100 text-emerald-800" : "bg-red-50 text-red-700"}`}><Icon name={ok ? "check" : "x"} class="h-8 w-8" /></span>
-    <h1 class="mt-6 text-3xl font-extrabold text-slate-900">{ok ? "Tu correo está verificado" : "Este enlace ya no sirve"}</h1>
-    <p class="mt-3 text-slate-600">{ok ? "Tu cuenta está segura y lista para cobrar si ganas." : "Venció o ya se usó. Pide otro desde tu cuenta."}</p>
-    <a href={ok ? "/sorteos" : "/cuenta"} class="btn btn-lg btn-primary mt-8">{ok ? "Ver sorteos" : "Ir a mi cuenta"}</a>
+  <div class="wrap max-w-md py-20 text-center">
+    <span class={`pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full ${ok ? "bg-emerald-700 text-white" : "bg-red-600 text-white"}`}><Icon name={ok ? "check" : "x"} class="tick h-8 w-8" /></span>
+    <h1 class="enter t-title mt-6 text-slate-900" style="--i:1">{ok ? "Tu correo está verificado" : "Este enlace ya no sirve"}</h1>
+    <p class="enter mt-3 text-slate-600" style="--i:2">{ok ? "Tu cuenta está segura y lista para cobrar si ganas." : "Venció o ya se usó. Pide otro desde tu cuenta."}</p>
+    <a href={ok ? "/sorteos" : "/cuenta"} class="enter btn btn-lg btn-primary mt-8" style="--i:3">{ok ? "Ver sorteos" : "Ir a mi cuenta"}</a>
   </div>
 </Layout>
