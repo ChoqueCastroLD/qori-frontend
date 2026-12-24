@@ -18,6 +18,12 @@ export function cleanRef(raw: string | null | undefined): string {
   return /^[A-Z0-9][A-Z0-9-]{1,31}$/.test(code) ? code : "";
 }
 
+/** Whether this is the browser inside another app (a link opened from a chat).
+ * Google refuses to sign people in from the ones that say so: Android's
+ * WebView, and on iPhone those that don't call themselves Safari. Facebook's
+ * and Instagram's on Android work, and don't match. */
+export const embeddedBrowser = (ua: string | null): boolean => /; wv\)/.test(ua ?? "") || (/iPhone|iPad/.test(ua ?? "") && !/Safari\//.test(ua ?? ""));
+
 const REF_TTL = 30 * 24 * 3600 * 1000;
 /** The invitation code this visitor arrived with, if any. */
 export function storedRef(): string {
