@@ -1,13 +1,15 @@
 ---
-import Layout from "../../../layouts/Layout.astro";
-import ShowPlayer from "../../../components/ShowPlayer.tsx";
+import Bare from "../../../layouts/Bare.astro";
+import ShowPage from "../../../components/show/ShowPage.tsx";
 import { ssr, type Raffle } from "../../../lib/api";
+import { num, usd } from "../../../lib/format";
 const slug = Astro.params.slug!;
 const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
 if (r.kind === "BINGO") return Astro.redirect(`/bingo/${slug}`);
 if (r.legacy || (r.status !== "DRAWN" && r.status !== "DRAWING")) return Astro.redirect(`/sorteos/${slug}`);
+const live = r.status === "DRAWING", prize = r.prizeValue > 0 ? ` de ${usd(r.prizeValue)}` : "";
 ---
-<Layout title={`Repetición de ${r.title} | qori`} description={`Mira de nuevo el sorteo en vivo de ${r.title}, ronda por ronda, y comprueba quién ganó.`} image={r.images[0]} bare>
-  <ShowPlayer client:only="react" slug={slug} />
-</Layout>
+<Bare title={`${live ? "Sorteo en vivo" : "Repetición"}: ${r.title} | qori`} description={live ? `Se está sorteando ${r.title}. Cada ticket es un personaje en el escenario: mira quién queda.` : `Así se sorteó ${r.title}, un premio${prize} entre ${num(r.ticketsSold)} tickets, ronda por ronda.`} image={r.images[0]} noindex={live}>
+  <ShowPage client:only="react" slug={slug} />
+</Bare>
