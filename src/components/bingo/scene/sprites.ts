@@ -1,7 +1,7 @@
 // Flat things that face the camera: glows and flares that stand in for bloom,
 // the emojis people throw from the chat, and the big number that counts the
 // last seconds of the lobby.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Points, Vector3, type CanvasTexture, type Color, type IUniform, type ShaderMaterial } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Points, Vector4, type CanvasTexture, type IUniform, type ShaderMaterial, type Vector3 } from "three";
 import { canvasTexture, shader, type Shared } from "./kit";
 import { DISPLAY, type Fonts } from "./text";
 
@@ -23,22 +23,46 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(aAt.xyz + (r * position.x + u * position.y) * aAt.w, 1.0);
 }`, /* glsl */ `uniform float uTime; varying vec2 vP; varying vec4 vTone;
 void main() {
-  float r = length(vP), soft = pow(max(0.0, 1.0 - r), 2.4);
-  // Shape 1 is a flare: the glow plus rays that turn slowly.
-  float a = atan(vP.y, vP.x) + uTime * 0.25, rays = pow(abs(cos(a * 4.0)), 30.0) * pow(max(0.0, 1.0 - r), 1.5) + pow(abs(cos(a * 2.0 + 0.6)), 60.0) * max(0.0, 1.0 - r);
-  // Shape 2 is a ring that widens: the tone's alpha says how far it got.
-  float ring = vTone.a >= 2.0 ? (1.0 - smoothstep(0.0, 0.08, abs(r - (vTone.a - 2.0)))) * (3.0 - vTone.a) : 0.0;
-  gl_FragColor = vec4(vTone.rgb * (vTone.a >= 2.0 ? ring : soft + rays * min(vTone.a, 1.0)), 1.0);
+  float k = max(0.0, 1.0 - length(vP)), soft = k * k * sqrt(k);
+  // With a shape, the glow gets rays that turn slowly: a flare.
+  if (vTone.a > 0.01) { float a = atan(vP.y, vP.x) + uTime * 0.25, c4 = cos(a * 4.0), c2 = cos(a * 2.0 + 0.6); c4 *= c4; c4 *= c4; c4 *= c4; c4 *= c4; c2 *= c2; c2 *= c2; c2 *= c2; c2 *= c2; c2 *= c2; soft += (c4 * c4 * k * sqrt(k) + c2 * c2 * k) * vTone.a; }
+  gl_FragColor = vec4(vTone.rgb * soft, 1.0);
 }`, {}, { transparent: true, depthWrite: false, blending: AdditiveBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
   }
   begin(): void { this.n = 0; }
-  /** `shape`: 0 a soft glow, up to 1 a flare with rays, 2 to 3 a ring from its centre to its edge. */
+  /** `shape`: 0 a soft glow, up to 1 a flare with rays. */
   add(p: { x: number; y: number; z: number }, size: number, c: Color, strength: number, shape = 0): void {
     if (this.n >= MAX_GLOWS || strength <= 0.003 || size <= 0) return;
     this.at.setXYZW(this.n, p.x, p.y, p.z, size); this.tone.setXYZW(this.n, c.r * strength, c.g * strength, c.b * strength, shape); this.n++;
   }
   end(): void { this.mesh.geometry.instanceCount = this.n; this.at.needsUpdate = true; this.tone.needsUpdate = true; }
+  dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
+/** A ring of light that opens: a strip, so only the ring itself is drawn. */
+export class Ring {
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+  private u: { uAt: IUniform<Vector4>; uTone: IUniform<Color> } = { uAt: { value: new Vector4() }, uTone: { value: new Color(0, 0, 0) } };
+  constructor(shared: Shared) {
+    const pos: number[] = [], SEG = 48;
+    for (let s = 0; s < SEG; s++) { const a = (s / SEG) * Math.PI * 2, b = ((s + 1) / SEG) * Math.PI * 2; for (const [t, e] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) pos.push(Math.cos(t), Math.sin(t), e); }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    this.mesh = new Mesh(g, shader(shared, /* glsl */ `uniform vec4 uAt; varying float vE;
+void main() {
+  vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  vE = position.z;
+  gl_Position = projectionMatrix * viewMatrix * vec4(uAt.xyz + (r * position.x + u * position.y) * uAt.w * (0.86 + 0.14 * position.z), 1.0);
+}`, /* glsl */ `uniform vec3 uTone; varying float vE;
+void main() { float k = 1.0 - abs(vE * 2.0 - 1.0); gl_FragColor = vec4(uTone * k * k, 1.0); }`, this.u, { transparent: true, depthWrite: false, blending: AdditiveBlending }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false;
+  }
+  /** Shows it around `p` with this radius; a strength of 0 hides it. */
+  set(p: Vector3, radius: number, c: Color, strength: number): void {
+    this.mesh.visible = strength > 0.003;
+    this.u.uAt.value.set(p.x, p.y, p.z, radius); this.u.uTone.value.copy(c).multiplyScalar(strength);
+  }
   dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }
 

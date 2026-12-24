@@ -1,7 +1,6 @@
 // The room: a glossy round stage, the steps of the stands, a velvet curtain
-// behind them, the night above, the lighting rig with its beams, and a vignette
-// that closes in when the game gets tense.
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, SphereGeometry, TorusGeometry, Vector2, BoxGeometry, type IUniform, type ShaderMaterial } from "three";
+// behind them, the night above and the lighting rig with its beams.
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, SphereGeometry, TorusGeometry, BoxGeometry, type IUniform, type ShaderMaterial } from "three";
 import { at, LIGHT, rgb, shader, solid, SPOTS, Weld, type Shared } from "./kit";
 import type { Look } from "./look";
 import { AISLE, ARC, rowHeight, rowRadius, STAGE, STEP } from "./seats";
@@ -115,21 +114,19 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const BEAM_F = /* glsl */ `varying float vL; varying vec3 vRad; varying vec3 vView; varying vec3 vCol;
-void main() { float edge = abs(dot(normalize(vRad), normalize(vView))), a = pow(edge, 2.2) * pow(1.0 - vL, 1.6) * smoothstep(0.0, 0.03, vL); gl_FragColor = vec4(vCol * a * 0.1, 1.0); }`;
+void main() { float edge = abs(dot(normalize(vRad), normalize(vView))), a = pow(edge, 2.2) * pow(1.0 - vL, 1.6) * smoothstep(0.0, 0.03, vL); gl_FragColor = vec4(vCol * a * 0.17, 1.0); }`;
 
 export interface StageUniforms {
   uSign: IUniform<Color[]>; uGloss: IUniform<number>;
   /** Beams: how far along their sweep, how many are on (0 to 1), how wide they land. */
   uPhase: IUniform<number>; uOn: IUniform<number>; uWide: IUniform<number>;
-  /** Vignette: how dark, and where the eye should stay (in clip space). */
-  uVig: IUniform<number>; uCenter: IUniform<Vector2>;
 }
 
 export class Stage {
   readonly group = new Group();
-  readonly u: StageUniforms = { uSign: { value: Array.from({ length: 5 }, () => new Color(0, 0, 0)) }, uGloss: { value: 1 }, uPhase: { value: 0 }, uOn: { value: 0 }, uWide: { value: 1.5 }, uVig: { value: 0.3 }, uCenter: { value: new Vector2() } };
+  readonly u: StageUniforms = { uSign: { value: Array.from({ length: 5 }, () => new Color(0, 0, 0)) }, uGloss: { value: 1 }, uPhase: { value: 0 }, uOn: { value: 0 }, uWide: { value: 1.5 } };
   private paint: ShaderMaterial; private stands: Mesh | null = null; private rows = 0;
-  private beams: Mesh; private vignette: Mesh; private mats: ShaderMaterial[] = [];
+  private beams: Mesh; private mats: ShaderMaterial[] = [];
 
   constructor(private shared: Shared, private look: Look) {
     this.paint = solid(shared, { side: DoubleSide }); this.mats.push(this.paint);
@@ -156,34 +153,24 @@ export class Stage {
     }
     const rigMesh = new Mesh(rig.build(), this.paint);
 
-    // Beams: hollow cones, their aim worked out in the vertex shader.
+    // Beams: hollow cones, their aim worked out in the vertex shader. Only the near skin is drawn: half the pixels to blend.
     const pos: number[] = [], tag: number[] = [], SEG = BEAM_SEG;
     for (let i = 0; i < SPOTS + FREE_BEAMS; i++) for (let s = 0; s < SEG; s++) {
       const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
-      for (const [a, l] of [[a0, 0], [a0, 1], [a1, 1], [a0, 0], [a1, 1], [a1, 0]]) { pos.push(Math.cos(a), l, Math.sin(a)); tag.push(i, s); }
+      for (const [a, l] of [[a0, 0], [a1, 1], [a0, 1], [a0, 0], [a1, 0], [a1, 1]]) { pos.push(Math.cos(a), l, Math.sin(a)); tag.push(i, s); }
     }
     const cones = new BufferGeometry();
     cones.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); cones.setAttribute("aBeam", new BufferAttribute(new Float32Array(tag), 2));
-    this.beams = new Mesh(cones, this.keep(shader(shared, BEAM_V, BEAM_F, { uPhase: this.u.uPhase, uOn: this.u.uOn, uWide: this.u.uWide, uCols: { value: look.beams.map((c) => rgb(c)) } }, { transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide })));
+    this.beams = new Mesh(cones, this.keep(shader(shared, BEAM_V, BEAM_F, { uPhase: this.u.uPhase, uOn: this.u.uOn, uWide: this.u.uWide, uCols: { value: look.beams.map((c) => rgb(c)) } }, { transparent: true, depthWrite: false, blending: AdditiveBlending })));
     this.beams.frustumCulled = false; this.beams.renderOrder = 5;
 
-    // The vignette: one triangle over everything.
-    const tri = new BufferGeometry();
-    tri.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    this.vignette = new Mesh(tri, this.keep(shader(shared, /* glsl */ `varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-      /* glsl */ `uniform float uVig; uniform vec2 uCenter; uniform vec2 uAspect; varying vec2 vP; void main() { float d = length((vP - uCenter) * uAspect); gl_FragColor = vec4(0.0, 0.0, 0.0, uVig * smoothstep(0.45, 1.5, d)); }`,
-      { uVig: this.u.uVig, uCenter: this.u.uCenter, uAspect: { value: new Vector2(1, 1) } }, { transparent: true, depthTest: false, depthWrite: false })));
-    this.vignette.frustumCulled = false; this.vignette.renderOrder = 50;
-
-    this.group.add(sky, floor, curtain, rigMesh, this.beams, this.vignette);
+    this.group.add(sky, floor, curtain, rigMesh, this.beams);
     this.setRows(3);
   }
   private keep(m: ShaderMaterial): ShaderMaterial { this.mats.push(m); return m; }
 
-  /** The vignette is round on the screen whatever its shape. */
-  resize(w: number, h: number): void { (this.vignette.material as ShaderMaterial).uniforms.uAspect.value.set(Math.max(1, w / h), Math.max(1, h / w)); }
   /** Extras that go first when the phone struggles. */
-  setLevel(level: number): void { this.vignette.visible = level > 0; this.u.uGloss.value = level > 0 ? 1 : 0.6; this.beams.geometry.setDrawRange(0, level > 0 ? Infinity : (SPOTS + FREE_BEAMS / 2) * BEAM_SEG * 6); }
+  setLevel(level: number): void { this.u.uGloss.value = level > 0 ? 1 : 0.6; this.beams.geometry.setDrawRange(0, level > 0 ? Infinity : (SPOTS + FREE_BEAMS / 2) * BEAM_SEG * 6); }
 
   /** Builds the steps: as many rows as people need, plus the stairs up the middle. */
   setRows(rows: number): void {

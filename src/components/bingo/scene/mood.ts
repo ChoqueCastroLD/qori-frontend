@@ -12,14 +12,14 @@ import { Machine, OUTLET, POP } from "./machine";
 import type { Now } from "./now";
 import type { Particles } from "./particles";
 import { Sign } from "./sign";
-import type { Glows } from "./sprites";
+import type { Glows, Ring } from "./sprites";
 import { RIG, SIGN, type Stage } from "./stage";
 
 const WARM = new Color(1, 0.74, 0.38), WHITE = new Color(1, 1, 1), GOLD = rgb("#ffc93c");
 const LETTER = LETTERS.map((_, i) => Sign.color(i));
 const NUMBER_HIT = REVEAL.number + 40;
 
-export interface Parts { shared: Shared; look: Look; stage: Stage; sign: Sign; machine: Machine; crowd: Crowd; finale: Finale; glows: Glows; particles: Particles; }
+export interface Parts { shared: Shared; look: Look; stage: Stage; sign: Sign; machine: Machine; crowd: Crowd; finale: Finale; glows: Glows; ring: Ring; particles: Particles; }
 /** What the rest of the frame brings to the desk. */
 export interface Desk {
   /** Who is pointed out from the panels (index in the crowd, or -1), who just sat down and when. */
@@ -37,7 +37,7 @@ export class Mood {
   constructor(private parts: Parts) { this.hall = rgb(parts.look.hall); this.beams = parts.look.beams.map((b) => rgb(b)); }
 
   update(now: Now, desk: Desk): void {
-    const { shared, look, stage, sign, machine, crowd, finale, glows, particles } = this.parts, { amb, dt, t, calm } = now, F = now.party, E = now.entrance;
+    const { shared, look, stage, sign, machine, crowd, finale, glows, ring, particles } = this.parts, { amb, dt, t, calm } = now, F = now.party, E = now.entrance;
     const lobby = now.stage === "lobby", playing = !lobby && F < 0, revealing = t < REVEAL.end, li = now.n ? LETTERS.indexOf(letterOf(now.balls[now.n - 1])) : 0;
 
     // ---- how tense it is
@@ -84,7 +84,6 @@ export class Mood {
     stage.u.uOn.value = on * (1 - dark) * (1 - 0.45 * T) * (calm ? 0.6 : 1) * (F > PARTY.crown ? 1.25 : 1);
     stage.u.uWide.value = lerp(1.7, 1.0, T);
     stage.u.uPhase.value += dt * (calm ? 0.05 : lobby ? 0.18 : F > PARTY.crown ? lerp(1.5, 0.6, ramp(PARTY.crown + 6000, PARTY.settle, F)) : 0.34 + 0.3 * cheer);
-    stage.u.uVig.value = 0.3 + 0.42 * T + 0.35 * dark + 0.2 * opening;
 
     // ---- follow spots: 0 for whoever is pointed out or just sat down, 1 to 3 for the finale or the tension
     const pos = shared.uSpotPos.value, col = shared.uSpotCol.value;
@@ -107,25 +106,26 @@ export class Mood {
     for (let i = 0; i < 5; i++) { const g = sign.glow.value[i]; glows.add(this.p.set((i - 2) * SIGN.pitch, SIGN.y, SIGN.z - 0.4), 1.9 + g * 0.6, LETTER[i], 0.06 * g + Math.max(0, g - 1) * 0.45); }
     for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2 + 0.4; glows.add(this.p.set(Math.sin(a) * RIG.radius, RIG.y - 0.6, Math.cos(a) * RIG.radius), 1.3, this.beams[j % 4], 0.5 * ramp(j / 8, j / 8 + 0.12, stage.u.uOn.value * 1.12), 0.5); }
     // The globe is lit from inside: brighter when the air blows.
-    glows.add(this.p.set(0, 3.3, 0), 2.4, this.c.setRGB(1, 0.92, 0.7), (0.04 + 0.07 * machine.air) * (0.4 + 0.6 * Math.min(1, level)));
+    glows.add(this.p.set(0, 3.3, 0), 1.9, this.c.setRGB(1, 0.92, 0.7), (0.04 + 0.07 * machine.air) * (0.4 + 0.6 * Math.min(1, level)));
     if (revealing) {
       const hero = machine.hero, shotK = ramp(POP - 40, POP + 30, t) * (1 - ramp(POP + 30, POP + 330, t));
       glows.add(OUTLET, 1.8, WHITE, shotK * 0.55, 0.6);
       // A halo in its letter's colour while it is held up, and the hit of light when the number shows.
       const held = ramp(REVEAL.letter - 200, REVEAL.letter + 100, t) * (1 - ramp(REVEAL.call + 100, REVEAL.call + 500, t)), hit = Math.sin(sat((t - NUMBER_HIT) / 600) ** 0.6 * Math.PI);
       // Both in the letter's colour and no wider than a halo: the hall stays readable behind.
-      glows.add(hero.pos, hero.r * 2.3, tint, held * 0.4);
-      glows.add(hero.pos, hero.r * (calm ? 2.6 : 3.1), this.c.copy(tint).lerp(WHITE, 0.35), hit * (calm ? 0.2 : 0.5), calm ? 0 : 0.8);
-      if (!calm && t > NUMBER_HIT && t < NUMBER_HIT + 600) glows.add(hero.pos, hero.r * 4, tint, 0.55, 2 + (t - NUMBER_HIT) / 600);
+      // One sprite for both, close to the lens as it is: every extra layer there is paid in pixels.
+      glows.add(hero.pos, hero.r * 2.4, this.c.copy(tint).lerp(WHITE, 0.3 * hit), held * 0.4 + hit * (calm ? 0.15 : 0.45), calm ? 0 : hit * 0.8);
+      const open = (t - NUMBER_HIT) / 600;
+      ring.set(hero.pos, hero.r * (1.4 + 2.4 * open), tint, calm || open < 0 || open > 1 ? 0 : 0.6 * (1 - open));
       particles.hold(0, hero.pos.x, hero.pos.y, hero.pos.z, t >= NUMBER_HIT ? (t - NUMBER_HIT) / 1000 : -1, tint, hero.r * (calm ? 0.9 : 1.5));
-    } else particles.hold(0, 0, 0, 0, -1, WHITE, 1);
+    } else { particles.hold(0, 0, 0, 0, -1, WHITE, 1); ring.set(OUTLET, 1, WHITE, 0); }
     if (who >= 0) { crowd.head(who, this.p); glows.add(this.p, 1.5, WHITE, 0.35 * Math.min(1, k0), 0.4); }
     // The winners: light behind them, a flare as the crown lands.
     for (let j = 0; j < Math.min(4, finale.count); j++) {
       const star = finale.stars[j], crowned = F - PARTY.crown;
       this.p.copy(star.pos); this.p.y -= 0.45 * star.size; this.p.z -= 0.5;
-      glows.add(this.p, star.size * 1.25, GOLD, 0.28 * finale.lift * (0.85 + 0.15 * Math.sin(amb * 2)), 0.6);
-      if (crowned > 0 && crowned < 900) glows.add(this.p, star.size * 1.7, GOLD, (calm ? 0.2 : 0.5) * Math.sin((crowned / 900) * Math.PI), calm ? 0 : 1);
+      const flare = crowned > 0 && crowned < 900 ? Math.sin((crowned / 900) * Math.PI) : 0;
+      glows.add(this.p, star.size * (1 + 0.25 * flare), GOLD, 0.26 * finale.lift * (0.85 + 0.15 * Math.sin(amb * 2)) + flare * (calm ? 0.15 : 0.4), calm ? 0 : 0.5 + 0.4 * flare);
       if (j === 0) particles.hold(1, star.pos.x, star.pos.y, star.pos.z, crowned >= 0 ? crowned / 1000 : -1, GOLD, calm ? 1.2 : 2.2);
     }
     if (!finale.count) particles.hold(1, 0, 0, 0, -1, GOLD, 1);

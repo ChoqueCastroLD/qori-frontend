@@ -19,8 +19,8 @@ export class Rig {
   readonly camera = new PerspectiveCamera();
   /** Where the ball being revealed is held, and the radius that makes it the right size on screen. */
   readonly anchor = new Vector3(); anchorR = 0.4;
-  /** Device pixels a unit takes at distance 1; the middle of the free area in clip space. */
-  scale = 800; readonly center = { x: 0, y: 0 };
+  /** Device pixels a unit takes at distance 1. */
+  scale = 800;
   private w = 1; private h = 1; private ratio = 1;
   private insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   // The free area, eased so a panel opening doesn't make the picture jump.
@@ -91,7 +91,6 @@ export class Rig {
     this.proj.makePerspective(-this.cx * s, (w - this.cx) * s, this.cy * s, -(h - this.cy) * s, NEAR, FAR);
     this.camera.projectionMatrix.copy(this.proj); this.camera.projectionMatrixInverse.copy(this.proj).invert();
     this.scale = this.ratio / lens;
-    this.center.x = (this.cx / w) * 2 - 1; this.center.y = 1 - (this.cy / h) * 2;
     const phi = Math.max(0.05, Math.min(1.3, c.phi + u.phi)), theta = c.theta + u.theta, d = c.dist * u.zoom;
     this.camera.position.set(c.x + d * Math.sin(theta) * Math.cos(phi), c.y + d * Math.sin(phi), c.z + d * Math.cos(theta) * Math.cos(phi));
     this.camera.lookAt(c.x, c.y, c.z);
