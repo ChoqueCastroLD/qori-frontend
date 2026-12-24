@@ -64,7 +64,7 @@ export function ChatView({ messages, closed, ready, me, send, remove, elimNumber
 
   return (
     <section aria-label="Chat" className={`card relative flex flex-col overflow-hidden ${height}`}>
-      <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+      <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
         {closed ? <Icon name="chat" className="h-4 w-4 text-slate-400" /> : <span className="live-dot text-emerald-600" />}
         <h3 className="font-bold text-slate-900">{closed ? "Lo que se dijo" : "Chat en vivo"}</h3>
       </header>
@@ -72,16 +72,16 @@ export function ChatView({ messages, closed, ready, me, send, remove, elimNumber
         {messages.length === 0 && <p className="pt-10 text-center text-sm text-slate-500">{!ready ? "Cargando mensajes" : closed ? "Nadie escribió en este sorteo." : "Nadie ha escrito todavía. Rompe el hielo."}</p>}
         {messages.map((m) => <Message key={m.id} m={m} out={elimNumbers} paid={paid} mine={!!me && m.userId === me.id} onRemove={me?.role === "ADMIN" && remove ? () => remove(m.id) : undefined} />)}
       </div>
-      {unseen > 0 && <button type="button" onClick={() => { atEnd.current = true; setUnseen(0); box.current!.scrollTop = box.current!.scrollHeight; }} className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-lift">{unseen === 1 ? "1 mensaje nuevo" : `${unseen} mensajes nuevos`}</button>}
-      <footer className="border-t border-slate-100 p-3">
+      {unseen > 0 && <button type="button" onClick={() => { atEnd.current = true; setUnseen(0); box.current!.scrollTop = box.current!.scrollHeight; }} className="animate-rise absolute bottom-20 left-1/2 -ml-16 w-32 rounded-lg bg-slate-900 py-2 text-center text-xs font-bold text-white shadow-pop">{unseen === 1 ? "1 mensaje nuevo" : `${unseen} mensajes nuevos`}</button>}
+      <footer className="border-t border-slate-200 p-3">
         {onReact && me && !closed && <div role="group" aria-label="Reaccionar" className="-mt-1 mb-2 flex justify-between">{REACTIONS.map((r) => <button key={r} type="button" onClick={() => onReact(r)} aria-label={`Reaccionar con ${r}`} className="rounded-lg px-1 py-0.5 text-xl transition hover:scale-125 active:scale-95">{r}</button>)}</div>}
         {closed ? <p className="py-1 text-center text-sm text-slate-500">El chat ya cerró.</p>
           : me ? (
             <form onSubmit={submit}>
               {err && <p role="alert" className="mb-2 text-sm font-medium text-red-700">{err}</p>}
               <div className="flex gap-2">
-                <input ref={typed} value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} maxLength={300} placeholder="Escribe un mensaje" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" className="field py-2.5" />
-                <button disabled={busy || !text.trim()} aria-label="Enviar" className="btn btn-primary w-12 shrink-0 px-0"><Icon name="send" className="h-5 w-5" /></button>
+                <input ref={typed} value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} maxLength={300} placeholder="Escribe un mensaje" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" className="field" />
+                <button disabled={busy || !text.trim()} aria-label="Enviar" className="btn btn-primary w-12 px-0"><Icon name="send" className="h-5 w-5" /></button>
               </div>
             </form>
           ) : me === null ? <a href={loginHref()} className="btn btn-line w-full">Entra para escribir</a> : <div className="h-11" />}

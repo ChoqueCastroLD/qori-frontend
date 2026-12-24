@@ -83,13 +83,13 @@ export default function DrawStage(p: Props) {
     ];
     const current = steps.findIndex(([done]) => !done);
     return (
-      <div className="qori-glow rounded-3xl bg-slate-900 p-6 text-white" role="status">
-        <p className="flex items-center gap-2 text-sm font-bold text-gold-300"><span className="live-dot" /> Está por empezar</p>
+      <div className="stage qori-glow rounded-3xl p-5 sm:p-6" role="status">
+        <p className="t-label flex items-center gap-2 text-gold-300"><span className="live-dot" /> Está por empezar</p>
         <ol className="mt-5 space-y-4">
           {steps.map(([done, t, d], i) => (
             <li key={i} className={`flex gap-3 transition-opacity ${i > current ? "opacity-45" : ""}`}>
               <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-400 text-slate-900" : i === current ? "border-2 border-gold-300 border-t-transparent animate-spin" : "border-2 border-white/25"}`}>{done && <Icon name="check" className="h-3.5 w-3.5" />}</span>
-              <span><strong className="block">{t}</strong><span className="text-sm text-white/65">{d}</span></span>
+              <span><strong className="block">{t}</strong><span className="text-sm text-white/75">{d}</span></span>
             </li>
           ))}
         </ol>
@@ -98,21 +98,21 @@ export default function DrawStage(p: Props) {
   }
 
   if (soon) return (
-    <div className="qori-glow rounded-3xl bg-slate-900 p-6 text-center text-white">
-      <p className="text-sm font-bold text-gold-300">Empieza en</p>
+    <div className="stage qori-glow rounded-3xl p-5 text-center sm:p-6">
+      <p className="t-label text-gold-300">Empieza en</p>
       <div key={Math.ceil(left / 1000)} className="nums qori-pop font-display text-8xl font-extrabold leading-none">{Math.ceil(left / 1000)}</div>
-      <p className="mt-2 text-sm text-white/70">No cierres esta página: el show arranca solo.</p>
+      <p className="mt-2 text-sm text-white/75">No cierres esta página: el show arranca solo.</p>
       {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className="btn btn-gold mt-4 w-full">Entrar a la sala</a>}
     </div>
   );
 
   return (
-    <div className="card p-5 sm:p-6">
-      <p className="mb-3 text-sm font-semibold text-slate-500">Se sortea en vivo en</p>
-      <Countdown to={p.closesAt} />
-      <p className="mt-4 text-sm text-slate-600 first-letter:uppercase">{now ? localDate(p.closesAt) : "\u00a0"}</p>
-      {left <= 300_000 && <p className="mt-3 rounded-xl bg-gold-50 px-3.5 py-2.5 text-sm font-semibold text-gold-800">Falta muy poco. Deja esta página abierta.</p>}
-      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className={`btn mt-4 w-full ${left <= 900_000 ? "btn-dark" : "btn-line"}`}><Icon name="users" className="h-4.5 w-4.5" /> {left <= 900_000 ? "Entrar a la sala" : "Ver la sala"}</a>}
+    <div className="stage stage-beams rounded-3xl p-5 sm:p-6">
+      <p className="t-label mb-3 text-gold-300">Se sortea en vivo en</p>
+      <Countdown to={p.closesAt} tone="dark" />
+      <p className="mt-4 text-sm text-white/80 first-letter:uppercase">{now ? localDate(p.closesAt) : "\u00a0"}</p>
+      {left <= 300_000 && <p className="mt-3 rounded-xl bg-gold-400 px-3.5 py-2.5 text-sm font-bold text-slate-950">Falta muy poco. Deja esta página abierta.</p>}
+      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className={`btn mt-4 w-full ${left <= 900_000 ? "btn-gold" : "btn-dim"}`}><Icon name="users" className="h-4.5 w-4.5" /> {left <= 900_000 ? "Entrar a la sala" : "Ver la sala"}</a>}
     </div>
   );
 }

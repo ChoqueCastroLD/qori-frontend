@@ -8,6 +8,7 @@ import { serverNow, timeLeft, localDate } from "../lib/time";
 import { rafflesStore } from "../lib/rafflesStore";
 import { linkPush } from "../lib/push";
 import { holdStill } from "./steady";
+import { watchMotion } from "./motion";
 
 const all = <T extends HTMLElement>(sel: string) => document.querySelectorAll<T>(sel);
 
@@ -82,6 +83,7 @@ function eachPage() {
   captureRef();
   tick();
   localizeDates();
+  watchMotion();
 }
 
 const w = window as any;

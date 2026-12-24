@@ -24,26 +24,29 @@ export default function SoonBar({ initial, at, page }: { /** What the server kne
   }, []);
 
   const on = liveRaffles(raffles)[0];
+  const strip = "flex h-10 items-center justify-center gap-2.5 px-4 text-sm transition-colors";
   if (on) {
     if (path === raffleHref(on) || path === `/sorteos/${on.slug}`) return null;
     return (
-      <aside aria-label="En vivo ahora"><a href={raffleHref(on)} className="flex items-center justify-center gap-2.5 bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">
+      <aside aria-label="En vivo ahora"><a href={raffleHref(on)} className={`${strip} bg-red-600 font-semibold text-white hover:bg-red-700`}>
         <span className="live-dot" />
         <span className="truncate"><strong>En vivo:</strong> {on.title}</span>
-        <span className="shrink-0 rounded-full bg-white px-3 py-0.5 text-xs font-bold text-red-700">Entrar</span>
+        <span className="tag shrink-0 bg-white text-red-700">Entrar</span>
       </a></aside>
     );
   }
   const next = openByClosing(raffles)[0];
-  if (!next || path === `/sorteos/${next.slug}`) return null;
+  // The home page already opens with it.
+  if (!next || path === "" || path === `/sorteos/${next.slug}`) return null;
   const t = partsUntil(next.closesAt, now);
   if (t.total > 7 * 86400) return null; // a week away isn't news
   const urgent = t.total <= 600;
   return (
-    <aside aria-label="Próximo sorteo"><a href={`/sorteos/${next.slug}`} className={`flex items-center justify-center gap-2 px-4 py-2 text-sm transition ${urgent ? "bg-gold-400 text-slate-900 hover:bg-gold-300" : "bg-slate-900 text-white hover:bg-slate-800"}`}>
-      <Icon name="clock" className={`h-4 w-4 ${urgent ? "" : "text-emerald-300"}`} />
+    <aside aria-label="Próximo sorteo"><a href={`/sorteos/${next.slug}`} className={`${strip} ${urgent ? "bg-gold-400 text-slate-950 hover:bg-gold-300" : "bg-night-900 text-white hover:bg-night-800"}`}>
+      <Icon name="clock" className={`h-4 w-4 ${urgent ? "" : "text-gold-300"}`} />
       <span className="truncate font-semibold">{next.title}</span>
-      <span className={`nums shrink-0 font-bold ${urgent ? "" : "text-emerald-300"}`}>{t.d > 0 ? `${t.d} d ${pad(t.h)}:${pad(t.m)}` : `${pad(t.h)}:${pad(t.m)}:${pad(t.s)}`}</span>
+      <span className={`nums shrink-0 font-display font-bold ${urgent ? "" : "text-gold-300"}`}>{t.d > 0 ? `${t.d} d ${pad(t.h)}:${pad(t.m)}` : `${pad(t.h)}:${pad(t.m)}:${pad(t.s)}`}</span>
+      <Icon name="chevron-right" className="h-4 w-4 shrink-0 opacity-70" />
     </a></aside>
   );
 }

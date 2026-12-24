@@ -22,7 +22,7 @@ const steps = [
       <div class="min-w-0 flex-1">
         <h3 class="font-sans font-bold text-slate-900">{s.t}</h3>
         <p class="mt-1 text-[0.9375rem] leading-relaxed text-slate-600">{s.d}</p>
-        {s.v && <details class="mt-1.5"><summary class="text-sm font-semibold text-emerald-800 hover:underline">{s.k}</summary><code class="mt-1.5 block select-all break-all rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">{s.v}</code></details>}
+        {s.v && <details class="mt-1.5"><summary class="inline-flex min-h-9 items-center text-sm font-bold text-emerald-800 underline-offset-2 hover:underline">{s.k}</summary><code class="mt-1.5 block select-all break-all rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">{s.v}</code></details>}
       </div>
     </li>
   ))}
