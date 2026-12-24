@@ -57,7 +57,7 @@ export function useTape(game: Game, o: TapeOptions): { room: Room; /** The momen
 
   const told = useMemo(() => {
     const memo: Moment[][] = [], scene = (k: number) => ({ players: frame(k).players, meId: o.meId });
-    return (i: number) => (memo[i] ??= momentsOf({ index: i, number: game.balls[i], at: iso(out(i) + REVEAL.call * scale), had: perNumber[game.balls[i]] ?? 0, before: scene(i), after: scene(i + 1) }));
+    return (i: number) => (memo[i] ??= momentsOf({ balls: upTo(i + 1), at: iso(out(i) + REVEAL.call * scale), had: perNumber[game.balls[i]] ?? 0, before: scene(i), after: scene(i + 1) }));
   }, [game, o.meId]);
   const moments = useMemo(() => waiting ? [] : [startMoment(iso(before), game.players.length, game.cards.length), ...Array.from({ length: n }, (_, i) => told(i)).flat(), ...(finished ? [endMoment(iso(end), o.winners)] : [])], [told, n, finished, waiting]);
 

@@ -31,7 +31,7 @@ export interface MyWin { shareUsd: number; claimCodes: string[]; prizeStatus: st
 /** Something that just happened, in words. Shown between the chat's messages. */
 export interface Moment {
   id: string; /** ISO, to place it among the messages. */ at: string;
-  kind: "start" | "ball" | "near" | "lead" | "mine" | "join" | "bingo";
+  kind: "start" | "ball" | "near" | "lead" | "mine" | "note" | "join" | "bingo";
   text: string;
   /** For a ball: which one, and how many cards had it. */
   ball?: Ball; cards?: number;

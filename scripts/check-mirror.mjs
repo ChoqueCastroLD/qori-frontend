@@ -13,7 +13,7 @@ for (const [mine, theirs] of [["src/lib/fair/show.ts", "src/show.ts"], ["src/lib
 }
 
 const { generateShowFor } = await import(`${api}/src/show.ts`);
-const { stageMs, showDurationMs } = await import(`${api}/src/lib/showTiming.ts`);
+const { bingoLetterMs, stageMs, showDurationMs } = await import(`${api}/src/lib/showTiming.ts`);
 const { stagePlan, timelineOf } = await import(resolve("src/components/show/timeline.ts"));
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 let shows = 0, off = 0;
@@ -24,4 +24,6 @@ for (const N of [1, 2, 3, 5, 9, 16, 19, 20, 33, 77, 250, 900]) for (const W of [
   else if (Math.abs(showDurationMs(show) - 1500 - timelineOf(show.stages).ms) > 0.001) off++;
 }
 report(off === 0, `duración de ${shows} shows (${off} distintos)`);
+const { REVEAL, scaleFor } = await import(resolve("src/components/bingo/clock.ts"));
+report([6, 8, 10, 18, 60].every((s) => Math.abs(bingoLetterMs(s * 1000) - REVEAL.letter * scaleFor(s * 1000)) < 0.001), "cuándo se ve la letra de una bola de bingo");
 process.exit(bad ? 1 : 0);
