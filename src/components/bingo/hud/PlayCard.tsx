@@ -1,92 +1,68 @@
-import { useRef, useState, type PointerEvent } from "react";
+import type { KeyboardEvent } from "react";
 import Icon from "../../Icon";
-import { columnsOf, LETTER_COLORS, LETTERS, missingOf, type MyCard } from "../types";
+import { columnsOf, LETTER_COLORS, LETTERS } from "../types";
+import { useUi } from "./ctx";
+import { INK } from "./kit";
+import type { Ranked } from "./useGame";
 
-interface Props {
-  card: MyCard; drawn: Set<number>; last: number | null; finished: boolean;
-  /** What the player drew on it: lines over called cells, circles on awaited ones. */
-  daubs: Set<string>; circles: Set<string>; onCell: (n: number) => void;
-}
-export const markKey = (seq: number, n: number) => `${seq}:${n}`;
-
-/** What's left, said the way a player thinks about it. */
+/** What a card is missing, said the way a player thinks about it. */
 export function leftText(missing: number[], finished: boolean): string {
   if (!missing.length) return "Tarjeta llena";
-  if (finished) return missing.length === 1 ? `Le faltó el ${missing[0]}` : `Le faltaron ${missing.length}`;
-  return missing.length === 1 ? `Solo falta el ${missing[0]}` : missing.length <= 3 ? `Faltan ${missing.slice(0, -1).join(", ")} y ${missing.at(-1)}` : `Faltan ${missing.length}`;
+  if (finished) return missing.length === 1 ? `Faltó solo el ${missing[0]}` : `Faltaron ${missing.length}`;
+  return missing.length === 1 ? `Ganas con el ${missing[0]}` : missing.length <= 3 ? `Faltan ${missing.slice(0, -1).join(", ")} y ${missing.at(-1)}` : `Faltan ${missing.length}`;
+}
+type Cell = "ask" | "hand" | "soft" | "win" | "need" | "miss" | "plain";
+const SAYS: Record<Cell, string> = { ask: "acaba de salir, tócalo para sellarlo", hand: "sellado", soft: "ya salió", win: "con este ganas", need: "te falta", miss: "no salió", plain: "" };
+
+/** Arrows move inside the card, so the keyboard crosses it in one Tab. */
+function onArrows(e: KeyboardEvent<HTMLDivElement>) {
+  const step: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }, d = step[e.key], at = (e.target as HTMLElement).dataset.at;
+  if (!d || !at) return;
+  e.preventDefault();
+  let [r, c] = at.split(",").map(Number);
+  for (let i = 0; i < 2; i++) { // twice: the free centre isn't a button
+    r += d[0]; c += d[1];
+    const next = e.currentTarget.querySelector<HTMLElement>(`[data-at="${r},${c}"]`);
+    if (next) return next.focus();
+  }
 }
 
-/** One card in play. Cells mark themselves; tapping them is only for fun. */
-export function PlayCard({ card, drawn, last, finished, daubs, circles, onCell, header }: Props & { header?: React.ReactNode }) {
-  const cols = columnsOf(card), missing = missingOf(card, drawn), near = missing.length <= 3 && !finished;
+/**
+ * One of my cards: paper, and ink. A called number lights up asking for its
+ * stamp; whoever doesn't tap loses nothing, it stamps itself with the next ball.
+ */
+export default function PlayCard({ item, best, lone }: { item: Ranked; /** The closest of several. */ best?: boolean; /** Not mine to play: the card that won. */ lone?: { drawn: Set<number>; last: number | null } }) {
+  const { room, game, stamps } = useUi(), { card, missing } = item, cols = columnsOf(card);
+  const over = room.status === "finished" || !!lone, drawn = lone?.drawn ?? game.drawn, playing = room.status === "drawing" && !lone;
+  // Being shown right now, or the last one called: the one whose ink is still wet.
+  const wet = lone ? lone.last : room.ball && (room.phase === "number" || room.phase === "call") ? room.ball.number : room.phase === null ? (room.balls.at(-1) ?? null) : null;
+  const ask = playing && stamps.waiting !== null && cols.some((col) => col.includes(stamps.waiting)) ? stamps.waiting : null;
+  const hot = !over && missing.length <= 3, full = !missing.length;
+  const kind = (n: number): Cell => n === ask ? "ask" : !lone && stamps.mine.has(n) ? "hand" : drawn.has(n) ? "soft" : over ? "miss" : !playing ? "plain" : missing.length === 1 ? "win" : hot ? "need" : "plain";
+  const tap = (n: number, k: Cell) => { if (k === "ask") stamps.stamp(n); else if (k === "plain" || k === "need" || k === "win") stamps.circle(card.seq, n); };
+
   return (
-    <div className={`pointer-events-auto select-none rounded-2xl bg-white p-2.5 shadow-lift ${near ? "ring-3 ring-gold-400" : ""}`}>
-      {header ?? <p className="mb-1.5 px-0.5 text-sm font-bold text-slate-900">Tarjeta {card.seq}</p>}
-      <div className="grid grid-cols-5 gap-1">
-        {LETTERS.map((L, c) => { const full = cols[c].every((v) => v === null || drawn.has(v)); return <span key={L} className={`flex h-7 items-center justify-center rounded-lg font-display font-extrabold ${full ? "text-white" : "bg-slate-100 text-slate-500"}`} style={full ? { background: LETTER_COLORS[L] } : undefined}>{L}</span>; })}
+    <div role="group" aria-label={`Tarjeta ${card.seq}. ${leftText(missing, over)}`} className="hall-card" data-hot={hot || undefined} data-full={(over && full) || undefined} data-ask={ask !== null || undefined}>
+      <div className="flex h-7 items-center justify-between gap-2 px-0.5 pb-1">
+        <p className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-slate-600">Tarjeta {card.seq}{best && <span className="flex items-center gap-0.5 rounded-full bg-slate-900 px-1.5 py-px text-[0.6875rem] font-bold text-gold-300"><Icon name="star" className="h-2.5 w-2.5" />mejor</span>}</p>
+        {ask !== null ? <p key={ask} className="hall-pop truncate rounded-full bg-slate-900 px-2.5 py-0.5 text-[0.8125rem] font-bold text-gold-300">Toca el {ask} o se marca sola</p>
+          : <p className={`nums flex min-w-0 items-center gap-1 truncate font-display text-[0.9375rem] font-extrabold ${full ? "text-emerald-700" : hot ? "text-[#a04a00]" : "text-slate-800"}`}>{hot && <Icon name="fire" className="h-4 w-4 shrink-0" />}{leftText(missing, over)}</p>}
+      </div>
+      <div className="grid grid-cols-5 gap-[3px]" onKeyDown={onArrows}>
+        {LETTERS.map((L) => <span key={L} aria-hidden="true" className="flex h-[1.125rem] items-center justify-center rounded-t-md font-display text-[0.8125rem] font-extrabold leading-none" style={{ background: LETTER_COLORS[L], color: INK }}>{L}</span>)}
         {[0, 1, 2, 3, 4].map((r) => cols.map((col, c) => {
           const n = col[r];
-          if (n === null) return <span key="libre" className="flex h-10 w-10 items-center justify-center rounded-lg bg-gold-400 text-slate-900 sm:h-11 sm:w-11"><Icon name="clover" className="h-6 w-6" /></span>;
-          const on = drawn.has(n), key = markKey(card.seq, n);
+          if (n === null) return <span key="libre" aria-label="Centro libre" className="hall-cell" data-k="free"><Icon name="clover" className="h-[58%] w-auto" /></span>;
+          const k = kind(n), circled = (k === "plain" || k === "need") && stamps.circles.has(`${card.seq}:${n}`), won = !!lone && n === lone.last;
           return (
-            <button key={n} type="button" onClick={() => onCell(n)} aria-label={`${n}${on ? ", ya salió" : ""}`} className={`nums relative flex h-10 w-10 items-center justify-center rounded-lg font-bold sm:h-11 sm:w-11 ${on ? "bg-emerald-700 text-white" : near ? "bg-gold-100 text-gold-800 ring-2 ring-gold-400" : "bg-slate-100 text-slate-700"}`}>
-              {on && n === last && <span className="bingo-flash absolute inset-0 rounded-lg ring-4 ring-gold-300" />}
-              {n}
-              {on && daubs.has(key) && <span className="pointer-events-none absolute left-1/2 top-1/2 h-[3px] w-[125%] -translate-x-1/2 -translate-y-1/2 -rotate-[28deg] rounded-full bg-red-500" />}
-              {!on && circles.has(key) && <span className="pointer-events-none absolute inset-[3px] rounded-full ring-2 ring-red-500" />}
+            <button key={n} type="button" data-at={`${r},${c}`} data-k={k} tabIndex={ask !== null ? (k === "ask" ? 0 : -1) : r + c === 0 ? 0 : -1} onClick={() => tap(n, k)} aria-label={`${n}${SAYS[k] && `, ${SAYS[k]}`}${circled ? ", lo esperas" : ""}`} className="hall-cell nums">
+              {(k === "hand" || k === "soft") && <i className="hall-ink" data-wet={n === wet ? k : undefined} data-won={won || undefined} />}
+              <span className="relative">{n}</span>
+              {circled && <i className="hall-circle" />}
             </button>
           );
         }))}
       </div>
-      <p className={`nums mt-2 text-center text-sm font-bold ${!missing.length ? "text-emerald-800" : near ? "text-gold-800" : "text-slate-500"}`}>{leftText(missing, finished)}</p>
     </div>
-  );
-}
-
-/** Drag by a handle, never past the edges of the window. */
-function useDrag() {
-  const [at, setAt] = useState({ x: 0, y: 0 }), box = useRef<HTMLDivElement>(null), from = useRef<{ x: number; y: number; r: DOMRect; px: number; py: number } | null>(null);
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  return {
-    box, style: { transform: `translate(${at.x}px, ${at.y}px)` },
-    handle: {
-      onPointerDown: (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); from.current = { ...at, r: box.current!.getBoundingClientRect(), px: e.clientX, py: e.clientY }; },
-      onPointerMove: (e: PointerEvent) => { const f = from.current; if (f) setAt({ x: f.x + clamp(e.clientX - f.px, -f.r.left, innerWidth - f.r.right), y: f.y + clamp(e.clientY - f.py, -f.r.top, innerHeight - f.r.bottom) }); },
-      onPointerUp: () => { from.current = null; }, onPointerCancel: () => { from.current = null; },
-    },
-  };
-}
-
-/** The same card as a window that can be moved around (desktop). */
-export function FloatingCard({ small, onSmall, onClose, ...p }: Props & { small: boolean; onSmall: () => void; onClose: () => void }) {
-  const drag = useDrag(), tool = "flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200";
-  const header = (
-    <div {...drag.handle} className="mb-1.5 flex cursor-grab touch-none items-center gap-1 pl-0.5 active:cursor-grabbing">
-      <span className="flex-1 text-sm font-bold text-slate-900">Tarjeta {p.card.seq}</span>
-      <button type="button" onClick={onSmall} aria-label={small ? "Mostrar la tarjeta" : "Encoger la tarjeta"} className={tool}><Icon name={small ? "chevron-up" : "minus"} className="h-3.5 w-3.5" /></button>
-      <button type="button" onClick={onClose} aria-label="Cerrar la tarjeta" className={tool}><Icon name="x" className="h-3.5 w-3.5" /></button>
-    </div>
-  );
-  return (
-    <div ref={drag.box} style={drag.style} className="pointer-events-auto">
-      {small ? <div className="w-60 rounded-2xl bg-white p-2.5 shadow-lift">{header}<p className="nums px-0.5 text-sm font-semibold text-slate-600">{leftText(missingOf(p.card, p.drawn), p.finished)}</p></div> : <PlayCard {...p} header={header} />}
-    </div>
-  );
-}
-
-/** Every card at a glance, best first. */
-export function CardPicker({ cards, drawn, open, onPick, row }: { cards: MyCard[]; drawn: Set<number>; open: number[]; onPick: (seq: number) => void; row?: boolean }) {
-  return (
-    <ul className={`pointer-events-auto ${row ? "scroll-x gap-2 px-3 py-1" : "scrollbar-thin grid max-h-[42vh] grid-cols-3 gap-2 overflow-y-auto p-1"}`}>
-      {cards.map((c) => {
-        const on = open.includes(c.seq), left = missingOf(c, drawn).length;
-        return (
-          <li key={c.seq}><button type="button" onClick={() => onPick(c.seq)} aria-pressed={on} aria-label={`Tarjeta ${c.seq}, faltan ${left}`} className={`flex w-full flex-col items-center gap-1.5 rounded-xl p-2 transition ${on ? "bg-white" : "bg-slate-900/75 hover:bg-slate-900/90"}`}>
-            <span className="grid grid-cols-5 gap-[3px]" aria-hidden="true">{[0, 1, 2, 3, 4].map((r) => columnsOf(c).map((col, k) => <span key={`${r}${k}`} className={`h-[7px] w-[7px] rounded-[2px] ${col[r] === null ? "bg-gold-400" : drawn.has(col[r]!) ? (on ? "bg-emerald-600" : "bg-emerald-400") : on ? "bg-slate-200" : "bg-white/25"}`} />))}</span>
-            <span className={`nums text-xs font-bold ${left <= 3 ? (on ? "text-gold-700" : "text-gold-300") : on ? "text-slate-600" : "text-white/80"}`}>{left ? `faltan ${left}` : "llena"}</span>
-          </button></li>
-        );
-      })}
-    </ul>
   );
 }

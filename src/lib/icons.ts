@@ -4,6 +4,7 @@ export const ICONS: Record<string, string> = {
   clock: '<path d="M12 8v4l2.5 2.5"/><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>',
   refresh: '<path d="M4 5v5h5"/><path d="M20 19v-5h-5"/><path d="M5.5 9.5A7 7 0 0 1 18 8l2 2M4 14l2 2A7 7 0 0 0 18.5 14.5"/>',
   "arrow-right": '<path d="M4 12h16m0 0-5-5m5 5-5 5"/>',
+  camera: '<path d="M4 8a1 1 0 0 1 1-1h2.5l1.5-2h6l1.5 2H19a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Z"/><circle cx="12" cy="13" r="3.5"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   ticket: '<path d="M4 8V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M15 4v2m0 4v2m0 4v2"/>',
   lock: '<path d="M8 11V7a4 4 0 1 1 8 0v4"/><path d="M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/>',
