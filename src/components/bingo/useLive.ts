@@ -74,9 +74,13 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
     const off = hub.on((e) => {
       if ("t" in e) { if (e.t === "viewers" && e.slug === slug) setViewers(e.count); else if (e.t === "raffles" && !game.current) later(Math.random() * 800); }
       // Somebody got in, or it's starting: only matters while we wait.
-      else if (e.slug === slug && !game.current) later("draw" in e ? 0 : Math.random() * 1200);
+      else if (e.slug === slug && !game.current) later(Math.random() * ("draw" in e ? 400 : 1200));
     });
-    return () => { gone = true; window.clearTimeout(timer); off(); };
+    // Back to the tab, or to the network: a phone may have been asleep for ten balls.
+    const back = () => { if (!document.hidden && !(game.current?.over && goodbye > 2)) later(0); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
+    return () => { gone = true; window.clearTimeout(timer); off(); document.removeEventListener("visibilitychange", back); window.removeEventListener("online", back); };
   }, [slug]);
 
   const read = (): Pulse | null => {
