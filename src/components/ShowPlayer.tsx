@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import Icon from "./Icon";
 import Avatar from "./ui/Avatar";
 import RaffleChat from "./RaffleChat";
@@ -19,12 +19,15 @@ import { syncClock } from "../lib/time";
 import { GAME_DESC, GAME_ICON, GAME_LABEL, num } from "../lib/format";
 import { useMe, useWakeLock } from "./ui/hooks";
 
-// Games of past raffles: loaded only when one of their replays is opened.
-const GAMES: Record<string, ComponentType<GameProps>> = {
-  ROCKETS: RocketsGame, BOMBS: BombsGame, ROULETTE: RouletteGame,
-  ELIMINATION: lazy(() => import("./show/EliminationGame")), SQUID: lazy(() => import("./show/SquidGame")), HORSE_RACE: lazy(() => import("./show/HorseRaceGame")),
-  DIGIT_REVEAL: lazy(() => import("./show/DigitRevealGame")), ICE_FLOOR: lazy(() => import("./show/IceFloorGame")), MUSICAL_CHAIRS: lazy(() => import("./show/MusicalChairsGame")),
+const GAMES: Record<string, ComponentType<GameProps>> = { ROCKETS: RocketsGame, BOMBS: BombsGame, ROULETTE: RouletteGame };
+// Games of past raffles: loaded only when one of their replays is opened, all
+// of them before showing anything. One that arrives later changes the height of
+// the stage, and the play button moves away from the finger.
+const OLD: Record<string, () => Promise<{ default: ComponentType<GameProps> }>> = {
+  ELIMINATION: () => import("./show/EliminationGame"), SQUID: () => import("./show/SquidGame"), HORSE_RACE: () => import("./show/HorseRaceGame"),
+  DIGIT_REVEAL: () => import("./show/DigitRevealGame"), ICE_FLOOR: () => import("./show/IceFloorGame"), MUSICAL_CHAIRS: () => import("./show/MusicalChairsGame"),
 };
+const prepare = (stages: ShowStage[]) => Promise.all([...new Set(stages.map((s) => s.game as string))].filter((g) => !GAMES[g]).map(async (g) => { GAMES[g] = (await (OLD[g] ?? OLD.ELIMINATION)()).default; }));
 
 interface Data { raffle: { slug: string; title: string; winnersCount: number; ticketPrice: number }; show: Show; participants: Participant[]; startsAt: string; serverNow: number; }
 const SHORT: Record<string, string> = { ROCKETS: "Meteoritos", BOMBS: "Minas" };
@@ -36,7 +39,8 @@ export default function ShowPlayer({ slug }: { slug: string }) {
   const load = useCallback(async () => {
     setProblem("");
     const sent = Date.now(), r = await api<Data>(`/raffles/${slug}/show`);
-    if (r.ok) { syncClock(r.data.serverNow, sent); setData(r.data); }
+    if (r.ok) syncClock(r.data.serverNow, sent);
+    if (r.ok && (await prepare(r.data.show.stages as ShowStage[]).then(() => true, () => false))) setData(r.data);
     else setProblem(r.status === 404 ? "Este sorteo todavía no tiene show." : "No se pudo cargar el show. Revisa tu conexión.");
   }, [slug]);
   useEffect(() => { arrived(); void load(); }, [load]);
@@ -128,7 +132,7 @@ function Player({ data }: { data: Data }) {
   const jump = (ms: number, play = true) => { head.seek(ms); cued.current = ms; known.current = Infinity; if (play) head.play(); setStarted(true); setToast(""); redraw((n) => n + 1); };
   const toggle = () => { audio.ensure(); if (head.playing) head.pause(); else { head.play(); cued.current = head.now(); } setStarted(true); redraw((n) => n + 1); };
   const speed = (x: number) => { head.setSpeed(x); redraw((n) => n + 1); };
-  const Game = GAMES[stage?.game] ?? GAMES.ELIMINATION, here = tl.stages[at.stage];
+  const Game = GAMES[stage.game], here = tl.stages[at.stage];
   const clock = useCallback(() => head.now() - (tl.stages[at.stage]?.start ?? 0), [head, tl, at.stage]);
   const upNext = !over && at.at >= here.ms ? stages[at.stage + 1] : null;
   const showFinal = over && (started || !isLive);
@@ -152,10 +156,8 @@ function Player({ data }: { data: Data }) {
       <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0">
           {showFinal ? <FinalScreen winners={winners} participants={participants} slug={slug} title={title} me={me} onReplay={() => jump(0)} onReplayFinal={() => jump(tl.stages.at(-1)!.start)} /> : (
-            <div className="relative">
-              <Suspense fallback={<div className="h-[66vh] animate-pulse rounded-2xl bg-slate-900" />}>
-                <Game participants={participants} stage={stage} stageIdx={at.stage} step={at.step} elimSeq={fallen} myIndices={mine} winnerSet={winnerSet} isFinaleDone={over} clock={clock} />
-              </Suspense>
+            <div className={`relative ${started ? "" : "min-h-[25rem] rounded-2xl bg-slate-950"}`}>
+              <Game participants={participants} stage={stage} stageIdx={at.stage} step={at.step} elimSeq={fallen} myIndices={mine} winnerSet={winnerSet} isFinaleDone={over} clock={clock} />
               {waiting && <Cover><p className="text-lg font-semibold text-white/80">{num(participants.length)} tickets en juego</p><p key={Math.ceil(-at.ms / 1000)} className="nums qori-pop font-display text-8xl font-extrabold">{Math.ceil(-at.ms / 1000)}</p><p className="mt-2 max-w-xs text-white/70">Primera ronda: {GAME_LABEL[stage.game]}</p></Cover>}
               {!started && !waiting && <Cover solid><p className="max-w-md font-display text-3xl font-extrabold">Así se sorteó</p><p className="mt-1 text-white/75">{num(participants.length)} tickets, {mmss(tl.ms)} minutos</p><button type="button" onClick={toggle} className="btn btn-lg btn-gold mt-6"><Icon name="play" className="h-5 w-5" /> Ver la repetición</button><button type="button" onClick={() => jump(tl.ms, false)} className="mt-4 font-semibold text-white/80 underline hover:text-white">Ir directo al resultado</button></Cover>}
               {upNext && <Cover><p className="font-semibold text-gold-300">{upNext.isFinale ? "Llegó la final" : `Ronda ${at.stage + 2} de ${stages.length}`}</p><p className="mt-1 font-display text-4xl font-extrabold">{GAME_LABEL[upNext.game] ?? upNext.game}</p><p className="mt-2 max-w-sm text-white/75">{GAME_DESC[upNext.game]}</p><p className="nums mt-4 text-lg font-bold">Quedan {num(participants.length - fallen.length)}</p></Cover>}
@@ -184,8 +186,10 @@ function Player({ data }: { data: Data }) {
   );
 }
 
+/** `solid` is the entrance to a replay, with buttons on it: hung from the top
+ * instead of centred, so they stay put while an old game finds its height. */
 function Cover({ children, solid }: { children: React.ReactNode; solid?: boolean }) {
-  return <div className={`absolute inset-0 z-40 flex flex-col items-center justify-center rounded-2xl px-6 text-center text-white ${solid ? "bg-slate-950/95" : "bg-slate-950/65"}`}>{children}</div>;
+  return <div className={`absolute inset-0 z-40 flex flex-col items-center rounded-2xl px-6 text-center text-white ${solid ? "bg-slate-950/95 pt-28 sm:pt-36" : "justify-center bg-slate-950/65"}`}>{children}</div>;
 }
 
 function MyTickets({ mine, alive, out, winnerSet, participants }: { mine: number[]; alive: number[]; out: Set<number>; winnerSet: Set<number>; participants: Participant[] }) {
