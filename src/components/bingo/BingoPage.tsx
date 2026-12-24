@@ -11,7 +11,7 @@ import type { Game, GamePlayer } from "./engine";
 import { themeOf } from "./theme";
 import { useLive } from "./useLive";
 import { useTape } from "./useTape";
-import type { BingoWinner, HallChat, Reaction } from "./types";
+import type { BingoWinner, HallChat, Reaction, Theme } from "./types";
 
 /** /bingo/:slug: the hall. Its lobby, the live game and, once over, its replay. */
 export default function BingoPage({ slug }: { slug: string }) {
@@ -69,15 +69,17 @@ function useSaidBy(all: ChatMessage[], playedAt: (() => number) | null): ChatMes
   return useMemo(() => all.slice(0, n), [all, n]);
 }
 
-/** /bingo-demo: an invented game, close to the end so it gets exciting fast. */
+/** /bingo-demo: an invented game, close to the end so it gets exciting fast.
+ * The address can ask for something else: ?desde=0 from the entrance, ?sala=30
+ * with half a minute in the lobby, ?semilla=8 another game, ?tema=navidad. */
 export function BingoDemo() {
-  const [seed, setSeed] = useState(20260905);
-  return <DemoGame key={seed} seed={seed} again={() => setSeed((s) => (s * 7 + 11) % 4294967296)} />;
+  const q = useMemo(() => new URLSearchParams(location.search), []), [seed, setSeed] = useState(Number(q.get("semilla")) || 20260905);
+  return <DemoGame key={seed} seed={seed} q={q} again={() => setSeed((s) => (s * 7 + 11) % 4294967296)} />;
 }
-function DemoGame({ seed, again }: { seed: number; again: () => void }) {
+function DemoGame({ seed, q, again }: { seed: number; q: URLSearchParams; again: () => void }) {
   const { game, winners } = useMemo(() => demoGame(seed), [seed]), votes = useMemo(() => demoVotes(seed), [seed]);
-  const from = Math.max(1, game.last - 7), gapMs = 8000, started = useMemo(() => Date.now(), [seed]);
-  const { room, playedAt } = useTape(game, { mode: "demo", slug: "", title: "Bingo de demostración", prizeUsd: DEMO_PRIZE, theme: themeOf("", null), winners, meId: DEMO_ME, gapMs, from, votes, played: { startsAt: started - (from + 1) * gapMs, intervalMs: gapMs } });
+  const lobbyMs = Number(q.get("sala")) * 1000 || 0, from = lobbyMs ? 0 : Math.max(0, Math.min(game.last, q.has("desde") ? Number(q.get("desde")) || 0 : game.last - 7)), gapMs = 8000, opened = useMemo(() => Date.now(), [seed]);
+  const { room, playedAt } = useTape(game, { mode: "demo", slug: "", title: "Bingo de demostración", prizeUsd: DEMO_PRIZE, theme: (q.get("tema") as Theme) || themeOf("", null), winners, meId: DEMO_ME, gapMs, from, lobbyMs, votes, played: { startsAt: opened + lobbyMs - (from + 1) * gapMs * (from ? 1 : 0), intervalMs: gapMs } });
   const [messages, setMessages] = useState<ChatMessage[]>([]), [reactions, setReactions] = useState<Reaction[]>([]), n = useRef(1);
   const say = (p: { userId: string; nickname: string; suertudo: boolean }, text: string) => setMessages((m) => [...m.slice(-60), { id: String(n.current++), userId: p.userId, nickname: p.nickname, avatarUrl: null, suertudo: p.suertudo, text, createdAt: new Date(playedAt()).toISOString() }]);
   const react = (emoji: string, from: string, to: string | null = null) => setReactions((l) => [...l.slice(-40), { id: n.current++, emoji, from, to }]);
