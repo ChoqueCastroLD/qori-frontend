@@ -1,12 +1,12 @@
-// Where everybody stands: the movement of the three games, as pure functions of
-// the published show and of time. Nothing here decides who falls. It makes sure
+// Where everybody stands: the movement of every game, as pure functions of the
+// published show and of time. Nothing here decides who falls. It makes sure
 // that whoever the draw says is exactly who's under the meteor, on the row that
 // blows up or in front of the cannon.
 //
 // The floor is x (to the right) and z (towards the audience).
 import type { ShowStage } from "../../../lib/fair/show";
 import { rng } from "../shared";
-import { BOMBS, bombsPlan, ROCKETS, rocketsPlan, ROULETTE, roulettePlan, type BombEvent, type ShotPlan } from "../timeline";
+import { BOMBS, bombsPlan, ROCKETS, rocketsPlan, ROULETTE, roulettePlan, stagePlan, type BombEvent, type ShotPlan } from "../timeline";
 
 export interface Spot { x: number; z: number; }
 const smooth = (p: number): number => { const t = Math.max(0, Math.min(1, p)); return t * t * (3 - 2 * t); };
@@ -82,6 +82,32 @@ export function meteors(stage: ShowStage, stageIdx: number): Meteors {
   };
 }
 export const METEOR_FLIGHT = ROCKETS.METEOR;
+
+// ------------------------------------------------------- one by one
+/** The games of old raffles, all told the same way: a light picks them one by
+ * one and a spring under their feet sends them off. */
+export interface Springs extends Pick<Meteors, "pitch" | "rings" | "at" | "turn"> {
+  /** Where the light is, who it's after, and whether it has already stopped on them. */
+  aim: (ms: number) => (Spot & { id: number; settled: boolean; k: number }) | null;
+}
+export function springs(stage: ShowStage, stageIdx: number): Springs {
+  const alive = stage.aliveBefore, rand = rng(stageIdx, alive.length, 0x5b), { slots, pitch, rings } = ringSlots(alive.length, rand), falls = stagePlan(stage).elims;
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  const of = new Map(alive.map((id, i) => [id, slots[i]])), from: Spot = { x: 0, z: 0 };
+  const at = (id: number, ms: number, out: Spot): Spot => { const s = of.get(id), a = s ? s.a + (s.v * ms) / 1000 : 0; out.x = Math.cos(a) * (s?.ring ?? 0); out.z = Math.sin(a) * (s?.ring ?? 0); return out; };
+  return {
+    pitch, rings, at, turn: (id) => Math.sign(of.get(id)?.v ?? 1) || 1,
+    aim(ms) {
+      const i = falls.findIndex((t) => ms < t), id = stage.eliminated[i];
+      if (i < 0 || ms < 0) return null;
+      const start = i ? falls[i - 1] : 0, k = part(ms, start, falls[i]), go = smooth(k / 0.6), out = { x: 0, z: 0, id, settled: k >= 0.6, k };
+      at(id, ms, out);
+      if (i) at(stage.eliminated[i - 1], start, from); else from.x = from.z = 0;
+      out.x = from.x + (out.x - from.x) * go; out.z = from.z + (out.z - from.z) * go;
+      return out;
+    },
+  };
+}
 
 // --------------------------------------------------------------- minefield
 /** A board of tiles, one apart, centred on the floor. After every hit the

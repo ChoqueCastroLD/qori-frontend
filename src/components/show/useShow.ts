@@ -18,8 +18,6 @@ import { positionAt, timelineOf, type Cue, type Timeline } from "./timeline";
 export interface ShowData { raffle: { slug: string; title: string; winnersCount: number; ticketPrice: number; prizeValue: number; image: string | null }; show: Show; participants: Participant[]; startsAt: string; serverNow: number; }
 /** The party goes on for a while after the last ticket falls. */
 export const PARTY_MS = 45_000;
-/** The games of today. Older ones live on in the replays of past raffles, drawn the old way. */
-export const ARENA_GAMES = ["ROCKETS", "BOMBS", "ROULETTE"];
 
 export function useShowData(slug: string): { data: ShowData | null; problem: "" | "none" | "network"; retry: () => void } {
   const [data, setData] = useState<ShowData | null>(null), [problem, setProblem] = useState<"" | "none" | "network">("");
@@ -50,6 +48,8 @@ export interface ShowRoom {
   mine: ReadonlySet<number>; alive: number[];
   /** Empty until the end. */
   winners: number[];
+  /** Who wins, known since the start: only for the arena, that never hints at it. */
+  results: number[];
   facts: Fact[];
   viewers: number;
   /** The clock, for whatever moves on every frame. */
@@ -108,7 +108,7 @@ export function useShow(d: ShowData, me: Me | null | undefined): ShowRoom {
     mode: head.live ? "live" : "replay", status: at.ms < 0 ? "waiting" : over ? "finished" : "playing",
     startsIn: () => Math.max(0, (startsAt - serverNow()) / 1000),
     stages, timeline: tl, stage: at.stage, next: !over && at.at >= here.ms ? (stages[at.stage + 1] ?? null) : null,
-    participants, fallen, out, left: participants.length - fallen.length, mine, alive, winners: over ? d.show.winners : [], facts, viewers,
+    participants, fallen, out, left: participants.length - fallen.length, mine, alive, winners: over ? d.show.winners : [], results: d.show.winners, facts, viewers,
     read: () => { const ms = head.now(), p = positionAt(tl, Math.min(ms, tl.ms)); return { stage: p.stage, at: ms < tl.ms ? p.at : here.ms, over: ms - tl.ms, speed: head.live ? 1 : head.playing ? head.speed : 0 }; },
     playedAt: () => startsAt + head.now(),
     again: over ? (final) => act(() => { head.seek(final ? tl.stages.at(-1)!.start : 0); head.play(); }) : undefined,

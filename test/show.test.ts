@@ -1,7 +1,7 @@
 // The part of a raffle's show that can be reasoned about without a screen.
 //   bun test
 import { describe, expect, test } from "bun:test";
-import { meteors, mines, partyAt, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { meteors, mines, partyAt, springs, wheel, type Spot } from "../src/components/show/arena/blocking";
 import { tell } from "../src/components/show/facts";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
 import { generateShowFor, type Show } from "../src/lib/fair/show";
@@ -67,6 +67,19 @@ describe("minefield", () => {
     let n = 0;
     for (const s of SHOWS) for (const { stage, i } of each(s, "BOMBS")) bombsPlan(stage).evs.forEach((ev, k) => { if (ev.type !== "jump") return; n++; const h = mines(stage, i).hop(k, ev.detAt - 1); expect([h.from, h.left]).toEqual([ev.victims[0], 0]); });
     expect(n).toBeGreaterThan(0);
+  });
+});
+
+describe("the games of old raffles", () => {
+  test("the light stops on each one before they fall, in the published order", () => {
+    const old = generateShowFor(null, { digest: digest(35), ticketCount: 35, winnersCount: 1, games: ["ELIMINATION", "DIGIT_REVEAL", "SQUID", "HORSE_RACE", "BOMBS"], finale: "BOMBS" });
+    expect(old.stages.flatMap((s) => s.eliminated)).toHaveLength(34);
+    old.stages.forEach((stage, i) => {
+      if (stage.game === "BOMBS") return;
+      const s = springs(stage, i), falls = timelineOf([stage]).stages[0].elims, where: Spot = { x: 0, z: 0 };
+      stage.eliminated.forEach((id, k) => { const a = s.aim(falls[k] - 1)!; expect([a.id, a.settled]).toEqual([id, true]); s.at(id, falls[k] - 1, where); expect(a.x).toBeCloseTo(where.x); expect(a.z).toBeCloseTo(where.z); });
+      expect(s.aim(falls.at(-1)! + 1)).toBeNull();
+    });
   });
 });
 
