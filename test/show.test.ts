@@ -1,7 +1,7 @@
 // The part of a raffle's show that can be reasoned about without a screen.
 //   bun test
 import { describe, expect, test } from "bun:test";
-import { meteors, mines, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { meteors, mines, partyAt, wheel, type Spot } from "../src/components/show/arena/blocking";
 import { tell } from "../src/components/show/facts";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
 import { generateShowFor, type Show } from "../src/lib/fair/show";
@@ -83,6 +83,9 @@ describe("the final", () => {
       }
       expect(w.now(roulettePlan(stage).celebAt + 1).part).toBe("party");
     }
+  });
+  test("the party starts with the last shot", () => {
+    for (const s of SHOWS) { const tl = timelineOf(s.stages), last = s.stages.at(-1)!, since = tl.stages.at(-1)!.start + (last.game === "ROULETTE" ? roulettePlan(last).celebAt : tl.stages.at(-1)!.ms); expect(partyAt(s.stages, since - tl.ms)).toBe(0); }
   });
 });
 

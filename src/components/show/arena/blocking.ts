@@ -182,3 +182,12 @@ export function wheel(stage: ShowStage): Wheel {
     chambers: (shot, ms) => Array.from({ length: 6 }, (_, c) => { const s = items.find((x) => x.sh.cycle === shot.sh.cycle && x.sh.shot === c); return s && ms >= s.fireAt ? s.sh.hit : null; }),
   };
 }
+
+/** Ms since everybody can see who won: with the cannon, from its last shot;
+ * in any other final, from its end. Negative until then. `over` is the Instant's. */
+export function partyAt(stages: ShowStage[], over: number): number {
+  const last = stages.at(-1);
+  if (last?.game !== "ROULETTE") return over;
+  const p = roulettePlan(last);
+  return over + p.ms - p.celebAt;
+}

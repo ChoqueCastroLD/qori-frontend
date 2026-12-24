@@ -4,8 +4,13 @@ import { perform } from "../hall/sound/desk";
 import { air, bell, boom, brass, claps, cymbal, tone, type Desk } from "../hall/sound/sfx";
 import type { Sound } from "./timeline";
 
-/** How loud all of them are, next to the band and the voices. */
-const VOL = 2.4;
+/** How loud each one is, measured against the band (qori-qa/lab/sonido.mjs): what
+ * decides the show stands out, what goes with it stays a little over the music. */
+const VOL: Record<Sound, number> = {
+  whoosh: 7, riser: 2, lock: 5.4, fall: 2.8, bigboom: 2.4, pop: 7, tick: 11, hop: 7, thud: 3, boom: 2.4,
+  clack: 7.5, load: 5, whirl: 6.5, ratchet: 4.3, cock: 1.3, click: 10, bang: 2.4, chime: 2.2,
+  alarm: 6, zap: 9, shatter: 3, gallop: 5, stop: 8, ding: 4,
+};
 /** Somebody blows out their cheeks: relief. */
 const phew = (d: Desk, at: number) => air(d, { f: 1500, to: 700, q: 0.8, at, dur: 0.42, gain: 0.035, attack: 0.08 });
 /** Paper everywhere. */
@@ -59,7 +64,7 @@ const SOUNDS: Record<Sound, (d: Desk, at: number) => void> = {
 };
 
 /** Play a cue `delay` seconds from now. */
-export const playCue = (s: Sound, delay = 0): void => perform((d) => SOUNDS[s]({ ...d, vol: VOL }, Math.max(0, delay)));
+export const playCue = (s: Sound, delay = 0): void => perform((d) => SOUNDS[s]({ ...d, vol: VOL[s] }, Math.max(0, delay)));
 /** For the bench that measures them. */
-export const writeCue = (d: Desk, s: Sound): void => SOUNDS[s]({ ...d, vol: VOL }, 0);
+export const writeCue = (d: Desk, s: Sound): void => SOUNDS[s]({ ...d, vol: VOL[s] }, 0);
 export const CUES = Object.keys(SOUNDS) as Sound[];
