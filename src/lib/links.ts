@@ -12,15 +12,21 @@ export function safeNext(raw: string | null): string | null {
   return raw && raw.length <= 300 && /^\/(?![/\\])[\w\-./?=&%:~+,@#]*$/.test(raw) && !raw.startsWith("/api/") ? raw : null;
 }
 
+/** An invitation code as we write them, or "" if it isn't one. */
+export function cleanRef(raw: string | null | undefined): string {
+  const code = (raw ?? "").trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9-]{1,31}$/.test(code) ? code : "";
+}
+
 const REF_TTL = 30 * 24 * 3600 * 1000;
 /** The invitation code this visitor arrived with, if any. */
 export function storedRef(): string {
   if (typeof window === "undefined") return "";
   try {
     const { code, ts } = JSON.parse(localStorage.getItem("qori_ref") ?? "{}") as { code?: string; ts?: number };
-    if (code && (!ts || Date.now() - ts < REF_TTL)) return code.toUpperCase();
+    if (code && (!ts || Date.now() - ts < REF_TTL)) return cleanRef(code);
   } catch { /* storage blocked or corrupt */ }
-  return document.cookie.match(/(?:^|;\s*)qori_ref=([A-Za-z0-9-]+)/)?.[1].toUpperCase() ?? "";
+  return cleanRef(document.cookie.match(/(?:^|;\s*)qori_ref=([A-Za-z0-9-]+)/)?.[1]);
 }
 
 /** A page's public address with the sharer's code on it. */

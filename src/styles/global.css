@@ -53,6 +53,8 @@
   h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
   button, [role="button"], summary, label[for], select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  /* Sent before the page finished loading: it goes out by itself (ui/Form.tsx). */
+  [data-held] button:not([type="button"]) { opacity: 0.5; pointer-events: none; }
   /* 16px stops iOS from zooming the page when a field gets focus. */
   @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
   input[type="number"] { appearance: textfield; }

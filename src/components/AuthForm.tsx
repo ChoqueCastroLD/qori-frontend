@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import Icon from "./Icon";
 import Field from "./ui/Field";
+import Form from "./ui/Form";
 import { api, refreshMe } from "../lib/api";
-import { safeNext, storedRef } from "../lib/links";
+import { storedRef } from "../lib/links";
 
 const ERROR: Record<string, string> = {
   email_domain_not_allowed: "Usa un correo de Gmail, Outlook, Hotmail, Yahoo o iCloud.",
@@ -25,8 +26,10 @@ const OAUTH: Record<string, string> = {
 };
 const say = (e: string | null) => ERROR[e ?? ""] ?? "Algo salió mal. Intenta de nuevo.";
 
-/** Sign in and sign up. Google first: it's how three out of four people join. */
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+/** Sign in and sign up. Google first: it's how three out of four people join.
+ * `next`, `invite` and `oauth` come from the address, read by the server so the
+ * first paint (and a tap before the JavaScript) already goes to the right place. */
+export default function AuthForm({ mode, next, invite, oauth }: { mode: "login" | "register"; next: string | null; invite: string; oauth: string | null }) {
   const reg = mode === "register";
   const [step, setStep] = useState<"start" | "code">("start");
   const [email, setEmail] = useState("");
@@ -34,20 +37,15 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(oauth ? OAUTH[oauth] ?? OAUTH.failed : "");
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
-  // Known only in the browser: filled after mounting so hydration matches.
-  const [next, setNext] = useState<string | null>(null);
-  const [ref, setRef] = useState("");
+  const [ref, setRef] = useState(invite);
   const codeInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search), to = safeNext(q.get("next"));
-    setNext(to);
-    setRef((q.get("ref") ?? "").toUpperCase() || storedRef());
-    if (q.get("oauth")) setNote(OAUTH[q.get("oauth")!] ?? OAUTH.failed);
-    void api("/auth/me").then((r) => { if (r.data?.user) location.replace(to ?? "/cuenta"); });
+    if (!invite) setRef(storedRef());
+    void api("/auth/me").then((r) => { if (r.data?.user) location.replace(next ?? "/cuenta"); });
   }, []);
   useEffect(() => { if (!wait) return; const id = window.setTimeout(() => setWait(wait - 1), 1000); return () => window.clearTimeout(id); }, [wait]);
 
@@ -75,7 +73,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   );
 
   if (reg && step === "code") return (
-    <form onSubmit={register} className="space-y-5">
+    <Form onSubmit={register} className="space-y-5">
       <div>
         <h1 className="text-3xl font-extrabold text-slate-900">Revisa tu correo</h1>
         <p className="mt-2 text-slate-600">Enviamos un código de 6 dígitos a <strong className="text-slate-900">{email}</strong>. <button type="button" onClick={() => { setStep("start"); setErr(null); setCode(""); }} className="font-bold text-emerald-800 hover:underline">Cambiar</button></p>
@@ -89,7 +87,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       <Field label="Crea una contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" hint="Mínimo 8 caracteres." />
       {problem}
       <button disabled={busy || code.length < 6} className="btn btn-lg btn-primary w-full">{busy ? "Creando tu cuenta" : "Crear mi cuenta"}</button>
-    </form>
+    </Form>
   );
 
   return (
@@ -105,12 +103,12 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       </a>
       <div className="my-6 flex items-center gap-4 text-sm text-slate-500 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200">o con tu correo</div>
 
-      <form onSubmit={reg ? sendCode : login} className="space-y-5">
+      <Form onSubmit={reg ? sendCode : login} className="space-y-5">
         <Field label="Correo" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} required autoComplete="email" inputMode="email" placeholder="tucorreo@gmail.com" />
         {!reg && <Field label="Contraseña" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setErr(null); }} required autoComplete="current-password" aside={<a href="/recuperar" className="text-sm font-semibold text-emerald-800 hover:underline">La olvidé</a>} />}
         {problem}
         <button disabled={busy} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : reg ? "Enviarme un código" : "Entrar"}</button>
-      </form>
+      </Form>
       <p className="mt-7 text-center text-slate-600">{reg ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"} <a href={other} className="font-bold text-emerald-800 hover:underline">{reg ? "Entrar" : "Crear cuenta"}</a></p>
       {reg && <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">Al crear tu cuenta confirmas que eres mayor de edad y aceptas los <a href="/legal/terminos" className="underline">términos</a> y la <a href="/legal/privacidad" className="underline">política de privacidad</a>.</p>}
     </div>

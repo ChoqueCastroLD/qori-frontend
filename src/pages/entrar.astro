@@ -2,7 +2,10 @@
 import Layout from "../layouts/Layout.astro";
 import AuthShell from "../components/AuthShell.astro";
 import AuthForm from "../components/AuthForm.tsx";
+import { cleanRef, safeNext } from "../lib/links";
+const q = Astro.url.searchParams;
+const from = { next: safeNext(q.get("next")), invite: cleanRef(q.get("ref") ?? Astro.cookies.get("qori_ref")?.value), oauth: q.get("oauth") };
 ---
 <Layout title="Entrar | qori" description="Entra a tu cuenta de qori para participar en sorteos y bingos en vivo." bare>
-  <AuthShell><AuthForm client:load mode="login" /></AuthShell>
+  <AuthShell><AuthForm client:load mode="login" {...from} /></AuthShell>
 </Layout>

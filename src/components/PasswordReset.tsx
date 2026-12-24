@@ -1,16 +1,15 @@
-import { useEffect, useState, type SyntheticEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import Field from "./ui/Field";
+import Form from "./ui/Form";
 import { api } from "../lib/api";
 
-/** /recuperar: asks for the email, or, with ?token, for the new password. */
-export default function PasswordReset() {
-  const [token, setToken] = useState<string | null>(null);
+/** /recuperar: asks for the email, or, with the link's token, for the new password. */
+export default function PasswordReset({ token }: { token: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setToken(new URLSearchParams(location.search).get("token")); }, []);
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault(); setBusy(true); setErr("");
@@ -31,13 +30,13 @@ export default function PasswordReset() {
     </div>
   );
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <Form onSubmit={submit} className="space-y-5">
       <div><h1 className="text-3xl font-extrabold text-slate-900">{token ? "Elige una nueva contraseña" : "Recupera tu acceso"}</h1>{!token && <p className="mt-2 leading-relaxed text-slate-600">Te enviamos un enlace para elegir otra contraseña. Si creaste tu cuenta con Google, también puedes entrar con ese botón sin contraseña.</p>}</div>
       {token ? <Field label="Nueva contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" hint="Mínimo 8 caracteres." />
         : <Field label="Correo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="tucorreo@gmail.com" />}
       {err && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{err}{token && <> <a href="/recuperar" className="font-bold underline">Pedir otro</a></>}</p>}
       <button disabled={busy} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : token ? "Guardar contraseña" : "Enviarme el enlace"}</button>
       <p className="text-center"><a href="/entrar" className="font-bold text-emerald-800 hover:underline">Volver a entrar</a></p>
-    </form>
+    </Form>
   );
 }

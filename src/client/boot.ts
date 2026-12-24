@@ -1,5 +1,6 @@
 // Small behaviours every page needs, without a framework. Runs once; what
 // depends on the page re-runs after each view transition (astro:page-load).
+import { cleanRef } from "../lib/links";
 import { live } from "../lib/live";
 import { serverNow, timeLeft, localDate } from "../lib/time";
 import { rafflesStore } from "../lib/rafflesStore";
@@ -10,8 +11,8 @@ const all = <T extends HTMLElement>(sel: string) => document.querySelectorAll<T>
 // --- invitations: remember ?ref=CODE for 30 days, whatever page they land on.
 // The cookie is what credits Google sign-ups, which never see localStorage.
 function captureRef() {
-  const code = (new URLSearchParams(location.search).get("ref") ?? "").trim().toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9-]{1,31}$/.test(code)) return;
+  const code = cleanRef(new URLSearchParams(location.search).get("ref"));
+  if (!code) return;
   document.cookie = `qori_ref=${code};path=/;max-age=2592000;samesite=lax${location.protocol === "https:" ? ";secure" : ""}`;
   try {
     localStorage.setItem("qori_ref", JSON.stringify({ code, ts: Date.now() }));

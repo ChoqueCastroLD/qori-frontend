@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { getMe, type Me } from "../../lib/api";
 import { serverNow } from "../../lib/time";
 
@@ -50,9 +50,10 @@ export function useWakeLock(on: boolean): void {
 
 /** For fields rendered by the server. What somebody typed (or the browser
  * filled in) before the JavaScript arrived is on the screen, but React doesn't
- * know about it and would submit an empty form. This hands it over. */
+ * know about it and would submit an empty form. This hands it over, in a layout
+ * effect: no tap can land between the page waking up and React knowing. */
 export function useEarlyInput(set: (v: string) => void): RefObject<HTMLInputElement | null> {
   const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { const el = ref.current; if (el && el.value !== el.defaultValue) set(el.value); }, []);
+  useLayoutEffect(() => { const el = ref.current; if (el && el.value !== el.defaultValue) set(el.value); }, []);
   return ref;
 }
