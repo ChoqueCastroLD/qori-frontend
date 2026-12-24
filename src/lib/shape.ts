@@ -29,3 +29,12 @@ export async function shapeOf(src: string | null | undefined, waitMs = 300): Pro
 }
 /** A photo of this shape can fill a frame of that one losing nothing that matters. */
 export const fills = (photo: number | null, frame = 1.6): boolean => photo !== null && photo / frame > 0.8 && photo / frame < 1.24;
+
+let warmed = false;
+/** Measure every photo as the site starts, so not even the first visitor finds one without its shape. */
+export function warmShapes(): void {
+  if (warmed) return;
+  warmed = true;
+  const api = process.env.API_INTERNAL || process.env.PUBLIC_API_URL;
+  if (api) void fetch(`${api}/raffles`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((list: { images: string[] }[]) => { for (const src of list.flatMap((r) => r.images)) void shapeOf(src, 0); }).catch(() => { warmed = false; });
+}
