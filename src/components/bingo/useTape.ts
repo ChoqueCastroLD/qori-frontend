@@ -1,42 +1,80 @@
 // A finished game played back from its record, with pause, speed and jumps. The
 // demo is the same thing with an invented game.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { colsToCard } from "../../lib/fair/bingo";
 import { Playhead } from "../show/playhead";
-import { countNumbers, framesOf, REVEAL, scaleFor, useBeat, type Beat, type Game } from "./engine";
-import { ballOf, type BingoWinner, type Room } from "./types";
+import { REVEAL, scaleFor, type Pulse } from "./clock";
+import { countNumbers, framesOf, useBeat, type Game } from "./engine";
+import { endMoment, momentsOf, startMoment } from "./moments";
+import { ballOf, type BingoLetter, type BingoWinner, type Moment, type Room, type Theme } from "./types";
+import { useGuess } from "./useGuess";
 
-const START = 1200;
+/** The party goes on for a while after the last ball. */
+const PARTY = 45_000;
 
-export function useTape(game: Game, o: { mode: "replay" | "demo"; slug: string; title: string; prizeUsd: number; winners: BingoWinner[]; meId: string | null; gapMs: number; /** Ball to start from. */ from?: number; viewers?: number }): Room {
-  const scale = scaleFor(o.gapMs), end = START + game.last * o.gapMs + REVEAL.end * scale + 50;
-  const out = (i: number) => START + i * o.gapMs; // when ball i comes out
-  const head = useMemo(() => { const h = new Playhead(0, end); h.seek(o.from ? out(o.from) - 1500 : 0); return h; /* waits for the player to come in */ }, [game]);
+export interface TapeOptions {
+  mode: "replay" | "demo"; slug: string; title: string; prizeUsd: number; theme: Theme;
+  winners: BingoWinner[]; meId: string | null; viewers?: number;
+  gapMs: number; /** Ball to start from. */ from?: number;
+  /** When it was really played, to place what was said then. */
+  played: { startsAt: number; intervalMs: number };
+  /** Invented votes for the letter of a ball (the demo). */
+  votes?: (ball: number) => Record<BingoLetter, number>;
+}
+
+export function useTape(game: Game, o: TapeOptions): { room: Room; /** The moment of the original game being shown (ms). */ playedAt: () => number } {
+  const gap = o.gapMs, scale = scaleFor(gap), balls = game.last + 1;
+  const out = (i: number) => (i + 1) * gap; // when ball i comes out: the first gap is the entrance
+  const end = out(game.last) + REVEAL.end * scale;
+  const head = useMemo(() => { const h = new Playhead(0, end + PARTY); h.seek(o.from ? out(o.from) - 1500 : 0); return h; /* waits for the player to come in */ }, [game]);
   const frame = useMemo(() => framesOf(game), [game]);
+  const slices = useMemo(() => new Map<number, number[]>(), [game]);
+  const upTo = (n: number) => { let s = slices.get(n); if (!s) slices.set(n, (s = game.balls.slice(0, n))); return s; };
   const perNumber = useMemo(() => countNumbers(game.cards), [game]);
   const cards = useMemo(() => game.cards.filter((c) => c.ownerId === o.meId).map((c) => ({ seq: c.seq, ...colsToCard(c.cols) })), [game, o.meId]);
   const [, redraw] = useState(0);
 
-  const read = (): Beat => {
-    const ms = head.now(), n = ms < START ? 0 : Math.min(game.last + 1, Math.floor((ms - START) / o.gapMs) + 1);
-    if (ms >= end && head.playing) { head.pause(); redraw((x) => x + 1); }
-    return { balls: game.balls.slice(0, n), since: n ? ms - out(n - 1) : 0, scale, over: n === game.last + 1, sound: head.speed <= 2 };
+  const read = (): Pulse => {
+    const ms = head.now(), n = Math.max(0, Math.min(balls, Math.floor(ms / gap))), over = n === balls;
+    return { stage: "playing", balls: upTo(n), since: n ? ms - out(n - 1) : ms, scale, gap, left: over ? Infinity : out(n) - ms, over, speed: head.playing ? head.speed : 0 };
   };
+  // The original went slower: same balls, more time between them.
+  const { startsAt, intervalMs } = o.played;
+  const playedMs = (ms: number) => (ms <= out(game.last) ? startsAt + (ms / gap) * intervalMs : startsAt + balls * intervalMs + (ms - out(game.last)));
+  const iso = (ms: number) => new Date(playedMs(ms)).toISOString();
+
   const mine = o.winners.some((w) => w.userId && w.userId === o.meId);
-  const { now, subscribe } = useBeat(read, () => (mine ? "you" : o.winners.length > 1 ? "tie" : "single"));
-  const act = (fn: () => void) => () => { fn(); redraw((x) => x + 1); };
+  const now = useBeat(read, {
+    endLine: () => (mine ? "you" : o.winners.length > 1 ? "tie" : "single"),
+    share: (n) => (perNumber[n] ?? 0) / Math.max(1, game.cards.length),
+    closest: () => { const n = read().balls.length; return n ? 25 - (frame(Math.max(0, n - 1)).players[0]?.marks ?? 1) : 24; },
+  });
   const n = now?.official ?? 0, f = frame(n), finished = !!now?.finished;
+  // The end is to be enjoyed, not fast-forwarded.
+  useEffect(() => { if (finished && head.speed !== 1) { head.setSpeed(1); redraw((x) => x + 1); } }, [finished]);
+
+  const told = useMemo(() => {
+    const memo: Moment[][] = [], scene = (k: number) => ({ players: frame(k).players, meId: o.meId });
+    return (i: number) => (memo[i] ??= momentsOf({ index: i, number: game.balls[i], at: iso(out(i) + REVEAL.call * scale), had: perNumber[game.balls[i]] ?? 0, before: scene(i), after: scene(i + 1) }));
+  }, [game, o.meId]);
+  const moments = useMemo(() => [startMoment(iso(0), game.players.length, game.cards.length), ...Array.from({ length: n }, (_, i) => told(i)).flat(), ...(finished ? [endMoment(iso(end), o.winners)] : [])], [told, n, finished]);
+
+  const guess = useGuess({ slug: null, pulse: read, now, fake: o.votes, meId: o.meId });
+  const act = (fn: () => void) => () => { fn(); redraw((x) => x + 1); };
   return {
-    mode: o.mode, slug: o.slug, status: finished ? "finished" : "drawing", title: o.title, prizeUsd: o.prizeUsd,
-    balls: game.balls.slice(0, n), ball: now?.phase && now.out ? ballOf(game.balls[now.out - 1]) : null, phase: now?.phase ?? null,
-    intervalSec: o.gapMs / 1000, secondsLeft: () => { const ms = head.now(), k = ms < START ? 0 : Math.floor((ms - START) / o.gapMs) + 1; return Math.max(0, (out(k) - ms) / 1000 / head.speed); },
-    players: finished ? f.players : f.players.map((p) => (p.won ? { ...p, won: false } : p)), lettersDone: f.lettersDone, totalCards: game.cards.length, cardsPerNumber: perNumber,
-    meId: o.meId, cards, win: null, winners: finished ? o.winners : [], viewers: o.viewers ?? 0, subscribe,
-    tape: {
-      playing: head.playing, speed: head.speed, ball: now?.out ?? 0, last: game.last + 1,
-      toggle: act(() => (head.playing ? head.pause() : head.play())),
-      seek: (b) => act(() => { const on = head.playing || head.now() >= end; head.seek(b <= 0 ? 0 : b > game.last ? end : out(b - 1)); if (on && b <= game.last) head.play(); })(),
-      setSpeed: (x) => act(() => head.setSpeed(x))(),
+    playedAt: () => playedMs(head.now()),
+    room: {
+      mode: o.mode, slug: o.slug, status: finished ? "finished" : "drawing", title: o.title, prizeUsd: o.prizeUsd, theme: o.theme, pulse: read, lobby: null,
+      balls: upTo(n), ball: now?.phase && now.out ? ballOf(game.balls[now.out - 1]) : null, phase: now?.phase ?? null,
+      intervalSec: o.mode === "replay" ? intervalMs / 1000 : gap / 1000, secondsLeft: () => { const p = read(); return p.over ? 0 : Math.max(0, p.left / 1000 / (p.speed || 1)); },
+      players: finished ? f.players : f.players.map((p) => (p.won ? { ...p, won: false } : p)), lettersDone: f.lettersDone, totalCards: game.cards.length, cardsPerNumber: perNumber,
+      meId: o.meId, cards, win: null, winners: finished ? o.winners : [], viewers: o.viewers ?? 0, moments, guess,
+      tape: {
+        playing: head.playing && !finished, speed: head.speed, ball: now?.out ?? 0, last: balls,
+        toggle: act(() => { if (finished) { head.seek(0); head.play(); } else if (head.playing) head.pause(); else head.play(); }),
+        seek: (b) => act(() => { const on = head.playing; head.pause(); head.seek(b <= 0 ? 0 : out(Math.min(b, balls) - 1)); if (on || b >= balls) head.play(); })(),
+        setSpeed: (x) => act(() => head.setSpeed(x))(),
+      },
     },
   };
 }

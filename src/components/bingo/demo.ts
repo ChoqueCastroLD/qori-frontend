@@ -1,11 +1,12 @@
-// An invented game for the demo page: made-up players, real rules.
+// An invented game for the demo page: made-up players, real rules, and people
+// who talk, throw things and guess.
 import { ballOrder, cardToCols, colsToCard, completionIndex, generateCard, rngFromHex } from "../../lib/fair/bingo";
 import type { Game, GameCard, GamePlayer } from "./engine";
-import type { BingoWinner } from "./types";
+import { LETTERS, perLetter, type BingoLetter, type BingoWinner } from "./types";
 
 const NAMES = ["Luz", "Marco", "Vale", "Andrés", "Camila", "Diego", "Fer", "Rosa", "Kevin", "Dani", "Pau", "Jhon", "Milagros", "Renzo", "Lucía", "Piero", "Ariana", "Gustavo", "Brenda", "Alex", "Yesenia", "César", "Fabi", "Ronald", "Karla", "Mateo", "Nicole", "Hugo", "Tania", "Omar"];
 const TAILS = ["PE", "MX", "CO", "CL", "AR", "BO", "EC", "21", "07", "88", "Fox", "Rey", "Sol", "Luna", "10"];
-export const DEMO_LINES = ["Vamos con esa N", "Me falta uno para la G", "Casi, casi", "Esa bola era mía", "Suerte a todos", "Primera vez que juego y está buenísimo", "Necesito el 62, por favor", "Qué nervios", "El que gana invita", "Mi tarjeta va volando", "Otra vez B, no puede ser", "Tengo dos tarjetas y nada", "Ya se viene"];
+export const DEMO_LINES = ["Vamos con esa N", "Me falta uno para la G", "Casi, casi", "Esa bola era mía", "Suerte a todos", "Primera vez que juego y está buenísimo", "Necesito el 62, por favor", "Qué nervios", "El que gana invita", "Mi tarjeta va volando", "Otra vez B, no puede ser", "Tengo dos tarjetas y nada", "Ya se viene", "Hagan la ola", "Yo digo que sale la O", "Tranquilos, falta poco"];
 export const DEMO_ME = "demo-yo", DEMO_PRIZE = 50;
 
 export function demoGame(seed: number): { game: Game; winners: BingoWinner[] } {
@@ -18,4 +19,13 @@ export function demoGame(seed: number): { game: Game; winners: BingoWinner[] } {
   const owners = [...new Set(cards.filter((_, i) => done[i] === last).map((c) => c.ownerId))];
   const winners = owners.map((id) => { const p = players.find((x) => x.userId === id)!; return { userId: id, nickname: p.nickname, avatarUrl: null, shareUsd: DEMO_PRIZE / owners.length, cards: cards.filter((c) => c.ownerId === id).length }; });
   return { game: { cards, players, balls, last }, winners };
+}
+/** What the invented crowd thinks comes next: always the same for a ball. */
+export function demoVotes(seed: number): (ball: number) => Record<BingoLetter, number> {
+  const memo = new Map<number, Record<BingoLetter, number>>();
+  return (ball) => {
+    let v = memo.get(ball);
+    if (!v) { const r = rngFromHex((seed * 31 + ball * 977).toString(16).padStart(8, "0").repeat(4)); v = perLetter(); for (const L of LETTERS) v[L] = Math.floor(2 + r() * 14); memo.set(ball, v); }
+    return v;
+  };
 }

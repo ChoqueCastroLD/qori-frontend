@@ -15,11 +15,11 @@ const canonical = new URL(Astro.url.pathname, "https://qori.cc").href, og = new 
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? "noindex" : "index, follow"} />
-    <meta name="theme-color" content="#d9f2e3" />
+    <meta name="theme-color" content="#06130f" />
     <meta property="og:type" content="website" /><meta property="og:site_name" content="qori" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:image" content={og} /><meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" /><link rel="apple-touch-icon" href="/icons/apple-touch.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
-  <body class="overflow-hidden bg-[#f3efe2] font-sans text-slate-700 antialiased">
+  <body class="overflow-hidden bg-slate-950 font-sans text-slate-700 antialiased">
     <slot />
     <noscript><p style="padding:3rem;text-align:center">La sala necesita JavaScript. <a href="/sorteos">Volver a los sorteos</a></p></noscript>
   </body>

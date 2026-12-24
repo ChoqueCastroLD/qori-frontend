@@ -1,69 +1,61 @@
-// The room's clock and arithmetic, shared by the live game, replays and the
-// demo. Everything on screen follows from two facts: how many balls are out and
-// how long ago the last one came out.
+// What everybody in the hall needs to know about the game: which ball counts
+// already, what sounds with it, and how each player is doing.
 import { useEffect, useRef, useState } from "react";
-import { type BingoCols } from "../../lib/fair/bingo";
-import { playCall, playSfx, playWin, primeCall } from "./audio";
-import { ballOf, LETTERS, type BingoLetter, type Participant, type Phase, type SceneEvent } from "./types";
+import type { BingoCols } from "../../lib/fair/bingo";
+import { mood, playCall, playSfx, playWin, primeCall } from "./audio";
+import { finaleAt, phaseAt, type Phase, type Pulse } from "./clock";
+import { ballOf, LETTERS, perLetter, type BingoLetter, type Participant } from "./types";
 
-/** When each beat of a reveal starts, in ms after the ball comes out. */
-export const REVEAL = { letter: 1350, number: 2600, call: 3700, end: 5300 };
-/** Short intervals squeeze the reveal so it always fits between two balls. */
-export const scaleFor = (gapMs: number): number => Math.min(1, (gapMs * 0.78) / REVEAL.end);
-export function phaseAt(since: number, scale: number): Phase {
-  const t = since / scale;
-  return t < 0 || t >= REVEAL.end ? null : t >= REVEAL.call ? "call" : t >= REVEAL.number ? "number" : t >= REVEAL.letter ? "letter" : "flight";
+export interface Now {
+  stage: Pulse["stage"];
+  /** Balls out, and balls already called. A ball counts (marks cards, moves the ranking) once called. */
+  out: number; official: number;
+  phase: Phase; finished: boolean;
 }
-
-export interface Beat {
-  /** Balls out so far, the last one included. */
-  balls: number[];
-  /** Ms since the last one came out. */
-  since: number;
-  scale: number;
-  /** The last ball out is the winning one. */
-  over: boolean;
-  /** Voice and effects: off while skipping fast through a replay. */
-  sound?: boolean;
+export interface Ear {
+  /** What the voice says at the end. */
+  endLine: () => "you" | "single" | "tie";
+  /** Share of the cards that had this number, 0 to 1: how loud the crowd gets. */
+  share: (n: number) => number;
+  /** Fewest numbers missing on any card: the music tightens. */
+  closest: () => number;
 }
-export interface Now { out: number; official: number; phase: Phase; finished: boolean; }
+const SAME: (keyof Now)[] = ["stage", "out", "phase", "finished"];
 
-/**
- * Follows the game and fires sounds and scene events as things happen. A ball
- * counts (marks cards, moves the ranking) only once it has been called.
- */
-export function useBeat(read: () => Beat | null, endLine: () => "you" | "single" | "tie"): { now: Now | null; subscribe: (fn: (e: SceneEvent) => void) => () => void } {
+/** Follows the game and makes it sound. Loud only while it plays at a human speed. */
+export function useBeat(read: () => Pulse | null, ear: Ear): Now | null {
   const [now, setNow] = useState<Now | null>(null);
-  const listeners = useRef(new Set<(e: SceneEvent) => void>());
-  const latest = useRef({ read, endLine });
-  latest.current = { read, endLine };
+  const latest = useRef({ read, ear });
+  latest.current = { read, ear };
   useEffect(() => {
     let prev: Now | null = null;
-    const emit = (e: SceneEvent) => listeners.current.forEach((fn) => fn(e));
     const tick = () => {
-      const b = latest.current.read();
-      if (!b) return;
-      const out = b.balls.length, phase = out ? phaseAt(b.since, b.scale) : null, settled = phase === null || phase === "call";
-      const next: Now = { out, phase, official: settled ? out : out - 1, finished: b.over && phase === null };
-      if (prev && prev.out === next.out && prev.phase === next.phase && prev.finished === next.finished) return;
-      const ball = out ? ballOf(b.balls[out - 1]) : null, loud = b.sound !== false;
-      if (prev && out !== prev.out) {
-        if (out === prev.out + 1 && phase === "flight") { if (loud) { playSfx("pop"); primeCall(ball!.letter, ball!.number); } emit({ type: "draw", ball: ball!, scale: b.scale }); }
-        else emit({ type: "jump" });
-      }
-      if (prev && loud && ball && phase !== prev.phase) {
-        if (phase === "letter") playCall(ball.letter, ball.number);
-        if (phase === "call") playSfx("mark");
-      }
-      if (prev && next.finished && !prev.finished && prev.out === out) { emit({ type: "bingo" }); if (loud) { playSfx("bingo"); window.setTimeout(() => playWin(latest.current.endLine()), 650); } }
+      const { read, ear } = latest.current, p = read();
+      if (!p) return;
+      const out = p.balls.length, phase = out ? phaseAt(p.since, p.scale) : null, settled = phase === null || phase === "call";
+      const next: Now = { stage: p.stage, out, phase, official: settled ? out : out - 1, finished: finaleAt(p) >= 0 };
+      const loud = p.speed > 0 && p.speed <= 2;
+      mood(!p.speed ? null : p.stage === "lobby" ? "lobby" : next.finished ? "party" : ear.closest() <= 1 ? "tense" : "play");
+      const was = prev;
+      if (was && SAME.every((k) => was[k] === next[k])) return;
       prev = next;
       setNow(next);
+      if (!was || !loud) return;
+      const n = out ? p.balls[out - 1] : 0, ball = out ? ballOf(n) : null;
+      if (was.stage === "lobby" && next.stage === "playing") playSfx("start");
+      if (ball && out === was.out + 1 && phase === "flight") { playSfx("draw", p.scale / p.speed); primeCall(ball.letter, n); }
+      if (ball && out === was.out && phase !== was.phase) {
+        if (phase === "letter") playCall(ball.letter, n, p.scale / p.speed);
+        if (phase === "number") playSfx("reveal");
+        if (phase === "call") playSfx("applause", ear.share(n));
+      }
+      if (next.finished && !was.finished && was.out === out) { playSfx("bingo"); window.setTimeout(() => playWin(latest.current.ear.endLine()), 900); }
     };
     tick();
     const id = window.setInterval(tick, 80);
-    return () => window.clearInterval(id);
+    return () => { window.clearInterval(id); mood(null); };
   }, []);
-  return { now, subscribe: (fn) => { listeners.current.add(fn); return () => { listeners.current.delete(fn); }; } };
+  return now;
 }
 
 // ------------------------------------------------- a whole recorded game
@@ -80,7 +72,7 @@ export function framesOf(game: Game): (n: number) => Frame {
   return (n) => {
     const hit = memo.get(n);
     if (hit) return hit;
-    const lettersDone: Frame["lettersDone"] = { B: 0, I: 0, N: 0, G: 0, O: 0 };
+    const lettersDone = perLetter();
     const best = new Map<string, { marks: number; letters: BingoLetter[]; cards: number }>();
     for (const c of game.cards) {
       let marks = 1;

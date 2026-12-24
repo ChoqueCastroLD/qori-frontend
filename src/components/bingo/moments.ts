@@ -1,0 +1,60 @@
+// What just happened in the game, in words. The chat shows them between the
+// messages, so whoever is reading or typing doesn't miss anything.
+import { useEffect, useRef, useState } from "react";
+import { usd } from "../../lib/format";
+import { ballOf, type BingoWinner, type Moment, type Participant } from "./types";
+
+const FULL = 25;
+const cards = (n: number) => `${n} ${n === 1 ? "tarjeta" : "tarjetas"}`;
+/** "Ana", "Ana y Luis", "Ana, Luis y 3 más". */
+export function names(list: { nickname: string }[]): string {
+  const n = list.map((p) => p.nickname);
+  return n.length < 3 ? n.join(" y ") : n.length === 3 ? `${n[0]}, ${n[1]} y ${n[2]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`;
+}
+
+/** Everybody at a point of the game, sorted by who is closest. */
+export interface Scene { players: Participant[]; meId: string | null; }
+const leader = (s: Scene): Participant | null => (s.players[0] && s.players[0].marks > (s.players[1]?.marks ?? 0) ? s.players[0] : null);
+
+/** What a ball changed: `before` is null when nobody saw it (they had just come in). */
+export function momentsOf(o: { index: number; number: number; at: string; had: number; before: Scene | null; after: Scene }): Moment[] {
+  const { index, number, at, before, after } = o, ball = ballOf(number), id = `b${index}`;
+  const list: Moment[] = [{ id, at, kind: "ball", ball, cards: o.had, text: `Salió ${ball.letter} ${number}` }];
+  if (!before) return list;
+  const was = new Map(before.players.map((p) => [p.userId, p.marks]));
+  const now = after.players.filter((p) => p.marks === FULL - 1 && (was.get(p.userId) ?? 0) < FULL - 1), others = now.filter((p) => p.userId !== after.meId);
+  if (now.length > others.length) list.push({ id: `${id}-m`, at, kind: "mine", text: "Te falta un solo número", userIds: [after.meId!] });
+  if (others.length) list.push({ id: `${id}-n`, at, kind: "near", text: `A ${names(others)} ${others.length === 1 ? "le" : "les"} falta un número`, userIds: others.map((p) => p.userId) });
+  // Early on the first place changes with every ball: only worth telling later.
+  const lead = leader(after);
+  if (lead && lead.marks >= 17 && lead.marks < FULL - 1 && lead.userId !== leader(before)?.userId) list.push({ id: `${id}-l`, at, kind: "lead", text: `${lead.userId === after.meId ? "Vas en primer lugar" : `${lead.nickname} va en primer lugar`}: ${lead.userId === after.meId ? "te" : "le"} faltan ${FULL - lead.marks}`, userIds: [lead.userId] });
+  return list;
+}
+export const startMoment = (at: string, players: number, total: number): Moment => ({ id: "start", at, kind: "start", text: `Empieza el bingo: ${players} ${players === 1 ? "jugador" : "jugadores"} y ${cards(total)}` });
+export function endMoment(at: string, winners: BingoWinner[]): Moment {
+  const cents = Math.round((winners[0]?.shareUsd ?? 0) * 100), prize = cents ? ` ${winners.length > 1 ? "Se reparten" : "Se lleva"} ${usd(cents)}${winners.length > 1 ? " cada uno" : ""}.` : "";
+  return { id: "end", at, kind: "bingo", text: `Bingo de ${names(winners)}.${prize}`, userIds: winners.map((w) => w.userId).filter((x): x is string => !!x) };
+}
+/** Somebody got in while we wait. Never how many cards: on paid ones it's not told. */
+export const joinMoment = (at: string, who: Participant[]): Moment => ({ id: `j-${who.map((p) => p.userId).join()}`.slice(0, 120), at, kind: "join", text: `${names(who)} ${who.length === 1 ? "tomó asiento" : "tomaron asiento"}`, userIds: who.map((p) => p.userId) });
+
+/** Collects them as they happen. `now` is the ISO time to stamp them with. */
+export function useMoments(o: { key: string; balls: number[]; scene: Scene | null; had: Record<number, number>; lobby: boolean; winners: BingoWinner[]; totalCards: number; now: () => string }): Moment[] {
+  const [list, set] = useState<Moment[]>([]);
+  const last = useRef<{ key: string; balls: number; scene: Scene; lobby: boolean; ended: boolean } | null>(null);
+  useEffect(() => {
+    if (!o.scene) return;
+    const was = last.current, n = o.balls.length, at = o.now(), fresh: Moment[] = [];
+    last.current = { key: o.key, balls: n, scene: o.scene, lobby: o.lobby, ended: o.winners.length > 0 };
+    if (!was || was.key !== o.key || n < was.balls || n > was.balls + 3) { set([]); return; } // just came in, or jumped
+    if (o.lobby && was.lobby) {
+      const known = new Set(was.scene.players.map((p) => p.userId)), who = o.scene.players.filter((p) => !known.has(p.userId));
+      if (who.length) fresh.push(joinMoment(at, who));
+    }
+    if (was.lobby && !o.lobby) fresh.push(startMoment(at, o.scene.players.length, o.totalCards));
+    for (let i = was.balls; i < n; i++) fresh.push(...momentsOf({ index: i, number: o.balls[i], at, had: o.had[o.balls[i]] ?? 0, before: i === was.balls ? was.scene : null, after: o.scene }));
+    if (o.winners.length && !was.ended) fresh.push(endMoment(at, o.winners));
+    if (fresh.length) set((l) => [...l, ...fresh].slice(-120));
+  }, [o.key, o.balls.length, o.scene?.players, o.lobby, o.winners.length]);
+  return list;
+}

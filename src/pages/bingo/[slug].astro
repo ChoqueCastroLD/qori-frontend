@@ -6,11 +6,10 @@ import { usd } from "../../lib/format";
 const slug = Astro.params.slug!;
 const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`, Astro.url.searchParams.has("vivo"));
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
-// Told that it's on (?vivo): open the room, which asks for itself, instead of
-// trusting a copy that may be a moment old and sending them back and forth.
-if (r.kind !== "BINGO" || (!["DRAWING", "DRAWN"].includes(r.status) && !Astro.url.searchParams.has("vivo"))) return Astro.redirect(`/sorteos/${slug}`);
-const drawn = r.status === "DRAWN";
+// The hall opens as soon as there's a raffle: before the draw it's the lobby.
+if (r.kind !== "BINGO" || !["OPEN", "CLOSED", "DRAWING", "DRAWN"].includes(r.status) || r.blocked) return Astro.redirect(`/sorteos/${slug}`);
+const drawn = r.status === "DRAWN", live = r.status === "DRAWING", prize = r.prizeValue > 0 ? `, con un premio de ${usd(r.prizeValue)}` : "";
 ---
-<Bare title={`${drawn ? "Repetición del bingo" : "Bingo en vivo"}: ${r.title} | qori`} description={`${drawn ? "Así se jugó" : "Se está jugando"} ${r.title}${r.prizeValue > 0 ? `, con un premio de ${usd(r.prizeValue)}` : ""}. Mira las bolas, las tarjetas y a los jugadores en la sala.`} image={r.images[0]} noindex={!drawn}>
+<Bare title={`${drawn ? "Repetición del bingo" : live ? "Bingo en vivo" : "La sala del bingo"}: ${r.title} | qori`} description={drawn || live ? `${drawn ? "Así se jugó" : "Se está jugando"} ${r.title}${prize}. Mira las bolas, las tarjetas y a los jugadores en la sala.` : `La sala de ${r.title}${prize} ya está abierta. Mira quién va llegando y conversa mientras empieza.`} image={r.images[0]} noindex={!drawn}>
   <BingoPage client:only="react" slug={slug} />
 </Bare>

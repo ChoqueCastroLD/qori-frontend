@@ -8,7 +8,9 @@ export type LiveEvent =
   | { t: "raffles" }
   | { t: "chat"; slug: string; message: any }
   | { t: "chat-del"; slug: string; id: string }
-  | { t: "react"; slug: string; emoji: string; userId: string | null }
+  | { t: "react"; slug: string; emoji: string; userId: string | null; to?: string | null }
+  | { t: "guesses"; slug: string; ball: number; votes: Record<"B" | "I" | "N" | "G" | "O", number> }
+  | { t: "guessed"; slug: string; ball: number; right: number; total: number; users: string[]; top: { userId: string; nickname: string; hits: number }[] }
   | { t: "viewers"; slug: string; count: number }
   | { t: "status"; up: boolean };
 
@@ -51,7 +53,9 @@ class Live {
   on(fn: Listener): () => void { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
   /** Watch one raffle: its chat, reactions and viewer count. */
   join(slug: string): void { this.start(); if (this.room !== slug) { this.room = slug; this.send({ t: "join", slug }); } }
-  react(emoji: string): void { this.send({ t: "react", emoji }); }
+  react(emoji: string, to?: string): void { this.send({ t: "react", emoji, to }); }
+  /** Bingo: the letter of the next ball. */
+  guess(letter: string): void { this.send({ t: "guess", letter }); }
 }
 
 export function live(): Live {

@@ -1,5 +1,6 @@
-import { calmMotion } from "../../lib/motion";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChatView } from "../RaffleChat";
+import { calmMotion } from "../../lib/motion";
 import Icon from "../Icon";
 import Dialog from "../ui/Dialog";
 import { useWakeLock } from "../ui/hooks";
@@ -10,9 +11,13 @@ import { BallBoard, CalledStrip, CountdownRing } from "./hud/Board";
 import { CardPicker, FloatingCard, markKey, PlayCard } from "./hud/PlayCard";
 import Players from "./hud/Players";
 import Result from "./hud/Result";
-import type { BingoScene3D } from "./scene3d";
-import { missingOf, type FloatingReaction, type Room } from "./types";
+import { missingOf, type HallChat, type Insets, type Reaction, type Room } from "./types";
+import { useHall } from "./useHall";
 
+/** What the entrance says. Without it the game starts right away (they already tapped something). */
+export interface Gate { title: string; text: string; go: string; alt?: { label: string; run: () => void }; }
+
+const NONE: Reaction[] = [];
 type Panel = "cards" | "chat" | "players";
 interface Spot { seq: number; slot: number; small: boolean; }
 /** Where each open card starts on a desktop: next to the panels first, so the
@@ -25,7 +30,8 @@ const useWide = () => { const [w, set] = useState(() => matchMedia("(min-width: 
  * The bingo hall. It doesn't know whether the game is live, a replay or the
  * demo: it just shows a Room.
  */
-export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, backHref }: { room: Room; chat: (height: string) => ReactNode; reactions?: FloatingReaction[]; /** What the entrance says. Without it the game starts right away (they already tapped something). */ gate?: { title: string; text: string; go: string; alt?: { label: string; run: () => void } }; onReplay?: () => void; backHref: string }) {
+export default function BingoRoom({ room, chat: talk, reactions = NONE, gate, onReplay, backHref }: { room: Room; chat: HallChat; reactions?: Reaction[]; gate?: Gate; onReplay?: () => void; backHref: string }) {
+  const chat = (height: string) => <ChatView messages={talk.messages} ready={talk.ready} closed={talk.closed} me={talk.me as any} height={height} paid send={talk.send} remove={talk.remove} onReact={talk.react} />;
   const wide = useWide(), over = room.status === "finished", demo = room.mode === "demo";
   const [entered, setEntered] = useState(!gate);
   const [panel, setPanel] = useState<Panel | null>(room.cards.length ? "cards" : "players");
@@ -66,7 +72,7 @@ export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, 
   const [daubs, setDaubs] = useState(new Set<string>()), [circles, setCircles] = useState(new Set<string>());
   const onCell = (seq: number) => (n: number) => {
     const key = markKey(seq, n), on = drawn.has(n), flip = (s: Set<string>) => { const next = new Set(s); if (!next.delete(key)) next.add(key); return next; };
-    if (on) { playSfx(daubs.has(key) ? "undaub" : "daub"); setDaubs(flip); } else { playSfx("circle"); setCircles(flip); }
+    if (on) { playSfx(daubs.has(key) ? "unstamp" : "stamp"); setDaubs(flip); } else { playSfx("circle"); setCircles(flip); }
   };
 
   const [hit, setHit] = useState<{ n: number; cards: number } | null>(null);
@@ -82,46 +88,9 @@ export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, 
     return () => window.clearTimeout(id);
   }, [room.balls.length]);
 
-  // --- 3D hall (three.js comes in its own chunk)
-  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<BingoScene3D | null>(null);
-  const [flat, setFlat] = useState(false);
-  const latest = useRef(room);
-  latest.current = room;
-  useEffect(() => {
-    let s: BingoScene3D | null = null, gone = false;
-    void import("./scene3d").then((m) => {
-      if (gone || !canvas.current) return;
-      if (!m.webglAvailable()) return setFlat(true);
-      s = scene.current = new m.BingoScene3D(canvas.current);
-      s.setParticipants(latest.current.players, latest.current.meId ?? "");
-    }).catch(() => setFlat(true));
-    return () => { gone = true; scene.current = null; s?.dispose(); };
-  }, []);
-  useEffect(() => room.subscribe((e) => {
-    if (e.type === "draw") scene.current?.drawBall(e.ball.letter, e.ball.number, e.scale);
-    if (e.type === "bingo") scene.current?.celebrate();
-    if (e.type === "jump") crowd.current = "";
-  }), [room.mode, room.slug]);
-  const crowd = useRef("");
-  useEffect(() => {
-    if (!scene.current) return;
-    const ids = `${room.players.length}:${room.players.reduce((h, p) => (h + p.userId.length * 31 + p.userId.charCodeAt(p.userId.length - 1)) | 0, 7)}`;
-    if (ids !== crowd.current) { crowd.current = ids; scene.current.setParticipants(room.players, room.meId ?? ""); } else scene.current.updateProgress(room.players);
-  }, [room.players, room.meId]);
-  useEffect(() => { scene.current?.setAutoCamera(drift); }, [drift]);
-
-  // --- reactions rise from whoever sent them
-  const [flying, setFlying] = useState<(FloatingReaction & { px: number; py: number })[]>([]);
-  const done = useRef(0);
-  useEffect(() => {
-    const fresh = reactions.filter((r) => r.id > done.current);
-    if (!fresh.length) return;
-    done.current = fresh.at(-1)!.id;
-    if (!emojis) return;
-    const add = fresh.map((r) => { const p = r.userId ? scene.current?.worldToScreen(r.userId) : null; return { ...r, px: p?.x ?? (innerWidth * r.x) / 100, py: p?.y ?? innerHeight * 0.7 }; });
-    setFlying((f) => [...f, ...add].slice(-30));
-    window.setTimeout(() => setFlying((f) => f.filter((x) => !add.some((a) => a.id === x.id))), 2300);
-  }, [reactions]);
+  // --- the 3D hall
+  const insets: Insets = wide ? { top: 90, right: 320, bottom: 20, left: 300 } : { top: 110, right: 0, bottom: 420, left: 0 };
+  const { canvas, hall, flat } = useHall({ room, messages: talk.messages, reactions, insets, drift, emojis, onPick: () => {} });
 
   const enter = (then?: () => void) => { unlock(); playSfx("click"); setEntered(true); if (room.tape && !room.tape.playing && !over) room.tape.toggle(); then?.(); try { if (!demo && !localStorage.getItem("qori_bingo_help")) { localStorage.setItem("qori_bingo_help", "1"); if (!over) setHelp(true); } } catch { /* ignore */ } };
   const tape = room.tape;
@@ -131,7 +100,6 @@ export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#f3efe2] text-slate-700">
       {flat ? <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_100%,#cfe6d8_0%,#ecf3e6_55%,#f3efe2_100%)]" /> : <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block h-full w-full" />}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">{flying.map((r) => <span key={r.id} className="bingo-float absolute text-3xl" style={{ left: r.px, top: r.py }}>{r.emoji}</span>)}</div>
 
       {/* ---- top: what is at stake, the balls, the clock */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:grid-cols-[1fr_auto_1fr] lg:p-4">
@@ -166,7 +134,7 @@ export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, 
           <FloatingArea bottom={tape ? 84 : 24} spots={open.filter((o) => bySeq.has(o.seq))} render={(o) => <FloatingCard small={o.small} onSmall={() => setOpen((x) => x.map((y) => (y.seq === o.seq ? { ...y, small: !y.small } : y)))} onClose={() => openCard(o.seq)} {...props(o.seq)} />} />
           <div className="absolute bottom-4 right-4 z-20 w-76">
             <div role="group" className="mb-2 flex rounded-full bg-slate-900/75 p-1">{(["chat", "players"] as const).map((k) => <button key={k} type="button" aria-pressed={side === k} onClick={() => setSide(k)} className="flex-1 rounded-full py-1.5 text-sm font-bold text-white/80 aria-pressed:bg-white aria-pressed:text-slate-900">{k === "chat" ? "Chat" : "Jugadores"}</button>)}</div>
-            {side === "chat" ? chat("h-[min(24rem,46vh)]") : <Players players={room.players} meId={room.meId} finished={over} onHover={(id) => scene.current?.setHighlight(id)} height="h-[min(24rem,46vh)]" />}
+            {side === "chat" ? chat("h-[min(24rem,46vh)]") : <Players players={room.players} meId={room.meId} finished={over} onHover={(id) => hall?.highlight(id)} height="h-[min(24rem,46vh)]" />}
           </div>
         </>
       ) : (
