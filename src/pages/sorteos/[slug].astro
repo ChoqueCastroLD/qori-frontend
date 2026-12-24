@@ -10,7 +10,6 @@ import BuyPanel from "../../components/raffle/BuyPanel.tsx";
 import DrawStage from "../../components/raffle/DrawStage.tsx";
 import Participants from "../../components/raffle/Participants.tsx";
 import StickyBuy from "../../components/raffle/StickyBuy.tsx";
-import ShowPlayer from "../../components/ShowPlayer.tsx";
 import RaffleChat from "../../components/RaffleChat.tsx";
 import Share from "../../components/ui/Share.tsx";
 import { ssr, ssrGet, type Raffle } from "../../lib/api";
@@ -37,9 +36,8 @@ if (!r) return Astro.rewrite(down ? "/500" : "/404");
 if (Astro.url.searchParams.has("vivo") && r.status !== "DRAWING" && r.status !== "DRAWN") Astro.response.headers.set("cache-control", "no-store");
 
 const bingo = r.kind === "BINGO";
-// While a bingo is on, everybody belongs in the live room.
-if (bingo && r.status === "DRAWING") return Astro.redirect(`/bingo/${slug}?vivo=1`);
-const showing = !bingo && r.status === "DRAWING";
+// While it's being drawn, everybody belongs in the show.
+if (r.status === "DRAWING") return Astro.redirect(bingo ? `/bingo/${slug}?vivo=1` : `/sorteos/${slug}/show?vivo=1`);
 const open = r.status === "OPEN" && !r.blocked, closing = r.status === "CLOSED" && !r.blocked;
 const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED", draft = r.status === "DRAFT";
 const free = r.ticketPrice === 0;
@@ -69,10 +67,9 @@ const jsonLd = open && r.closesAt ? [{
 const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : ""}${free ? "Participar es gratis. " : ""}${open && r.closesAt ? `Se sortea en vivo el ${limaDate(r.closesAt)} (hora Perú).` : drawn && r.winners[0] ? `Ganó ${r.winners[0].nickname ?? "un participante"}. Mira la repetición y comprueba el resultado.` : "Sorteo en vivo que puedes comprobar tú mismo."}`;
 ---
 
-<Layout title={`${r.title} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
+<Layout title={`${r.title} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft}>
   {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-900">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.{bingo && <> <a href={`/bingo/${slug}`} class="underline">Mira cómo quedará su sala</a>.</>}</p>}
 
-  {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
     <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:pt-8" data-raffle={r.slug} data-state={[r.status, r.blocked, r.closesAt].join()}>
       <a href="/sorteos" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-900"><Icon name="chevron-left" class="h-4 w-4" /> Sorteos</a>
 
@@ -200,7 +197,6 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
       </div>
       {open && <StickyBuy client:idle slug={r.slug} closesAt={r.closesAt} price={r.ticketPrice} label={free ? "Participar gratis" : "Participar"} />}
     </div>
-  )}
 
   <script>
     // Gallery thumbnails swap the main photo (and its blurred backdrop).

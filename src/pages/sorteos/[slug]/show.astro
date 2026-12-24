@@ -3,11 +3,12 @@ import Bare from "../../../layouts/Bare.astro";
 import ShowPage from "../../../components/show/ShowPage.tsx";
 import { ssr, type Raffle } from "../../../lib/api";
 import { num, usd } from "../../../lib/format";
-const slug = Astro.params.slug!;
-const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+const slug = Astro.params.slug!, now = Astro.url.searchParams.has("vivo");
+// ?vivo: the browser heard that it started before our copy did (lib/enter.ts).
+const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`, now);
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
 if (r.kind === "BINGO") return Astro.redirect(`/bingo/${slug}`);
-if (r.legacy || (r.status !== "DRAWN" && r.status !== "DRAWING")) return Astro.redirect(`/sorteos/${slug}`);
+if (r.legacy || (r.status !== "DRAWN" && r.status !== "DRAWING")) return Astro.redirect(`/sorteos/${slug}${now ? "?vivo=1" : ""}`);
 const live = r.status === "DRAWING", prize = r.prizeValue > 0 ? ` de ${usd(r.prizeValue)}` : "";
 ---
 <Bare title={`${live ? "Sorteo en vivo" : "Repetición"}: ${r.title} | qori`} description={live ? `Se está sorteando ${r.title}. Cada ticket es un personaje en el escenario: mira quién queda.` : `Así se sorteó ${r.title}, un premio${prize} entre ${num(r.ticketsSold)} tickets, ronda por ronda.`} image={r.images[0]} noindex={live}>
