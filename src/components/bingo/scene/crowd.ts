@@ -175,7 +175,7 @@ export class Crowd {
   private wave = 0; private hi: string | null = null;
   private count = 0;
 
-  constructor(private shared: Shared, private faces: Faces, calm: boolean) {
+  constructor(shared: Shared, private faces: Faces, calm: boolean) {
     this.u = {
       uWave: { value: [new Vector2(0, -100), new Vector2(0, -100)] }, uParty: { value: 0 }, uRoar: { value: new Vector2(-100, 0) }, uHi: { value: new Vector2(-1, 0) },
       uSigns: { value: 0 }, uTense: { value: 0 }, uMove: { value: calm ? 0.35 : 1 }, uGrid: { value: faces.grid }, uFaces: { value: faces.faces.tex }, uTags: { value: faces.tags.tex },

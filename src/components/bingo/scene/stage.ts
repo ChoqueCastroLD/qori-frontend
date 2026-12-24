@@ -128,7 +128,7 @@ export class Stage {
   private paint: ShaderMaterial; private stands: Mesh | null = null; private rows = 0;
   private beams: Mesh; private mats: ShaderMaterial[] = [];
 
-  constructor(private shared: Shared, private look: Look) {
+  constructor(shared: Shared, private look: Look) {
     this.paint = solid(shared, { side: DoubleSide }); this.mats.push(this.paint);
     const world = /* glsl */ `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
