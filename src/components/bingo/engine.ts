@@ -1,10 +1,10 @@
 // What everybody in the hall needs to know about the game: which ball counts
 // already, what sounds with it, and how each player is doing.
 import { useEffect, useRef, useState } from "react";
-import type { BingoCols } from "../../lib/fair/bingo";
-import { mood, playCall, playSfx, playWin, primeCall } from "./audio";
-import { finaleAt, phaseAt, type Phase, type Pulse } from "./clock";
-import { ballOf, LETTERS, perLetter, type BingoLetter, type Participant } from "./types";
+import { colsToCard, type BingoCols } from "../../lib/fair/bingo";
+import { mood, playSfx, primeCall, sayLetter, sayNumber, sayWin } from "./audio";
+import { finaleAt, phaseAt, REVEAL, type Phase, type Pulse } from "./clock";
+import { ballOf, LETTERS, perLetter, type BingoLetter, type MyCard, type Participant } from "./types";
 
 export interface Now {
   stage: Pulse["stage"];
@@ -28,28 +28,33 @@ export function useBeat(read: () => Pulse | null, ear: Ear): Now | null {
   const latest = useRef({ read, ear });
   latest.current = { read, ear };
   useEffect(() => {
-    let prev: Now | null = null;
+    let prev: Now | null = null, counted = 0, warned = false;
     const tick = () => {
       const { read, ear } = latest.current, p = read();
       if (!p) return;
       const out = p.balls.length, phase = out ? phaseAt(p.since, p.scale) : null, settled = phase === null || phase === "call";
       const next: Now = { stage: p.stage, out, phase, official: settled ? out : out - 1, finished: finaleAt(p) >= 0 };
-      const loud = p.speed > 0 && p.speed <= 2;
-      mood(!p.speed ? null : p.stage === "lobby" ? "lobby" : next.finished ? "party" : ear.closest() <= 1 ? "tense" : "play");
-      const was = prev;
+      const loud = p.speed > 0 && p.speed <= 2, near = p.stage === "playing" && !next.finished ? ear.closest() : 25, was = prev;
+      mood(!p.speed ? null : p.stage === "lobby" ? "lobby" : next.finished ? "party" : near <= 1 ? "tense" : "play");
+      // The last seconds before it starts, and before a ball that could be the last.
+      const count = loud && (p.stage === "lobby" || near <= 1) && p.left <= 3400 ? Math.ceil(p.left / 1000) : 0;
+      if (count && count !== counted && count <= 3) playSfx("tick", count === 1 ? 1 : 0);
+      counted = count;
       if (was && SAME.every((k) => was[k] === next[k])) return;
       prev = next;
       setNow(next);
       if (!was || !loud) return;
       const n = out ? p.balls[out - 1] : 0, ball = out ? ballOf(n) : null;
       if (was.stage === "lobby" && next.stage === "playing") playSfx("start");
-      if (ball && out === was.out + 1 && phase === "flight") { playSfx("draw", p.scale / p.speed); primeCall(ball.letter, n); }
+      const squeeze = p.scale / p.speed;
+      if (ball && out === was.out + 1 && phase === "flight") { playSfx("draw", squeeze); primeCall(ball.letter, n); }
       if (ball && out === was.out && phase !== was.phase) {
-        if (phase === "letter") playCall(ball.letter, n, p.scale / p.speed);
-        if (phase === "number") playSfx("reveal");
+        if (phase === "letter") { playSfx("sting"); sayLetter(ball.letter, n, squeeze); if (near <= 3) playSfx("roll", ((REVEAL.number - REVEAL.letter) / 1000) * squeeze); }
+        if (phase === "number") { playSfx("reveal"); sayNumber(ball.letter, n, squeeze); }
         if (phase === "call") playSfx("applause", ear.share(n));
+        if (phase === null && near <= 1 && !warned) { warned = true; playSfx("near"); }
       }
-      if (next.finished && !was.finished && was.out === out) { playSfx("bingo"); window.setTimeout(() => playWin(latest.current.ear.endLine()), 900); }
+      if (next.finished && !was.finished && was.out === out) { playSfx("bingo"); window.setTimeout(() => sayWin(latest.current.ear.endLine()), 1600); }
     };
     tick();
     const id = window.setInterval(tick, 80);
@@ -88,6 +93,11 @@ export function framesOf(game: Game): (n: number) => Frame {
     memo.set(n, frame);
     return frame;
   };
+}
+/** The card somebody won with: full at the winning ball. */
+export function winningCard(game: Game, ownerId: string | null): MyCard | null {
+  const out = new Set(game.balls.slice(0, game.last + 1)), c = game.cards.find((c) => c.ownerId === ownerId && LETTERS.every((L) => c.cols[L].every((n) => out.has(n))));
+  return c ? { seq: c.seq, ...colsToCard(c.cols) } : null;
 }
 export function countNumbers(cards: { cols: BingoCols }[]): Record<number, number> {
   const per: Record<number, number> = {};

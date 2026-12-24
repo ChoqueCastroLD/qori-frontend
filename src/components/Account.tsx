@@ -8,7 +8,7 @@ import ImageUpload from "./ImageUpload";
 import ReferralPanel from "./ReferralPanel";
 import { useMe } from "./ui/hooks";
 import { api, refreshMe, type Me } from "../lib/api";
-import { copyText } from "../lib/links";
+import { copyText, raffleHref } from "../lib/links";
 import { img } from "../lib/img";
 import { num, units, usd } from "../lib/format";
 import { localDate, timeLeft } from "../lib/time";
@@ -85,7 +85,7 @@ function Tickets() {
   const card = ({ r, ts, won }: (typeof groups)[number]) => {
     const [label, tone] = STATUS[r.status] ?? [r.status, "bg-slate-100 text-slate-600"];
     return (
-      <li key={r.slug}><a href={r.kind === "BINGO" && r.status === "DRAWING" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}`} className="card flex gap-4 p-4 transition hover:border-slate-300 hover:shadow-card sm:gap-5">
+      <li key={r.slug}><a href={raffleHref(r)} className="card flex gap-4 p-4 transition hover:border-slate-300 hover:shadow-card sm:gap-5">
         <img src={img(r.images[0], 320)} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-xl object-cover sm:w-30" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3"><h3 className="font-sans font-bold leading-snug text-slate-900">{r.title}</h3><span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${won ? "bg-gold-400 text-slate-900" : tone}`}>{won ? "Ganaste" : label}</span></div>

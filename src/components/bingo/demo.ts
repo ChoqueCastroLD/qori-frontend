@@ -1,7 +1,7 @@
 // An invented game for the demo page: made-up players, real rules, and people
 // who talk, throw things and guess.
 import { ballOrder, cardToCols, colsToCard, completionIndex, generateCard, rngFromHex } from "../../lib/fair/bingo";
-import type { Game, GameCard, GamePlayer } from "./engine";
+import { winningCard, type Game, type GameCard, type GamePlayer } from "./engine";
 import { LETTERS, perLetter, type BingoLetter, type BingoWinner } from "./types";
 
 const NAMES = ["Luz", "Marco", "Vale", "Andrés", "Camila", "Diego", "Fer", "Rosa", "Kevin", "Dani", "Pau", "Jhon", "Milagros", "Renzo", "Lucía", "Piero", "Ariana", "Gustavo", "Brenda", "Alex", "Yesenia", "César", "Fabi", "Ronald", "Karla", "Mateo", "Nicole", "Hugo", "Tania", "Omar"];
@@ -17,8 +17,8 @@ export function demoGame(seed: number): { game: Game; winners: BingoWinner[] } {
   add(DEMO_ME, "Tú", 8, false);
   const done = cards.map((c) => completionIndex(colsToCard(c.cols), balls)), last = Math.min(...done);
   const owners = [...new Set(cards.filter((_, i) => done[i] === last).map((c) => c.ownerId))];
-  const winners = owners.map((id) => { const p = players.find((x) => x.userId === id)!; return { userId: id, nickname: p.nickname, avatarUrl: null, shareUsd: DEMO_PRIZE / owners.length, cards: cards.filter((c) => c.ownerId === id).length }; });
-  return { game: { cards, players, balls, last }, winners };
+  const game = { cards, players, balls, last }, winners = owners.map((id) => { const p = players.find((x) => x.userId === id)!; return { userId: id, nickname: p.nickname, avatarUrl: null, shareUsd: DEMO_PRIZE / owners.length, cards: cards.filter((c) => c.ownerId === id).length, card: winningCard(game, id) }; });
+  return { game, winners };
 }
 /** What the invented crowd thinks comes next: always the same for a ball. */
 export function demoVotes(seed: number): (ball: number) => Record<BingoLetter, number> {

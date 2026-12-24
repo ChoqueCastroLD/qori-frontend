@@ -49,7 +49,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
         const x = r.data, gap = x.meta.intervalSec * 1000, was = game.current;
         syncClock(x.serverNow, sent);
         if (x.status === "waiting") {
-          if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its page tells why
+          if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its own page tells why
           const startsAt = x.meta.raffleStatus === "OPEN" && x.meta.closesAt ? Date.parse(x.meta.closesAt) : null, left = startsAt ? startsAt - x.serverNow : 0;
           lobby.current = { gap, startsAt };
           late.current = false;

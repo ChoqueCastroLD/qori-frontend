@@ -25,7 +25,7 @@ export interface Participant {
   won?: boolean;
 }
 export interface MyCard extends BingoCard { seq: number; }
-export interface BingoWinner { userId: string | null; nickname: string; avatarUrl: string | null; shareUsd: number; cards: number; message?: string | null; }
+export interface BingoWinner { userId: string | null; nickname: string; avatarUrl: string | null; shareUsd: number; cards: number; message?: string | null; /** The card that won. */ card?: MyCard | null; }
 export interface MyWin { shareUsd: number; claimCodes: string[]; prizeStatus: string; cards?: number; }
 
 /** Something that just happened, in words. Shown between the chat's messages. */

@@ -7,7 +7,7 @@ import { live } from "../../lib/live";
 import { colsToCard, completionIndex, type BingoCols } from "../../lib/fair/bingo";
 import BingoRoom, { type Gate } from "./BingoRoom";
 import { DEMO_LINES, DEMO_ME, DEMO_PRIZE, demoGame, demoVotes } from "./demo";
-import type { Game, GamePlayer } from "./engine";
+import { winningCard, type Game, type GamePlayer } from "./engine";
 import { themeOf } from "./theme";
 import { useLive } from "./useLive";
 import { useTape } from "./useTape";
@@ -31,7 +31,9 @@ function useReactions(slug: string): Reaction[] {
 function Live({ slug, onReplay }: { slug: string; onReplay: () => void }) {
   const { room, state, late } = useLive(slug), reactions = useReactions(slug), back = `/sorteos/${slug}`;
   const talk = useChat(slug), me = useMe();
-  useEffect(() => { if (state === "missing") location.replace(back); }, [state]);
+  // Cancelled at the last moment, or gone. ?ahora: the page it goes back to may
+  // still have a copy from before, which would send them here again.
+  useEffect(() => { if (state === "missing") location.replace(`${back}?ahora=1`); }, [state]);
   useEffect(() => { if (room) document.title = `${room.status === "finished" ? "Bingo" : room.status === "lobby" ? "Sala abierta" : "En vivo"}: ${room.title} | qori`; }, [room?.title, room?.status]);
   if (!room) return <Loading text={state === "loading" ? "Abriendo la sala" : "Un momento"} />;
   const chat: HallChat = { ...talk, me, react: me ? (emoji, to) => live().react(emoji, to) : undefined };
@@ -50,7 +52,7 @@ function Replay({ slug, onExit }: { slug: string; onExit: () => void }) {
 }
 function Tape({ slug, a, me }: { slug: string; a: Audit; me: HallChat["me"] }) {
   const game: Game = useMemo(() => ({ cards: a.cards, players: a.players, balls: a.balls, last: Math.min(...a.cards.map((c) => completionIndex(colsToCard(c.cols), a.balls))) }), [a]);
-  const winners: BingoWinner[] = useMemo(() => a.winners.map((w) => ({ userId: w.userId, nickname: w.nickname ?? "Ganador", avatarUrl: w.avatarUrl, shareUsd: w.shareUsd ?? 0, cards: a.cards.filter((c) => c.ownerId === w.userId).length })), [a]);
+  const winners: BingoWinner[] = useMemo(() => a.winners.map((w) => ({ userId: w.userId, nickname: w.nickname ?? "Ganador", avatarUrl: w.avatarUrl, shareUsd: w.shareUsd ?? 0, cards: a.cards.filter((c) => c.ownerId === w.userId).length, card: winningCard(game, w.userId) })), [a, game]);
   const startsAt = a.raffle.startsAt ? Date.parse(a.raffle.startsAt) : 0;
   const { room, playedAt } = useTape(game, { mode: "replay", slug, title: a.raffle.title, prizeUsd: a.raffle.prizeUsd, theme: themeOf(a.raffle.title, startsAt || null), winners, meId: me?.id ?? null, gapMs: 3600, played: { startsAt, intervalMs: a.raffle.intervalSec * 1000 } });
   const talk = useChat(slug), messages = useSaidBy(talk.messages, startsAt ? playedAt : null);
