@@ -70,7 +70,7 @@ export interface Room {
   status: "lobby" | "drawing" | "finished";
   title: string;
   prizeUsd: number;
-  theme: Theme;
+  theme: Theme; /** The one a New Year's hall celebrates. */ year: number;
   /** The clock, for whatever moves on every frame. */
   pulse: () => Pulse;
   /** Balls already called, in order. The one being revealed isn't in yet. */
@@ -112,7 +112,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 export interface HallOptions {
   /** Asked on every frame. Null while loading. */
   read: () => Pulse | null;
-  theme: Theme;
+  theme: Theme; /** For the New Year's hall. */ year: number;
   /** The visitor asked their device for less movement. */
   calm: boolean;
   /** Somebody tapped an avatar (a tap, not a drag). */

@@ -6,6 +6,7 @@ import { Playhead } from "../show/playhead";
 import { REVEAL, scaleFor, type Pulse } from "./clock";
 import { countNumbers, framesOf, useBeat, type Game } from "./engine";
 import { endMoment, momentsOf, startMoment } from "./moments";
+import { yearOf } from "./theme";
 import { ballOf, type BingoLetter, type BingoWinner, type Moment, type Room, type Theme } from "./types";
 import { useGuess } from "./useGuess";
 
@@ -66,7 +67,7 @@ export function useTape(game: Game, o: TapeOptions): { room: Room; /** The momen
   return {
     playedAt: () => playedMs(head.now()),
     room: {
-      mode: o.mode, slug: o.slug, status: waiting ? "lobby" : finished ? "finished" : "drawing", title: o.title, prizeUsd: o.prizeUsd, theme: o.theme, pulse: read,
+      mode: o.mode, slug: o.slug, status: waiting ? "lobby" : finished ? "finished" : "drawing", title: o.title, prizeUsd: o.prizeUsd, theme: o.theme, year: yearOf(o.title, startsAt || null), pulse: read,
       lobby: waiting ? { closesAt: iso(before), open: read().left > 6000, free: true, sold: game.cards.length, total: Math.ceil(game.cards.length / 50) * 50 } : null,
       balls: upTo(n), ball: now?.phase && now.out ? ballOf(game.balls[now.out - 1]) : null, phase: now?.phase ?? null,
       intervalSec: o.mode === "replay" ? intervalMs / 1000 : gap / 1000, secondsLeft: () => { const p = read(); return p.over ? 0 : Math.max(0, p.left / 1000 / (p.speed || 1)); },
