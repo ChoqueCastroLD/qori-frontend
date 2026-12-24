@@ -40,3 +40,12 @@ export class Governor {
     return false;
   }
 }
+
+export function webglAvailable(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    // The probe's context is given back at once: browsers only allow a handful.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch { return false; }
+}

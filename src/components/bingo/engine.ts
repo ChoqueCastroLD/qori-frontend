@@ -2,9 +2,10 @@
 // already, what sounds with it, and how each player is doing.
 import { useEffect, useRef, useState } from "react";
 import { colsToCard, type BingoCols } from "../../lib/fair/bingo";
-import { mood, playSfx, primeCall, sayLetter, sayNumber, sayWin } from "./audio";
+import { mood, playSfx } from "../hall/sound/desk";
 import { finaleAt, phaseAt, REVEAL, type Phase, type Pulse } from "./clock";
 import { ballOf, LETTERS, perLetter, type BingoLetter, type MyCard, type Participant } from "./types";
+import { primeCall, sayLetter, sayNumber, sayWin } from "./voice";
 
 export interface Now {
   stage: Pulse["stage"];

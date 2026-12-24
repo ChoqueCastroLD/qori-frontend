@@ -8,7 +8,7 @@ import { colsToCard, completionIndex, type BingoCols } from "../../lib/fair/bing
 import BingoRoom, { type Gate } from "./BingoRoom";
 import { DEMO_LINES, DEMO_ME, DEMO_PRIZE, demoGame, demoVotes } from "./demo";
 import { winningCard, type Game, type GamePlayer } from "./engine";
-import { themeOf } from "./theme";
+import { themeOf } from "../hall/theme";
 import { preloadHall } from "./useHall";
 import { useLive } from "./useLive";
 import { useTape } from "./useTape";

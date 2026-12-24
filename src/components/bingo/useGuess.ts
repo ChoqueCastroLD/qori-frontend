@@ -3,7 +3,7 @@
 // and keeps the ranking; in a replay or the demo one plays alone.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { live } from "../../lib/live";
-import { playSfx } from "./audio";
+import { playSfx } from "../hall/sound/desk";
 import type { Now } from "./engine";
 import { LETTERS, letterOf, perLetter, type BingoLetter, type Guess, type Pulse } from "./types";
 

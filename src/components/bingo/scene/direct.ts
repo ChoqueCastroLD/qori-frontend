@@ -2,9 +2,9 @@
 // the clock and of who is close to winning; the rig eases towards it.
 import type { Vector3 } from "three";
 import { REVEAL } from "../clock";
-import { shot, type Shot } from "./camera";
+import { shot, type Shot } from "../../hall/scene/camera";
 import { PARTY } from "./finale";
-import { inOut, lerp, ramp } from "./kit";
+import { inOut, lerp, ramp } from "../../hall/scene/kit";
 import type { Now } from "./now";
 
 export interface Cue {

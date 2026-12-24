@@ -1,7 +1,7 @@
 // Who's talking right now, to show it over their head: the last thing each one
 // said, for a few seconds.
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "../../lib/useChat";
+import type { ChatMessage } from "../../../lib/useChat";
 
 const SHOWN_MS = 4600;
 export interface Bubble { id: string; userId: string; text: string; }

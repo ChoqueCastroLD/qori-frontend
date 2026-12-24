@@ -1,27 +1,15 @@
 import { useEffect, useState } from "react";
-import Icon from "../../../Icon";
-import { num } from "../../../../lib/format";
-import { useUi } from "../ctx";
-import { ordinal } from "../kit";
-import { placeText, Race } from "../People";
-import Feed from "./Feed";
-import Write, { Phrases, Reactions } from "./Write";
-
-/** Phrases, reactions and the field: everything one talks with. */
-export function Talk({ hint }: { hint?: boolean }) {
-  const { chat, l } = useUi(), on = !!chat.me && !chat.closed;
-  return (
-    <div className="space-y-1.5 px-2 pb-2 pt-1.5">
-      {/* With the keyboard up, or on a phone on its side, every line counts: the messages come first. */}
-      {on && (l.low ? <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto"><Reactions className="shrink-0 !overflow-visible" /><Phrases className="shrink-0 !overflow-visible" /></div> : <><Phrases />{!l.kb && <Reactions />}</>)}
-      <Write hint={hint} />
-    </div>
-  );
-}
+import Icon from "../../Icon";
+import { num } from "../../../lib/format";
+import Feed from "../../hall/chat/Feed";
+import { TalkBar } from "../../hall/chat/Write";
+import { ordinal } from "../../hall/kit";
+import { useUi } from "./ctx";
+import { placeText, Race } from "./People";
 
 /** Phones: the whole chat, over the cards. The show stays in sight above it. */
 export function ChatSheet({ height }: { height: number }) {
-  const { chat, room, talk, open } = useUi();
+  const { chat, room, talk, open, l } = useUi();
   useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === "Escape") talk(false); }; window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on); }, []);
   return (
     <section role="dialog" aria-label={chat.closed ? "Lo que se dijo" : "Chat en vivo"} className="hall-panel hall-rise flex flex-col rounded-t-3xl" style={{ height }}>
@@ -32,7 +20,7 @@ export function ChatSheet({ height }: { height: number }) {
         <button type="button" onClick={() => talk(false)} aria-label="Cerrar el chat y volver a mis tarjetas" className="flex h-11 w-11 items-center justify-center rounded-full text-white/85 hover:bg-white/10"><Icon name="chevron-down" className="h-5 w-5" /></button>
       </header>
       <Feed />
-      <div className="shrink-0 border-t border-white/10 pb-[env(safe-area-inset-bottom)]"><Talk hint={height > 320} /></div>
+      <div className="shrink-0 border-t border-white/10 pb-[env(safe-area-inset-bottom)]"><TalkBar hint={height > 320} low={l.low} typing={!!l.kb} /></div>
     </section>
   );
 }
@@ -49,7 +37,7 @@ export function ChatColumn() {
         <>
           {racing && !l.low && room.balls.length > 0 && <div className="shrink-0 border-b border-white/10 pb-1.5"><Race brief /></div>}
           <Feed />
-          <div className="shrink-0 border-t border-white/10"><Talk hint={!l.low} /></div>
+          <div className="shrink-0 border-t border-white/10"><TalkBar hint={!l.low} low={l.low} typing={!!l.kb} /></div>
         </>
       )}
     </div>

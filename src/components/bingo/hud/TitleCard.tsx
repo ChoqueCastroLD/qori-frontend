@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { num, usd } from "../../../lib/format";
 import { LETTERS, type Room } from "../types";
 import { useUi } from "./ctx";
-import { count, Kicker, Tile } from "./kit";
+import { count, Kicker } from "../../hall/kit";
+import { Tile } from "./kit";
 
 /** The title stays at most this long, and always leaves a while before the first ball to look at one's cards. */
 const SHOWN_MS = 5200, BEFORE_BALL_MS = 3400;

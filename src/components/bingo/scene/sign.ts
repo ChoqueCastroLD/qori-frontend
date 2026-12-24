@@ -3,9 +3,9 @@
 // blazes; the rest step back.
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, Points, type CanvasTexture, type IUniform, type ShaderMaterial } from "three";
 import { LETTERS, LETTER_COLORS } from "../types";
-import { at, canvasTexture, LIGHT, rgb, shader, solid, Weld, type Shared } from "./kit";
-import { RIG, SIGN } from "./stage";
-import { DISPLAY, fitText, roundRect, type Fonts } from "./text";
+import { at, canvasTexture, LIGHT, rgb, shader, solid, Weld, type Shared } from "../../hall/scene/kit";
+import { RIG, SIGN } from "../../hall/scene/stage";
+import { DISPLAY, fitText, roundRect, type Fonts } from "../../hall/scene/text";
 
 const PER_SIDE = 6;
 

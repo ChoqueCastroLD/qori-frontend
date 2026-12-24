@@ -1,14 +1,14 @@
 import { useState, type Ref } from "react";
 import Icon from "../../Icon";
 import LowerThird from "./Caption";
-import { ChatSheet } from "./chat/ChatPanel";
-import { FloatChat } from "./chat/Float";
-import Write, { Phrases, Reactions } from "./chat/Write";
+import { ChatSheet } from "./ChatPanel";
+import { FloatChat } from "../../hall/chat/Float";
+import Write, { Phrases, Reactions } from "../../hall/chat/Write";
 import { useUi } from "./ctx";
 import { DeckPager } from "./Deck";
 import Finale from "./Finale";
-import { ROUND } from "./kit";
-import { SLOT } from "./useLayout";
+import { ROUND } from "../../hall/kit";
+import { SLOT } from "./fit";
 import Lobby from "./Lobby";
 
 /** The bar to talk from without leaving the cards: the chat's door, the field, and the reactions. */

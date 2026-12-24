@@ -1,11 +1,10 @@
 // What the bingo hall shows, whoever provides it: the lobby, the live game, a
 // replay or the demo.
-import type { Me } from "../../lib/api";
 import type { BingoCard } from "../../lib/fair/bingo";
-import type { ChatMessage } from "../../lib/useChat";
+import type { Acting, HallChat, Insets, Moment as Told, Reaction, Theme } from "../hall/types";
 import type { Phase, Pulse } from "./clock";
 
-export type { BingoCard, Phase, Pulse };
+export type { BingoCard, HallChat, Insets, Phase, Pulse, Reaction, Theme };
 export type BingoLetter = "B" | "I" | "N" | "G" | "O";
 export const LETTERS: BingoLetter[] = ["B", "I", "N", "G", "O"];
 export const LETTER_COLORS: Record<BingoLetter, string> = { B: "#3b82f6", I: "#ef4444", N: "#8b5cf6", G: "#0f9f6e", O: "#ea8a0a" };
@@ -13,9 +12,6 @@ export const LETTER_COLORS: Record<BingoLetter, string> = { B: "#3b82f6", I: "#e
 export interface Ball { letter: BingoLetter; number: number; }
 export const letterOf = (n: number): BingoLetter => LETTERS[Math.min(4, Math.floor((n - 1) / 15))];
 export const ballOf = (n: number): Ball => ({ letter: letterOf(n), number: n });
-
-/** The hall dresses for the date. */
-export type Theme = "clasico" | "navidad" | "ano-nuevo" | "halloween";
 
 export interface Participant {
   userId: string; nickname: string; username?: string | null; avatarUrl: string | null; suertudo: boolean;
@@ -28,16 +24,8 @@ export interface MyCard extends BingoCard { seq: number; }
 export interface BingoWinner { userId: string | null; nickname: string; avatarUrl: string | null; shareUsd: number; cards: number; message?: string | null; /** The card that won. */ card?: MyCard | null; }
 export interface MyWin { shareUsd: number; claimCodes: string[]; prizeStatus: string; cards?: number; }
 
-/** Something that just happened, in words. Shown between the chat's messages. */
-export interface Moment {
-  id: string; /** ISO, to place it among the messages. */ at: string;
-  kind: "start" | "ball" | "near" | "lead" | "mine" | "note" | "join" | "bingo";
-  text: string;
-  /** For a ball: which one, and how many cards had it. */
-  ball?: Ball; cards?: number;
-  /** Who it's about, if anybody. */
-  userIds?: string[];
-}
+/** Something that just happened. A ball says which one it was and how many cards had it. */
+export interface Moment extends Told { ball?: Ball; cards?: number; }
 
 /** "¿Qué letra sale?": a game of its own between two balls, for everybody in the
  * hall. Only for fun: it wins nothing and changes nothing. */
@@ -95,20 +83,7 @@ export interface Room {
   tape?: Tape;
 }
 
-// ------------------------------------------------------------------- chat
-export interface HallChat {
-  messages: ChatMessage[]; ready: boolean; closed: boolean;
-  me: Pick<Me, "id" | "role"> | null | undefined;
-  /** Resolves to an error text, or null when it went through. */
-  send: (text: string) => Promise<string | null>;
-  remove?: (id: string) => void;
-  /** Throw an emoji into the hall, at somebody if `to` is given. Missing when it can't be done. */
-  react?: (emoji: string, to?: string) => void;
-}
-export interface Reaction { id: number; emoji: string; from: string | null; to: string | null; }
-
 // -------------------------------------------------------------- the 3D hall
-export interface Insets { top: number; right: number; bottom: number; left: number; }
 export interface HallOptions {
   /** Asked on every frame. Null while loading. */
   read: () => Pulse | null;
@@ -121,23 +96,15 @@ export interface HallOptions {
   onLost?: () => void;
 }
 /** What the panels can ask of the 3D hall. */
-export interface Hall {
+export interface Hall extends Acting {
   /** Who's playing. Call it with every new list: newcomers get a seat, the rest only what changed. */
   setPlayers: (players: Participant[], meId: string | null) => void;
   /** What the panels cover, in px from each edge: the action is framed in what's left. */
   setInsets: (i: Insets) => void;
-  /** They just wrote in the chat: their avatar does something. */
-  say: (userId: string) => void;
-  react: (emoji: string, from: string | null, to: string | null) => void;
-  /** The stadium wave, starting at somebody. */
-  wave: (from: string | null) => void;
   /** These people have something to celebrate (they guessed the letter). */
   cheer: (userIds: string[]) => void;
   /** Point somebody out; null lets go. */
   highlight: (userId: string | null) => void;
-  /** Keep an HTML element over somebody's head until the returned function is called. Its `--x` is
-   * how far it is from the left edge, to keep what hangs from it inside the screen. */
-  follow: (userId: string, el: HTMLElement) => () => void;
   /** The camera moves by itself. */
   setDrift: (on: boolean) => void;
   /** A picture of the hall right now, framed for `w` x `h` px (the winner once there is one), panels not included.

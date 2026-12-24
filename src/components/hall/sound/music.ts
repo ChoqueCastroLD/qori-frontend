@@ -2,7 +2,7 @@
 // bar it looks at how the game is going. A lazy tune while people arrive, a
 // light cumbia during the game, a heartbeat when somebody is one number away
 // and a party at the end. Always behind the voice.
-import type { Mood } from "./audio";
+import type { Mood } from "./desk";
 
 type Tune = Exclude<Mood, null>;
 export interface Band { play: (m: Tune) => void; stop: () => void; }

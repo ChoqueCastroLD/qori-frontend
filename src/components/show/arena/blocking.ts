@@ -49,7 +49,7 @@ function ringSlots(n: number, rand: () => number): { slots: Slot[]; pitch: numbe
 export function meteors(stage: ShowStage, stageIdx: number): Meteors {
   const plan = rocketsPlan(stage), alive = stage.aliveBefore, rand = rng(stageIdx, alive.length, 0xa1), { slots, pitch, rings } = ringSlots(alive.length, rand);
   const where = (s: Slot, ms: number, out: Spot): Spot => { const a = s.a + (s.v * ms) / 1000; out.x = Math.cos(a) * s.ring; out.z = Math.sin(a) * s.ring; return out; };
-  const free = new Set(slots), of = new Map<number, Slot>(), p: Spot = { x: 0, z: 0 };
+  const free = new Set(slots), of = new Map<number, Slot>();
   const zones = plan.waves.map((w) => {
     // Of a few places to land, the one where it's clearest who's in and who's out.
     const list = [...free], n = w.victims.length, spots = list.map((s) => where(s, w.impactAt, { x: 0, z: 0 }));

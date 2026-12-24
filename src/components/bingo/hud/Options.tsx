@@ -1,9 +1,9 @@
 import Icon from "../../Icon";
-import { unlock } from "../audio";
+import { unlock } from "../../hall/sound/desk";
 import { useUi } from "./ctx";
-import { Steps } from "./Door";
-import { Switch } from "./kit";
-import Sheet from "./Sheet";
+import { Steps } from "./Steps";
+import { Switch } from "../../hall/kit";
+import Sheet from "../../hall/Sheet";
 
 /** How each one likes the hall. Remembered on the device (prefs.ts). */
 export default function Options({ onSound }: { onSound: () => void }) {

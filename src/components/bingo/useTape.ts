@@ -6,7 +6,7 @@ import { Playhead } from "../show/playhead";
 import { REVEAL, scaleFor, type Pulse } from "./clock";
 import { countNumbers, framesOf, useBeat, type Game } from "./engine";
 import { endMoment, momentsOf, startMoment } from "./moments";
-import { yearOf } from "./theme";
+import { yearOf } from "../hall/theme";
 import { ballOf, type BingoLetter, type BingoWinner, type Moment, type Room, type Theme } from "./types";
 import { useGuess } from "./useGuess";
 

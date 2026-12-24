@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import Icon from "../../Icon";
+import Icon from "../Icon";
 
 /**
- * The hall's own dialog, dark like the night outside: a sheet from the bottom on
+ * A dialog over a 3D scene, dark like the night outside: a sheet from the bottom on
  * phones, a window on bigger screens. Native <dialog>: the browser traps the
  * focus, closes it on Escape and gives the focus back.
  */

@@ -1,11 +1,11 @@
-// Every sound effect of the hall, made on the spot out of tones and noise:
-// nothing to download, and none of them ever sounds exactly the same twice.
+// Every sound effect, made on the spot out of tones and noise: nothing to
+// download, and none of them ever sounds exactly the same twice.
 
 export interface Desk { ctx: BaseAudioContext; out: AudioNode; noise: AudioBuffer; /** Multiplies every gain below. */ vol?: number; }
 
 interface Tone { f: number; to?: number; type?: OscillatorType; at?: number; dur: number; gain: number; attack?: number; }
 /** A note that dies away, sliding to another pitch if asked. */
-function tone({ ctx, out, vol = 1 }: Desk, { f, to, type = "sine", at = 0, dur, gain, attack = 0.006 }: Tone): void {
+export function tone({ ctx, out, vol = 1 }: Desk, { f, to, type = "sine", at = 0, dur, gain, attack = 0.006 }: Tone): void {
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -14,7 +14,7 @@ function tone({ ctx, out, vol = 1 }: Desk, { f, to, type = "sine", at = 0, dur, 
 }
 interface Air { f: number; to?: number; q?: number; type?: BiquadFilterType; at?: number; dur: number; gain: number; attack?: number; }
 /** Filtered noise: wind, claps, cymbals, paper. */
-function air({ ctx, out, noise, vol = 1 }: Desk, { f, to, q = 1, type = "bandpass", at = 0, dur, gain, attack = 0.004 }: Air): void {
+export function air({ ctx, out, noise, vol = 1 }: Desk, { f, to, q = 1, type = "bandpass", at = 0, dur, gain, attack = 0.004 }: Air): void {
   const s = ctx.createBufferSource(), w = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + at;
   s.buffer = noise; s.loop = true;
   w.type = type; w.Q.value = q; w.frequency.setValueAtTime(f, t);
@@ -23,9 +23,9 @@ function air({ ctx, out, noise, vol = 1 }: Desk, { f, to, q = 1, type = "bandpas
   s.connect(w).connect(g).connect(out); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
 }
 /** A little bell: a note with its shimmer on top. */
-const bell = (d: Desk, f: number, at = 0, gain = 0.1, dur = 0.7) => { tone(d, { f, at, dur, gain }); tone(d, { f: f * 2.76, at, dur: dur * 0.45, gain: gain * 0.35 }); tone(d, { f: f * 5.4, at, dur: dur * 0.18, gain: gain * 0.16 }); };
+export const bell = (d: Desk, f: number, at = 0, gain = 0.1, dur = 0.7) => { tone(d, { f, at, dur, gain }); tone(d, { f: f * 2.76, at, dur: dur * 0.45, gain: gain * 0.35 }); tone(d, { f: f * 5.4, at, dur: dur * 0.18, gain: gain * 0.16 }); };
 /** Brass, more or less: two detuned saws that open up. */
-function brass({ ctx, out, vol = 1 }: Desk, f: number, at: number, dur: number, gain: number): void {
+export function brass({ ctx, out, vol = 1 }: Desk, f: number, at: number, dur: number, gain: number): void {
   const t = ctx.currentTime + at, w = ctx.createBiquadFilter(), g = ctx.createGain();
   w.type = "lowpass"; w.Q.value = 0.8; w.frequency.setValueAtTime(f * 1.5, t); w.frequency.linearRampToValueAtTime(f * 6, t + 0.05); w.frequency.exponentialRampToValueAtTime(f * 2.2, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * vol, t + 0.025); g.gain.setTargetAtTime(0.0001, t + dur * 0.72, dur * 0.1);
@@ -34,14 +34,14 @@ function brass({ ctx, out, vol = 1 }: Desk, f: number, at: number, dur: number, 
 }
 const clap = (d: Desk, at: number, gain: number) => air(d, { f: 900 + Math.random() * 1400, q: 1.6, at, dur: 0.05 + Math.random() * 0.05, gain: gain * (0.4 + Math.random() * 0.6) });
 /** People clapping: from a few to the whole hall. */
-function claps(d: Desk, x: number, s: number, at = 0): void {
+export function claps(d: Desk, x: number, s: number, at = 0): void {
   const n = Math.round((10 + 90 * x) * s);
   for (let i = 0; i < n; i++) { const k = Math.random(); clap(d, at + k * s, (0.05 + 0.1 * x) * (k < 0.12 ? k / 0.12 : 1 - k * 0.75)); }
   // The murmur under it.
   air(d, { f: 700, to: 500, q: 0.6, at, dur: s * 1.15, gain: 0.02 + 0.045 * x, attack: 0.15 });
 }
-const cymbal = (d: Desk, at: number, gain: number, dur = 0.9) => air(d, { f: 7200, type: "highpass", q: 0.4, at, dur, gain, attack: 0.003 });
-const boom = (d: Desk, at: number, gain: number) => { tone(d, { f: 130, to: 42, at, dur: 0.55, gain }); air(d, { f: 260, to: 90, q: 0.7, at, dur: 0.4, gain: gain * 0.7 }); };
+export const cymbal = (d: Desk, at: number, gain: number, dur = 0.9) => air(d, { f: 7200, type: "highpass", q: 0.4, at, dur, gain, attack: 0.003 });
+export const boom = (d: Desk, at: number, gain: number) => { tone(d, { f: 130, to: 42, at, dur: 0.55, gain }); air(d, { f: 260, to: 90, q: 0.7, at, dur: 0.4, gain: gain * 0.7 }); };
 /** Happy and never out of tune, however far it climbs. */
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 

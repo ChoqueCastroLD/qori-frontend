@@ -2,7 +2,8 @@ import Icon from "../../Icon";
 import { ballOf, LETTER_COLORS, LETTERS, type Ball, type Phase } from "../types";
 import { useUi } from "./ctx";
 import Guess from "./Guess";
-import { count, INK } from "./kit";
+import { count } from "../../hall/kit";
+import { INK } from "./kit";
 
 const RANGE = (b: Ball) => { const i = LETTERS.indexOf(b.letter); return `La ${b.letter} va del ${i * 15 + 1} al ${i * 15 + 15}`; };
 

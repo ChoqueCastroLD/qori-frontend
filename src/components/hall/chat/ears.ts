@@ -1,10 +1,10 @@
-// What reaches me from the others while I'm looking at my cards: how many
+// What reaches me from the others while I'm looking at something else: how many
 // messages I haven't read, who named me, who threw something at me.
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "../../../../lib/useChat";
-import { playSfx } from "../../audio";
-import { mentions } from "../../feed";
-import type { Participant, Reaction } from "../../types";
+import type { ChatMessage } from "../../../lib/useChat";
+import { playSfx } from "../sound/desk";
+import type { Reaction } from "../types";
+import { mentions } from "./story";
 import { SAYS } from "./Write";
 
 /** Messages that arrived while the chat was closed. */
@@ -20,7 +20,7 @@ export function useUnread(messages: ChatMessage[], reading: boolean, meId: strin
 }
 
 /** Tells (and sounds) when somebody names me or throws something at me. */
-export function useEars(o: { messages: ChatMessage[]; reactions: Reaction[]; players: Participant[]; meId: string | null; myName: string | null; say: (text: string) => void }): void {
+export function useEars(o: { messages: ChatMessage[]; reactions: Reaction[]; nameOf: (userId: string) => string | undefined; meId: string | null; myName: string | null; say: (text: string) => void }): void {
   const heard = useRef<Set<string> | null>(null), thrown = useRef(-1);
   useEffect(() => {
     const was = heard.current;
@@ -37,7 +37,7 @@ export function useEars(o: { messages: ChatMessage[]; reactions: Reaction[]; pla
     if (was < 0 && !list.length) { thrown.current = 0; return; }
     const r = list.findLast((x) => x.id > was && x.to && x.to === o.meId && x.from !== o.meId);
     if (!r || was < 0) return;
-    const who = o.players.find((p) => p.userId === r.from)?.nickname ?? "Alguien";
+    const who = (r.from && o.nameOf(r.from)) || "Alguien";
     o.say(`${who} ${SAYS[r.emoji] ?? "te manda algo"}`);
   }, [o.reactions]);
 }

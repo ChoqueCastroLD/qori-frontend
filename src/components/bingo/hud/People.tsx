@@ -4,10 +4,11 @@ import Avatar from "../../ui/Avatar";
 import { loginHref } from "../../../lib/links";
 import { num } from "../../../lib/format";
 import { LETTERS, type Participant } from "../types";
-import { Reactions } from "./chat/Write";
+import { Reactions } from "../../hall/chat/Write";
 import { useUi } from "./ctx";
-import { count, isYou, ordinal, Tile } from "./kit";
-import Sheet from "./Sheet";
+import { count, isYou, ordinal } from "../../hall/kit";
+import { Tile } from "./kit";
+import Sheet from "../../hall/Sheet";
 
 const FULL = 25;
 /** How far somebody is, in the words of the moment. */

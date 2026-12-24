@@ -2,7 +2,7 @@
 // Who falls, when and how is all in the published show and in timeline.ts: the
 // arena only makes it worth watching.
 import type { ShowStage } from "../../../lib/fair/show";
-import type { Insets, Theme } from "../../bingo/types";
+import type { Acting, Insets, Theme } from "../../hall/types";
 import type { Participant } from "../shared";
 
 export type { Insets, Theme };
@@ -34,17 +34,12 @@ export interface ArenaOptions {
   /** WebGL is gone for good. */
   onLost?: () => void;
 }
-export interface Arena {
+/** `Acting` goes by account: whoever writes or throws something shows it on their tickets, in play or in the stands. */
+export interface Arena extends Acting {
   /** What the panels cover, in px from each edge: the action is framed in what's left. */
   setInsets: (i: Insets) => void;
   setMine: (mine: ReadonlySet<number>) => void;
-  /** Chat, by account: whoever writes or throws something shows it on their tickets, in play or in the stands. */
-  say: (ownerId: string) => void;
-  react: (emoji: string, from: string | null, to: string | null) => void;
-  wave: (from: string | null) => void;
   highlight: (index: number | null) => void;
-  /** Keep an element over somebody's head (any ticket of that account) until the returned function is called. Sets `--x` like the bingo's hall. */
-  follow: (ownerId: string, el: HTMLElement) => () => void;
   setDrift: (on: boolean) => void;
   /** A picture of the winner's moment for `w` x `h` px, panels not included. */
   photo: (w: number, h: number) => Promise<Blob | null>;

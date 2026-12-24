@@ -10,6 +10,7 @@ export interface Participant {
   avatarUrl: string | null;
   comment: string | null;
   boughtAt?: string | null;
+  suertudo?: boolean;
 }
 
 /** What every game receives. Everything it draws must be a pure function of the

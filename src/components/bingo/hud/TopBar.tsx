@@ -3,7 +3,7 @@ import Icon from "../../Icon";
 import { num, usd } from "../../../lib/format";
 import { CalledStrip, NextBall } from "./Balls";
 import { useUi } from "./ctx";
-import { ROUND } from "./kit";
+import { ROUND } from "../../hall/kit";
 import { RaceLine } from "./People";
 import TapeBar from "./TapeBar";
 

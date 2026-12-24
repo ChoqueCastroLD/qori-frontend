@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { feedOf, type FeedItem } from "../../feed";
-import { useBubbles } from "../../useBubbles";
-import { useUi } from "../ctx";
 import { nameTint } from "../kit";
+import { useTalk } from "./ctx";
+import { feedOf, type FeedItem } from "./story";
+import { useBubbles } from "./useBubbles";
 
 const SHOWN_MS = 9000;
 interface Line { key: string; userId?: string | null; who?: string; tint?: string; text: string; loud?: boolean; }
@@ -11,8 +11,8 @@ const lineOf = (i: FeedItem): Line | null => i.type === "message" ? { key: i.key
 
 /** The last things said, for a while each: what a live stream shows over the picture. */
 function useLines(max: number): Line[] {
-  const { chat, room } = useUi(), [list, setList] = useState<Line[]>([]), seen = useRef<Set<string> | null>(null), timers = useRef(new Set<number>());
-  const all = useMemo(() => feedOf(chat.messages, room.moments).map(lineOf).filter((x): x is Line => !!x), [chat.messages, room.moments]);
+  const { chat, moments } = useTalk(), [list, setList] = useState<Line[]>([]), seen = useRef<Set<string> | null>(null), timers = useRef(new Set<number>());
+  const all = useMemo(() => feedOf(chat.messages, moments).map(lineOf).filter((x): x is Line => !!x), [chat.messages, moments]);
   useEffect(() => {
     const was = seen.current;
     seen.current = new Set(all.map((l) => l.key));
@@ -28,10 +28,11 @@ function useLines(max: number): Line[] {
 }
 
 /** Phones: the chat floats over the lower part of the show. A tap opens it whole.
- * With a ball on stage nothing goes over it, except what I just said: one line
- * at the foot of the show, or it would look like it wasn't sent. */
-export function FloatChat({ max, aside }: { max: number; /** A ball is on stage. */ aside: boolean }) {
-  const { talk, chat } = useUi(), lines = useLines(max), mine = aside && chat.me ? [...lines].reverse().find((l) => l.userId === chat.me!.id) : undefined;
+ * With something on stage that mustn't be covered nothing goes over it, except
+ * what I just said: one line at the foot of the show, or it would look like it
+ * wasn't sent. */
+export function FloatChat({ max, aside }: { max: number; /** Something on stage mustn't be covered. */ aside: boolean }) {
+  const { talk, chat } = useTalk(), lines = useLines(max), mine = aside && chat.me ? [...lines].reverse().find((l) => l.userId === chat.me!.id) : undefined;
   const line = (l: Line) => <p key={l.key} onClick={() => talk(true)} className={`hall-float pointer-events-auto ${l.loud ? "text-gold-200" : "text-white"}`}>{l.who && <b className={l.tint}>{l.who} </b>}{l.text}</p>;
   return (
     <div aria-hidden="true" className="pointer-events-none relative px-2.5 pb-1.5">
@@ -43,12 +44,11 @@ export function FloatChat({ max, aside }: { max: number; /** A ball is on stage.
 
 /** What somebody just said, over their head in the hall. */
 function Bubble({ userId, text }: { userId: string; text: string }) {
-  const { hall } = useUi(), el = useRef<HTMLDivElement>(null);
-  useEffect(() => (hall && el.current ? hall.follow(userId, el.current) : undefined), [hall, userId]);
+  const { scene } = useTalk(), el = useRef<HTMLDivElement>(null);
+  useEffect(() => (scene && el.current ? scene.follow(userId, el.current) : undefined), [scene, userId]);
   return <div ref={el} className="pointer-events-none invisible absolute left-0 top-0 z-10 will-change-transform"><p className="hall-bubble">{text}</p></div>;
 }
 export function Bubbles() {
-  const { chat, room, fit, hall } = useUi(), seated = useMemo(() => new Set(room.players.map((p) => p.userId)), [room.players]);
-  const list = useBubbles(chat.messages, fit.bubbles, (id) => seated.has(id) || id === room.meId);
-  return hall ? <div aria-hidden="true">{list.map((b) => <Bubble key={b.id} userId={b.userId} text={b.text} />)}</div> : null;
+  const { chat, scene, seated, bubbles, meId } = useTalk(), list = useBubbles(chat.messages, bubbles, (id) => seated(id) || id === meId);
+  return scene ? <div aria-hidden="true">{list.map((b) => <Bubble key={b.id} userId={b.userId} text={b.text} />)}</div> : null;
 }

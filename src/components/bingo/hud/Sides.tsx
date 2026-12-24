@@ -1,11 +1,11 @@
 import type { Ref } from "react";
 import Icon from "../../Icon";
 import LowerThird from "./Caption";
-import { ChatColumn } from "./chat/ChatPanel";
+import { ChatColumn } from "./ChatPanel";
 import { useUi } from "./ctx";
 import { DeckList, DeckPager } from "./Deck";
 import Finale from "./Finale";
-import { count } from "./kit";
+import { count } from "../../hall/kit";
 import Lobby from "./Lobby";
 import TapeBar from "./TapeBar";
 

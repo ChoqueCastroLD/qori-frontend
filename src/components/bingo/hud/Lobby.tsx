@@ -3,10 +3,11 @@ import Icon from "../../Icon";
 import Avatar from "../../ui/Avatar";
 import Share from "../../ui/Share";
 import { num } from "../../../lib/format";
-import { sayNumber, unlock } from "../audio";
+import { unlock } from "../../hall/sound/desk";
+import { sayNumber } from "../voice";
 import { useUi } from "./ctx";
-import { CHIP, count, Kicker } from "./kit";
-import Sheet from "./Sheet";
+import { CHIP, count, Kicker } from "../../hall/kit";
+import Sheet from "../../hall/Sheet";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`);

@@ -5,16 +5,17 @@ import { api, refreshMe, type Me } from "../../lib/api";
 import type { Show, ShowStage } from "../../lib/fair/show";
 import { live } from "../../lib/live";
 import { serverNow, syncClock } from "../../lib/time";
-import { themeOf, yearOf } from "../bingo/theme";
-import type { Theme } from "../bingo/types";
+import { hush, mood } from "../hall/sound/desk";
+import { themeOf, yearOf } from "../hall/theme";
+import type { Theme } from "../hall/types";
 import type { Instant } from "./arena/types";
-import { showAudio } from "./audio";
 import { tell, type Fact } from "./facts";
 import { Playhead } from "./playhead";
 import type { Participant } from "./shared";
+import { playCue } from "./sounds";
 import { positionAt, timelineOf, type Cue, type Timeline } from "./timeline";
 
-export interface ShowData { raffle: { slug: string; title: string; winnersCount: number; ticketPrice: number; prizeValue?: number }; show: Show; participants: Participant[]; startsAt: string; serverNow: number; }
+export interface ShowData { raffle: { slug: string; title: string; winnersCount: number; ticketPrice: number; prizeValue: number; image: string | null }; show: Show; participants: Participant[]; startsAt: string; serverNow: number; }
 /** The party goes on for a while after the last ticket falls. */
 export const PARTY_MS = 45_000;
 /** The games of today. Older ones live on in the replays of past raffles, drawn the old way. */
@@ -36,7 +37,7 @@ export function useShowData(slug: string): { data: ShowData | null; problem: "" 
 /** Controls of a replay. */
 export interface ShowTape { playing: boolean; speed: number; /** Ms, of `length`. */ at: number; length: number; toggle: () => void; seek: (ms: number) => void; setSpeed: (x: number) => void; }
 export interface ShowRoom {
-  slug: string; title: string; prizeUsd: number; paid: boolean; theme: Theme; year: number;
+  slug: string; title: string; image: string | null; prizeUsd: number; paid: boolean; theme: Theme; year: number;
   mode: "live" | "replay"; status: "waiting" | "playing" | "finished";
   /** Seconds until the first frame, right now. */
   startsIn: () => number;
@@ -56,27 +57,27 @@ export interface ShowRoom {
   /** The moment of the original show on screen (ms), to replay its chat in time. */
   playedAt: () => number;
   tape?: ShowTape;
+  /** Watch it again, from the start or from the final. Only once it's over. */
+  again?: (final?: boolean) => void;
 }
 
-export function useShow(d: ShowData, me: Me | null | undefined, o: { /** Somebody tapped: sounds may play. */ sound: boolean }): ShowRoom {
+export function useShow(d: ShowData, me: Me | null | undefined): ShowRoom {
   const { raffle, participants } = d, stages = d.show.stages as ShowStage[], startsAt = Date.parse(d.startsAt);
   const tl = useMemo(() => timelineOf(stages), [stages]);
   const head = useMemo(() => { const h = new Playhead(startsAt, tl.ms + PARTY_MS); h.goLive(); if (h.now() > tl.ms + 1500) h.seek(0); return h; }, [d, tl]);
   const [at, setAt] = useState(() => ({ ms: head.now(), ...positionAt(tl, head.now()) })), [, redraw] = useState(0), [viewers, setViewers] = useState(0);
-  const audio = useMemo(showAudio, []), wasLive = useRef(head.live);
+  const wasLive = useRef(head.live);
 
   // Every sound of the show, on one clock.
   const cues = useMemo(() => stages.flatMap((s, i) => [...(i ? [{ t: tl.stages[i].start - 900, s: s.isFinale ? "riser" : "whoosh" } as Cue] : []), ...tl.stages[i].cues.map((c) => ({ ...c, t: c.t + tl.stages[i].start }))]).sort((a, b) => a.t - b.t), [stages, tl]);
   const cued = useRef(at.ms);
-  useEffect(() => audio.setMuted(!o.sound), [audio, o.sound]);
-  useEffect(() => () => audio.setMuted(true), [audio]);
   useEffect(() => {
     const tick = () => {
       const ms = head.now(), p = positionAt(tl, Math.min(ms, tl.ms)), ahead = ms + 130 * head.speed;
       setAt((w) => (w.stage === p.stage && w.step === p.step && Math.floor(w.ms / 250) === Math.floor(ms / 250) && w.ms < tl.ms === ms < tl.ms ? w : { ms, ...p }));
       if (head.live || head.playing) {
         // Slightly ahead, so they land exactly on time.
-        if (ahead > cued.current && ahead - cued.current < 1500 && head.speed <= 2) for (const c of cues) if (c.t > cued.current && c.t <= ahead) audio.play(c.s, (c.t - ms) / 1000 / head.speed);
+        if (ahead > cued.current && ahead - cued.current < 1500 && head.speed <= 2) for (const c of cues) if (c.t > cued.current && c.t <= ahead) playCue(c.s, (c.t - ms) / 1000 / head.speed);
         cued.current = ahead;
       }
       if (ms >= tl.ms + PARTY_MS && head.playing) { head.pause(); redraw((n) => n + 1); }
@@ -84,12 +85,16 @@ export function useShow(d: ShowData, me: Me | null | undefined, o: { /** Somebod
     tick();
     const id = window.setInterval(tick, 80);
     return () => window.clearInterval(id);
-  }, [head, tl, cues, audio]);
+  }, [head, tl, cues]);
   const over = at.ms >= tl.ms;
   // The server counts the prize once the result screen is up, a bit later.
   useEffect(() => { if (!over || !wasLive.current) return; const id = window.setTimeout(refreshMe, 2500 + Math.random() * 1500); return () => window.clearTimeout(id); }, [over]);
   // The end is to be enjoyed, not fast-forwarded.
   useEffect(() => { if (over && head.speed !== 1) { head.setSpeed(1); redraw((n) => n + 1); } }, [over]);
+  // The band: calm while people arrive, a heartbeat in the final, a party at the end.
+  const tune = !head.live && !head.playing ? null : at.ms < 0 ? "lobby" : over ? "party" : stages[at.stage]?.isFinale ? "tense" : "play";
+  useEffect(() => mood(tune), [tune]);
+  useEffect(() => hush, []);
   useEffect(() => { const hub = live(); hub.join(raffle.slug); return hub.on((e) => { if ("t" in e && e.t === "viewers" && e.slug === raffle.slug) setViewers(e.count); }); }, [raffle.slug]);
 
   const fallen = useMemo(() => stages.flatMap((s, i) => (over || i < at.stage ? s.eliminated : i === at.stage ? s.eliminated.slice(0, at.step) : [])), [stages, at.stage, at.step, over]);
@@ -99,13 +104,14 @@ export function useShow(d: ShowData, me: Me | null | undefined, o: { /** Somebod
   const facts = useMemo(() => tell({ stages, timeline: tl, participants, mine, winners: d.show.winners, upTo: Math.min(at.ms, tl.ms + 1), startsAt }), [stages, tl, participants, mine, Math.floor(at.ms / 250), over]);
   const here = tl.stages[at.stage], act = (fn: () => void) => { fn(); cued.current = head.now(); redraw((n) => n + 1); };
   return {
-    slug: raffle.slug, title: raffle.title, prizeUsd: (raffle.prizeValue ?? 0) / 100, paid: raffle.ticketPrice > 0, theme: themeOf(raffle.title, startsAt), year: yearOf(raffle.title, startsAt),
+    slug: raffle.slug, title: raffle.title, image: raffle.image, prizeUsd: raffle.prizeValue / 100, paid: raffle.ticketPrice > 0, theme: themeOf(raffle.title, startsAt), year: yearOf(raffle.title, startsAt),
     mode: head.live ? "live" : "replay", status: at.ms < 0 ? "waiting" : over ? "finished" : "playing",
     startsIn: () => Math.max(0, (startsAt - serverNow()) / 1000),
     stages, timeline: tl, stage: at.stage, next: !over && at.at >= here.ms ? (stages[at.stage + 1] ?? null) : null,
     participants, fallen, out, left: participants.length - fallen.length, mine, alive, winners: over ? d.show.winners : [], facts, viewers,
     read: () => { const ms = head.now(), p = positionAt(tl, Math.min(ms, tl.ms)); return { stage: p.stage, at: ms < tl.ms ? p.at : here.ms, over: ms - tl.ms, speed: head.live ? 1 : head.playing ? head.speed : 0 }; },
     playedAt: () => startsAt + head.now(),
+    again: over ? (final) => act(() => { head.seek(final ? tl.stages.at(-1)!.start : 0); head.play(); }) : undefined,
     tape: head.live ? undefined : {
       playing: head.playing && !over, speed: head.speed, at: Math.max(0, Math.min(tl.ms, at.ms)), length: tl.ms,
       toggle: () => act(() => { if (over) { head.seek(0); head.play(); } else if (head.playing) head.pause(); else head.play(); }),

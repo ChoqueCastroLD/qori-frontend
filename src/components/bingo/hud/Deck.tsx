@@ -3,9 +3,9 @@ import Icon from "../../Icon";
 import { calmMotion } from "../../../lib/motion";
 import { columnsOf } from "../types";
 import { useUi } from "./ctx";
-import { count } from "./kit";
+import { count } from "../../hall/kit";
 import PlayCard from "./PlayCard";
-import Sheet from "./Sheet";
+import Sheet from "../../hall/Sheet";
 
 const GAP = 10;
 

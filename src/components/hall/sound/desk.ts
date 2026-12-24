@@ -1,10 +1,9 @@
-// The hall's sound: a recorded voice for every ball, synthesised effects
-// (sfx.ts) and a band that follows the game (music.ts). Everything goes through
-// one AudioContext, which a single tap unlocks for good (iPhones refuse to play
-// <audio> elements that weren't tapped).
+// The sound of a show: recorded voices, synthesised effects (sfx.ts and what
+// each show brings) and a band that follows the game (music.ts). Everything
+// goes through one AudioContext, which a single tap unlocks for good (iPhones
+// refuse to play <audio> elements that weren't tapped).
 import { startBand, type Band } from "./music";
 import { play, type Desk, type Sfx } from "./sfx";
-import type { BingoLetter } from "./types";
 
 export type { Sfx };
 /** What the band plays, by how the game is going. Null: nothing. */
@@ -51,13 +50,14 @@ export function unlock(): void {
     }
     wake();
     muted = false; level(); setBand();
-    for (const l of ["b", "i", "n", "g", "o"]) void clip(l);
   } catch { /* no audio here */ }
 }
 export function setVolume(v: number): void { volume = Math.max(0, Math.min(1, v)); level(); }
 /** Music apart from the rest: some people only want the voice. */
 export function setMusic(on: boolean): void { withMusic = on; level(); setBand(); }
 export function hush(): void { muted = true; level(); mood(null); }
+/** The browser lets us make noise, and nobody asked for silence. */
+export const audible = (): boolean => !muted && (mix?.ctx as AudioContext | undefined)?.state === "running";
 export function mood(m: Mood): void { if (m !== playing) { playing = m; setBand(); } }
 function setBand(): void {
   if (!mix) return;
@@ -67,16 +67,18 @@ function setBand(): void {
 
 // ------------------------------------------------------------------- voice
 const clips = new Map<string, Promise<AudioBuffer | null>>();
-function clip(name: string): Promise<AudioBuffer | null> {
-  let c = clips.get(name);
-  if (!c) { c = fetch(`/audio/bingo/${name}.mp3`).then((r) => r.arrayBuffer()).then((b) => mix!.ctx.decodeAudioData(b)).catch(() => { clips.delete(name); return null; }); clips.set(name, c); }
+function clip(url: string): Promise<AudioBuffer | null> {
+  let c = clips.get(url);
+  if (!c) { c = fetch(url).then((r) => r.arrayBuffer()).then((b) => mix!.ctx.decodeAudioData(b)).catch(() => { clips.delete(url); return null; }); clips.set(url, c); }
   return c;
 }
+/** Load a recording ahead of time, so it lands on the beat. */
+export function prime(url: string): void { if (mix && !muted) void clip(url); }
 let speaking: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 /** One voice: whatever it was saying gives way, and the band steps back. */
-function say(name: string): void {
+export function say(url: string): void {
   if (!mix || muted || !volume) return;
-  void clip(name).then((buffer) => {
+  void clip(url).then((buffer) => {
     if (!buffer || !mix || muted) return;
     const { ctx, voice, duck } = mix, t = ctx.currentTime, src = ctx.createBufferSource(), gain = ctx.createGain();
     if (speaking) { speaking.gain.gain.setTargetAtTime(0, t, 0.02); speaking.src.stop(t + 0.12); }
@@ -86,15 +88,9 @@ function say(name: string): void {
     duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(0.35, t, 0.05); duck.gain.setTargetAtTime(1, t + buffer.duration, 0.35);
   });
 }
-const callName = (letter: BingoLetter, n: number) => `${letter.toLowerCase()}${n}`;
-/** Load a call ahead of time, so the voice lands on the beat. */
-export function primeCall(letter: BingoLetter, n: number): void { if (mix && !muted) void clip(callName(letter, n)); }
-/** The call has two beats, like the ball: "Be...", and when the number shows,
- * "Be, doce". `squeeze` is how long those beats are (1 = as designed). Too fast
- * for two, it's said at once. */
-const TWO_BEATS = 0.5;
-export function sayLetter(letter: BingoLetter, n: number, squeeze: number): void { say(squeeze < TWO_BEATS ? callName(letter, n) : letter.toLowerCase()); }
-export function sayNumber(letter: BingoLetter, n: number, squeeze: number): void { if (squeeze >= TWO_BEATS) say(callName(letter, n)); }
-export function sayWin(kind: "you" | "single" | "tie"): void { say(`win-${kind}`); }
 
+// ----------------------------------------------------------------- effects
+/** Nothing here may ever get in the way of the show. */
 export function playSfx(name: Sfx, x = 0): void { if (!mix || muted) return; try { play(mix, name, x); } catch { /* an effect less */ } }
+/** Any sound made of the pieces in sfx.ts. */
+export function perform(write: (d: Desk) => void): void { if (!mix || muted || mix.ctx.state !== "running") return; try { write(mix); } catch { /* an effect less */ } }

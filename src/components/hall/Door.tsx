@@ -1,28 +1,11 @@
-import { useEffect, useState } from "react";
-import Icon from "../../Icon";
+import { useEffect, useState, type ReactNode } from "react";
+import Icon from "../Icon";
 import { Kicker } from "./kit";
 
 /** What the entrance says. Without it the game starts right away (they already tapped something). */
 export interface Gate { title: string; text: string; go: string; alt?: { label: string; run: () => void }; }
 
-const STEPS: [string, string, string][] = [
-  ["volume", "Cantamos las bolas", "Sale una cada pocos segundos: primero la letra, después el número."],
-  ["ticket", "Sella tus números", "Si la bola está en tu tarjeta, tócala. Si no la tocas, se marca sola: nunca pierdes nada."],
-  ["trophy", "Gana quien llena una tarjeta", "La primera tarjeta completa se lleva el premio. Si dos se llenan con la misma bola, se reparte."],
-];
-export const Steps = ({ small }: { small?: boolean }) => (
-  <ol className={small ? "space-y-2.5" : "space-y-5"}>
-    {STEPS.map(([icon, title, text], i) => (
-      <li key={title} className="flex gap-3 text-left">
-        <span className={`flex shrink-0 items-center justify-center rounded-full bg-gold-400 font-display font-extrabold text-slate-900 ${small ? "h-7 w-7 text-sm" : "h-10 w-10 text-lg"}`} aria-hidden="true">{small ? i + 1 : <Icon name={icon} className="h-5 w-5" />}</span>
-        <div><h3 className={`font-sans font-bold tracking-normal text-white ${small ? "text-sm" : ""}`}>{small ? title : `${i + 1}. ${title}`}</h3><p className={`leading-snug text-white/75 ${small ? "text-[0.8125rem]" : "mt-0.5"}`}>{text}</p></div>
-      </li>
-    ))}
-  </ol>
-);
-
-const HELP = "qori_bingo_help";
-const firstTime = () => { try { return !localStorage.getItem(HELP); } catch { return false; } };
+const seen = (key: string) => { try { return !!localStorage.getItem(key); } catch { return true; } };
 const AUTO = 8;
 
 /**
@@ -30,9 +13,9 @@ const AUTO = 8;
  * before that). The raffle's page promised "entras solo": if it's live and
  * nobody taps, they're let in anyway, in silence.
  */
-export default function Door({ gate, tag, auto, onEnter }: { gate: Gate; tag: string; /** Let them in by themselves after a while. */ auto: boolean; onEnter: (sound: boolean, then?: () => void) => void }) {
-  const [left, setLeft] = useState(AUTO), [steps] = useState(firstTime);
-  const enter = (sound: boolean, then?: () => void) => { try { localStorage.setItem(HELP, "1"); } catch { /* private mode */ } onEnter(sound, then); };
+export default function Door({ gate, tag, auto, help, helpKey, onEnter }: { gate: Gate; tag: string; /** Let them in by themselves after a while. */ auto: boolean; /** What this is about, for whoever comes in for the first time. */ help?: ReactNode; helpKey: string; onEnter: (sound: boolean, then?: () => void) => void }) {
+  const [left, setLeft] = useState(AUTO), [first] = useState(() => !seen(helpKey));
+  const enter = (sound: boolean, then?: () => void) => { try { localStorage.setItem(helpKey, "1"); } catch { /* private mode */ } onEnter(sound, then); };
   useEffect(() => {
     if (!auto) return;
     if (left <= 0) return enter(false);
@@ -46,7 +29,7 @@ export default function Door({ gate, tag, auto, onEnter }: { gate: Gate; tag: st
         <Kicker className="mt-3 justify-center">{tag}</Kicker>
         <h2 id="hall-door" className="mt-1 text-[1.75rem] font-extrabold leading-tight text-white">{gate.title}</h2>
         <p className="mt-2 leading-relaxed text-white/80">{gate.text}</p>
-        {steps && <div className="mt-4 rounded-2xl bg-white/6 p-3.5"><Steps small /></div>}
+        {first && help && <div className="mt-4 rounded-2xl bg-white/6 p-3.5">{help}</div>}
         <button type="button" autoFocus onClick={() => enter(true)} className="btn btn-lg btn-gold mt-5 w-full"><Icon name="volume" className="h-5 w-5" /> {gate.go}</button>
         {gate.alt && <button type="button" onClick={() => enter(true, gate.alt!.run)} className="btn mt-2.5 w-full border border-white/25 text-white hover:bg-white/10">{gate.alt.label}</button>}
         {auto && <p className="nums mt-3 text-sm text-white/75">Si no tocas nada, entras igual en {Math.max(0, left)} s, sin sonido.</p>}

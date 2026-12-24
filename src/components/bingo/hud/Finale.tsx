@@ -7,7 +7,8 @@ import { names } from "../moments";
 import { shareFile, winnerPhoto } from "../photo";
 import { LETTERS, type Room } from "../types";
 import { useUi } from "./ctx";
-import { count, Kicker, Tile } from "./kit";
+import { count, Kicker } from "../../hall/kit";
+import { Tile } from "./kit";
 
 /** The hall's own show takes its time (found at 1.7 s, crowned at 4.3 s): the panels wait for it. */
 const BANNER_AT = 4300, RESULT_AT = 11000;
