@@ -2,6 +2,8 @@
 //   bun test
 import { describe, expect, test } from "bun:test";
 import { meteors, mines, partyAt, springs, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { podiumOf } from "../src/components/show/arena/party";
+import { makePlays, type Span } from "../src/components/show/arena/plays";
 import { DEMO_ME, demoShow } from "../src/components/show/demo";
 import { tell } from "../src/components/show/facts";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
@@ -102,6 +104,40 @@ describe("the final", () => {
   });
   test("the party starts with the last shot", () => {
     for (const s of SHOWS) { const tl = timelineOf(s.stages), last = s.stages.at(-1)!, since = tl.stages.at(-1)!.start + (last.game === "ROULETTE" ? roulettePlan(last).celebAt : tl.stages.at(-1)!.ms); expect(partyAt(s.stages, since - tl.ms)).toBe(0); }
+  });
+});
+
+describe("the rounds on the studio's floor", () => {
+  const span: Span = { w: 0, d: 0, back: 0 };
+  test("every ticket a round takes falls once, at a moment of the timeline", () => {
+    for (const s of SHOWS) for (const tall of [false, true]) {
+      const tl = timelineOf(s.stages), plays = makePlays(s.stages, tall);
+      plays.forEach((play, i) => {
+        expect([...play.fallAt.keys()].sort((a, b) => a - b)).toEqual(s.stages[i].eliminated.slice().sort((a, b) => a - b));
+        expect([...play.fallAt.values()].sort((a, b) => a - b)).toEqual(tl.stages[i].elims);
+        expect(play.hits.map((h) => h.t)).toEqual(play.hits.map((h) => h.t).sort((a, b) => a - b));
+      });
+    }
+  });
+  test("under the meteor's light, on the cross or by the piñata: only those who fall are shown in danger, until they do", () => {
+    // The potato and the cannon are different: whoever holds it or faces it is in danger and may yet be spared.
+    for (const s of SHOWS) for (const play of makePlays(s.stages, false)) for (let ms = 0; ms < play.ms; ms += 173) {
+      if (play.wheel || play.mines?.m.event(ms)?.ev.type === "jump") continue;
+      for (const id of play.stage.aliveBefore) if (play.danger(id, ms) > 0) { expect(play.fallAt.has(id)).toBe(true); expect(ms).toBeLessThan(play.fallAt.get(id)!); }
+    }
+  });
+  test("everybody stands inside what the camera is told to frame", () => {
+    for (const s of SHOWS) for (const tall of [false, true]) for (const play of makePlays(s.stages, tall)) for (const ms of [0, play.ms / 2, play.ms]) {
+      const { w, d, back } = play.span(ms, span);
+      for (const id of play.stage.aliveBefore) { if ((play.fallAt.get(id) ?? Infinity) <= ms) continue; play.at(id, ms, p); expect(Math.abs(p.x)).toBeLessThanOrEqual(w + 0.01); expect(p.z).toBeLessThanOrEqual(d + 0.01); expect(p.z).toBeGreaterThanOrEqual(-back - 0.01); }
+    }
+  });
+  test("every winner has a place of their own by the podium", () => {
+    for (const n of [1, 2, 3, 5, 10, 40]) {
+      const spots = Array.from({ length: n }, (_, k) => ({ ...podiumOf(k, n, { x: 0, y: 0, z: 0, size: 1 }) }));
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) expect(Math.hypot(spots[a].x - spots[b].x, spots[a].z - spots[b].z)).toBeGreaterThan(0.6);
+      expect(spots[0].y).toBeGreaterThan(spots[1]?.y ?? 0);
+    }
   });
 });
 

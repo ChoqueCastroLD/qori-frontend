@@ -35,7 +35,7 @@ export class Cast {
   /** The tickets that are only dots, and where each is on this frame (x, z; far away once it's out). */
   readonly rest: number[] = []; readonly dots: Float32Array;
 
-  constructor(private ps: Participant[], private stages: ShowStage[], private winners: number[], private mine: ReadonlySet<number>, private tl: Timeline, private plays: Play[], private faces: Faces, people: People, capacity: number) {
+  constructor(private ps: Participant[], stages: ShowStage[], private winners: number[], private mine: ReadonlySet<number>, private tl: Timeline, private plays: Play[], private faces: Faces, people: People, capacity: number) {
     const n = ps.length, final = stages.at(-1)!;
     this.fall = new Float64Array(n).fill(Infinity); this.fallStage = new Int16Array(n); this.inst = new Int32Array(n).fill(-1);
     plays.forEach((p, s) => p.fallAt.forEach((t, id) => { this.fall[id] = tl.stages[s].start + t; this.fallStage[id] = s; }));
@@ -90,7 +90,10 @@ export class Cast {
       const k = inOut((now.gap - 0.14) / 0.72);
       next.at(id, 0, b);
       speed = lerp(speed, Math.hypot(b.x - out.x, b.z - out.z) * 1.9 * Math.sin(sat((now.gap - 0.14) / 0.72) * Math.PI), Math.sin(k * Math.PI));
-      out.x = lerp(out.x, b.x, k); out.z = lerp(out.z, b.z, k);
+      // Around the middle, not through it: straight lines would pile everybody up in the centre.
+      const ra = Math.hypot(out.x, out.z), rb = Math.hypot(b.x, b.z), from = Math.atan2(out.x, out.z);
+      if (ra > 0.3 && rb > 0.3) { const turn = ((Math.atan2(b.x, b.z) - from + Math.PI * 3) % (Math.PI * 2)) - Math.PI, ang = from + turn * k, r = lerp(ra, rb, k); out.x = Math.sin(ang) * r; out.z = Math.cos(ang) * r; }
+      else { out.x = lerp(out.x, b.x, k); out.z = lerp(out.z, b.z, k); }
     }
     return speed;
   }
@@ -147,7 +150,8 @@ export class Cast {
       }
       if (wheel?.shot && wheel.shot.sh.aimed === id && P < 0) {
         // In front of the cannon: cower while it aims; if it only clicks, a little dance.
-        if (wheel.part === "aim") squash = 1 - 0.14 * wheel.k;
+        if (wheel.part === "aim") { squash = 1 - 0.14 * wheel.k; s *= 1 + 0.1 * wheel.k; }
+        if (wheel.part === "result") s *= 1 + 0.1 * (1 - wheel.k);
         if (wheel.part === "result" && !wheel.shot.sh.hit) { arms = 1; y = Math.abs(Math.sin(wheel.k * Math.PI * 3)) * 0.32 * s; tumble = Math.sin(wheel.k * Math.PI * 4) * 0.22; }
       }
       if (me && danger > this.heat) { this.heat = danger; this.hot = j; }

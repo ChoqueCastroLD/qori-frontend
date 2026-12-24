@@ -6,7 +6,7 @@
 import { DataTexture, Mesh, NearestFilter, PlaneGeometry, RGBAFormat, Vector2, Vector4, type IUniform, type ShaderMaterial } from "three";
 import { LIGHT, ramp, rgb, shader, type Shared } from "../../hall/scene/kit";
 import type { Look } from "../../hall/scene/look";
-import { BOMBS } from "../timeline";
+import { BOMBS, ROCKETS } from "../timeline";
 import type { Now } from "./clock";
 import type { Focus, Play } from "./plays";
 
@@ -15,7 +15,7 @@ const DATA_W = 64, DATA_H = 128, CRATERS = 3, KIND = { disc: 0, board: 1, wheel:
 const FRAG = /* glsl */ `
 ${LIGHT}
 uniform vec3 uA; uniform vec3 uB; uniform vec3 uGold; uniform vec2 uKind; uniform float uWipe;
-uniform vec4 uDisc; uniform vec4 uAim; uniform vec4 uCrater[${CRATERS}]; uniform vec4 uShock;
+uniform vec4 uDisc; uniform vec4 uAim; uniform vec4 uCrater[${CRATERS}]; uniform vec4 uShock; uniform vec4 uFront;
 uniform vec4 uBoard; uniform float uFade; uniform vec4 uWheel; uniform sampler2D uData;
 varying vec3 vW;
 const float TAU = 6.2831853;
@@ -38,6 +38,8 @@ vec4 disc(vec2 p, out vec3 em) {
     c = mix(c, vec3(0.03, 0.02, 0.025), inside * 0.92);
     em += inside * (vec3(1.0, 0.32, 0.05) * (1.0 - d * d * 0.8) * heat * 0.8 + vec3(1.0, 0.6, 0.2) * crack * (0.25 + heat) * 0.7) + vec3(1.0, 0.5, 0.15) * line(d - shut * edge, 0.05) * (0.25 + heat) * shut;
   }
+  // The blast on its way out: a ring of fire that reaches each of them in turn.
+  if (uFront.w > 0.0) { float d = length(p - uFront.xy); em += (vec3(1.0, 0.55, 0.12) * line(d - uFront.z, 0.09) * 1.5 + vec3(1.0, 0.3, 0.05) * smoothstep(uFront.z - 0.7, uFront.z, d) * step(d, uFront.z) * 0.5) * uFront.w; }
   if (uAim.w >= 0.0) {
     // The light that hunts: a white ring while it roams, red and hatched once it has locked.
     vec2 q = p - uAim.xy; float d = length(q), hot = uAim.w, beat = 0.6 + 0.4 * sin(uTime * (8.0 + 10.0 * hot));
@@ -67,10 +69,13 @@ vec4 wheel(vec2 p, out vec3 em) {
   float s = (atan(p.x, p.y) - uWheel.z) / (TAU / n), slot = mod(floor(s + 0.5), n), fr = fract(s + 0.5) - 0.5, arc = abs(fr) * (TAU / n) * r;
   float alive = cell(vec2(slot, ${DATA_H - 1}.0)).r;
   // Wedges in two tones, with a gold line between them; whoever is out leaves theirs dark.
-  vec3 wedge = mix(uA * 1.5, uB * 1.35, mod(slot, 2.0)) * mix(0.3, 1.0, alive);
+  vec3 wedge = mix(uA * 1.25, uB * 2.3, mod(slot, 2.0)) * mix(0.22, 1.0, alive);
   vec3 hub = uA * 0.7 * (0.8 + 0.4 * smoothstep(-0.05, 0.05, sin((atan(p.x, p.y) - uWheel.z) * 8.0) * r));
   vec3 c = mix(hub, wedge, smoothstep(inner - px, inner + px, r));
   em = uGold * (step(inner, r) * (1.0 - smoothstep(0.012, 0.012 + px, arc)) * 0.7 + line(r - inner, 0.03) * 0.8 + line(r - outer + 0.07, 0.05) * 0.9);
+  // The wedge that has stopped in front of the cannon lights up while it aims.
+  float front = abs(mod(atan(p.x, p.y) + 3.14159, TAU) - 3.14159) / (TAU / n);
+  em += vec3(1.0, 0.9, 0.7) * uWheel.w * step(front, 0.5) * step(inner, r) * (0.25 + 0.2 * sin(uTime * 14.0));
   // Bulbs around the rim, turning with it.
   float bulb = 1.0 - smoothstep(0.045, 0.07, length(vec2((fract(s * 3.0) - 0.5) * (TAU / n / 3.0) * r, r - outer + 0.25)));
   em += vec3(1.0, 0.9, 0.6) * bulb * (0.5 + 0.5 * sin(uTime * 3.0 + floor(s * 3.0) * 2.1));
@@ -88,7 +93,7 @@ void main() {
   if (uWipe > 0.0) {
     // The next floor opens from the middle, behind a ring of light.
     vec3 em2; vec4 c2 = kind(uKind.y, p, em2); float edge = uWipe * 7.5, t = 1.0 - smoothstep(edge - 0.05, edge + 0.05, r);
-    c = mix(c, c2, t); em = mix(em, em2, t) + uGold * line(r - edge, 0.12) * 2.0 * (1.0 - uWipe) * step(0.01, max(c.a, c2.a) + 1.0);
+    c = mix(c, c2, t); em = mix(em, em2, t) + uGold * line(r - edge, 0.12) * 2.0 * (1.0 - uWipe);
     c.a = max(c.a, line(r - edge, 0.12) * step(uWipe, 0.999));
   }
   if (c.a < 0.03) discard;
@@ -101,13 +106,13 @@ void main() {
 
 export class Floor {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
-  private u: { uKind: IUniform<Vector2>; uWipe: IUniform<number>; uDisc: IUniform<Vector4>; uAim: IUniform<Vector4>; uCrater: IUniform<Vector4[]>; uShock: IUniform<Vector4>; uBoard: IUniform<Vector4>; uFade: IUniform<number>; uWheel: IUniform<Vector4> };
+  private u: { uKind: IUniform<Vector2>; uWipe: IUniform<number>; uDisc: IUniform<Vector4>; uAim: IUniform<Vector4>; uCrater: IUniform<Vector4[]>; uShock: IUniform<Vector4>; uFront: IUniform<Vector4>; uBoard: IUniform<Vector4>; uFade: IUniform<number>; uWheel: IUniform<Vector4> };
   private data = new Uint8Array(DATA_W * DATA_H * 4); private tex: DataTexture; private focus: Focus = { x: 0, z: 0, r: 1, heat: 0 };
 
   constructor(shared: Shared, look: Look) {
     this.tex = new DataTexture(this.data, DATA_W, DATA_H, RGBAFormat);
     this.tex.minFilter = this.tex.magFilter = NearestFilter;
-    this.u = { uKind: { value: new Vector2() }, uWipe: { value: 0 }, uDisc: { value: new Vector4(4, 1, 0, 0) }, uAim: { value: new Vector4(0, 0, 1, -1) }, uCrater: { value: Array.from({ length: CRATERS }, () => new Vector4(0, 0, 1, -1)) }, uShock: { value: new Vector4(0, 0, -1, 0) }, uBoard: { value: new Vector4(1, 1, 1, 0) }, uFade: { value: 1 }, uWheel: { value: new Vector4(2, 10, 0, 0) } };
+    this.u = { uKind: { value: new Vector2() }, uWipe: { value: 0 }, uDisc: { value: new Vector4(4, 1, 0, 0) }, uAim: { value: new Vector4(0, 0, 1, -1) }, uCrater: { value: Array.from({ length: CRATERS }, () => new Vector4(0, 0, 1, -1)) }, uShock: { value: new Vector4(0, 0, -1, 0) }, uFront: { value: new Vector4() }, uBoard: { value: new Vector4(1, 1, 1, 0) }, uFade: { value: 1 }, uWheel: { value: new Vector4(2, 10, 0, 0) } };
     // Lighter than the studio's floor around it: this is where to look.
     const a = rgb(look.floor[1]).multiplyScalar(1.7), b = rgb(look.step).lerp(rgb(look.floor[1]), 0.35).multiplyScalar(1.5);
     const g = new PlaneGeometry(15, 15); g.rotateX(-Math.PI / 2);
@@ -126,7 +131,7 @@ export class Floor {
       if (!p || (p === next && same)) continue;
       if (p.kind === "disc") u.uDisc.value.set(p.R, (p.meteors?.m ?? p.springs!).pitch * p.R, 0, 0);
       if (p.mines) this.board(p, t);
-      if (p.wheel) { const { w, plan } = p.wheel; u.uWheel.value.set(p.R, w.slots.length, w.angle(0, t), 0); w.slots.forEach((_, s) => { this.data[((DATA_H - 1) * DATA_W + s) * 4] = (plan.elimAt.get(s) ?? Infinity) <= t ? 0 : 255; }); }
+      if (p.wheel) { const { w, plan } = p.wheel; u.uWheel.value.set(p.R, w.slots.length, w.angle(0, t), p === play && now.party < 0 && w.now(t).part === "aim" ? w.now(t).k : 0); w.slots.forEach((_, s) => { this.data[((DATA_H - 1) * DATA_W + s) * 4] = (plan.elimAt.get(s) ?? Infinity) <= t ? 0 : 255; }); }
     }
     // Two rounds on the same kind of floor: it just changes size.
     if (same && play.kind === "disc") u.uDisc.value.x = play.R + (next!.R - play.R) * open;
@@ -136,7 +141,17 @@ export class Floor {
     u.uAim.value.set(this.focus.x, this.focus.z, this.focus.r, aim ? this.focus.heat : -1);
     const m = play.meteors;
     for (let k = 0; k < CRATERS; k++) u.uCrater.value[k].w = -1;
-    if (m) { let k = 0; for (let i = m.plan.waves.length - 1; i >= 0 && k < CRATERS; i--) { const w = m.plan.waves[i], z = m.m.zones[i]; if (ms >= w.impactAt) u.uCrater.value[k++].set(z.x * play.R, z.z * play.R, z.r * play.R, (ms - w.impactAt) / 1000); } }
+    u.uFront.value.w = 0;
+    if (m) {
+      let k = 0;
+      for (let i = m.plan.waves.length - 1; i >= 0 && k < CRATERS; i--) {
+        const w = m.plan.waves[i], z = m.m.zones[i], n = (ms - w.impactAt) / ROCKETS.POP_EACH;
+        if (ms < w.impactAt) continue;
+        // The victims fall from the nearest out: the front is as far as the one falling now.
+        if (!k && n < w.victims.length) u.uFront.value.set(z.x * play.R, z.z * play.R, z.r * play.R * Math.sqrt((n + 0.5) / w.victims.length), now.party < 0 ? 1 : 0);
+        u.uCrater.value[k++].set(z.x * play.R, z.z * play.R, z.r * play.R, (ms - w.impactAt) / 1000);
+      }
+    }
     let hit = null; for (const h of play.hits) { if (h.t > ms) break; hit = h; }
     if (hit && ms - hit.t < 1500 && !now.calm) u.uShock.value.set(hit.x, hit.z, (ms - hit.t) / 1000, hit.power); else u.uShock.value.z = -1;
   }

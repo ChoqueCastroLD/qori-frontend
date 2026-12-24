@@ -47,7 +47,7 @@ export class MineProps {
     const ms = now.at, on = !!play.mines && now.party < 0, calm = now.calm ? 0.3 : 1;
     this.bomb.visible = this.pinata.visible = this.potato.visible = this.sweets.visible = false; this.heat = -1;
     if (!on) return;
-    const { m, plan } = play.mines!, cur = m.event(ms);
+    const { m } = play.mines!, cur = m.event(ms);
     if (!cur) return;
     const { ev, i } = cur, u = play.R, head = play.size * HEAD_Y, big = Math.max(0.75, play.size);
     if (ev.type === "cross" && ms < ev.detAt) {

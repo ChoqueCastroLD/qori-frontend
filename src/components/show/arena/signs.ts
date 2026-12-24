@@ -20,6 +20,13 @@ const quad = (w: number, h: number): BufferGeometry => {
   return g;
 };
 
+/** The final's badge: a five-pointed star. */
+function star(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  c.beginPath();
+  for (let k = 0; k < 10; k++) { const d = k % 2 ? r * 0.43 : r, a = (k / 10) * Math.PI * 2 - Math.PI / 2; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+  c.closePath(); c.fill();
+}
+
 /** The round on stage, in lights, where the bingo has its letters. */
 export class Marquee {
   readonly group = new Group();
@@ -71,7 +78,7 @@ void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float core = 1.0 - sm
     // The round's number in a gold disc; a star for the final.
     c.beginPath(); c.arc(120, PX_H / 2, 78, 0, Math.PI * 2); c.fillStyle = gold; c.fill();
     c.fillStyle = "#3a2500";
-    if (badge === "star") { c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 24 : 56, a = (k / 10) * Math.PI * 2 - Math.PI / 2; c.lineTo(120 + Math.cos(a) * r, PX_H / 2 + Math.sin(a) * r); } c.closePath(); c.fill(); }
+    if (badge === "star") star(c, 120, PX_H / 2, 56);
     else fitText(c, badge, 120, PX_H / 2, 800, 120, DISPLAY, 110);
     const x = 228 + (PX_W - 228 - 30) / 2, room = PX_W - 228 - 44;
     c.fillStyle = "#ffd76a"; c.letterSpacing = "6px"; fitText(c, small.toUpperCase(), x, 62, 700, 40, TEXT, room); c.letterSpacing = "0px";
@@ -92,7 +99,7 @@ void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float core = 1.0 - sm
 /** How many are left, on a lit board leaning back at the foot of the stage. */
 export class Scoreboard {
   readonly group = new Group();
-  private mats: ShaderMaterial[]; private sheet: { c: CanvasRenderingContext2D; tex: CanvasTexture }; private shownN = -1; private n = 0; private glow: IUniform<number> = { value: 1 }; private changed = -10;
+  private mats: ShaderMaterial[]; private sheet: { c: CanvasRenderingContext2D; tex: CanvasTexture }; private shownN = -1; private n = 0; private badge = "1"; private shownBadge = ""; private glow: IUniform<number> = { value: 1 }; private changed = -10;
 
   constructor(shared: Shared, fonts: Fonts) {
     const paint = solid(shared);
@@ -107,17 +114,23 @@ export class Scoreboard {
     this.group.traverse((o) => { o.frustumCulled = false; });
   }
   private paint(): void {
-    const { c, tex } = this.sheet, n = this.n, one = n === 1;
+    const { c, tex } = this.sheet, n = this.n, gold = c.createLinearGradient(0, 20, 0, 124);
     c.fillStyle = "#07120e"; c.fillRect(0, 0, 512, 144);
-    c.fillStyle = "#8fe6c4"; c.letterSpacing = "5px"; fitText(c, one ? "QUEDA" : "QUEDAN", 150, 74, 700, 50, TEXT, 250); c.letterSpacing = "0px";
-    roundRect(c, 296, 16, 200, 112, 22); c.fillStyle = "#10b981"; c.fill();
-    c.fillStyle = "#ffffff"; fitText(c, String(n), 396, 72, 800, 100, DISPLAY, 176);
-    tex.needsUpdate = true; this.shownN = n;
+    // The same badge as the marquee's: which round this is, for when the camera is too close to see up there.
+    gold.addColorStop(0, "#fff6c9"); gold.addColorStop(0.5, "#ffd23f"); gold.addColorStop(1, "#f59e0b");
+    c.beginPath(); c.arc(66, 72, 50, 0, Math.PI * 2); c.fillStyle = gold; c.fill(); c.fillStyle = "#3a2500";
+    if (this.badge) fitText(c, this.badge, 66, 72, 800, 76, DISPLAY, 70); else star(c, 66, 72, 36);
+    c.fillStyle = "#8fe6c4"; c.letterSpacing = "4px"; fitText(c, n === 1 ? "QUEDA" : "QUEDAN", 214, 74, 700, 40, TEXT, 176); c.letterSpacing = "0px";
+    roundRect(c, 316, 16, 182, 112, 22); c.fillStyle = "#10b981"; c.fill();
+    c.fillStyle = "#ffffff"; fitText(c, String(n), 407, 72, 800, 100, DISPLAY, 160);
+    tex.needsUpdate = true; this.shownN = n; this.shownBadge = this.badge;
   }
-  /** `left`: tickets still in. `x`, `z`: where it stands, and how big, by the stage it's in front of. */
-  update(now: Now, left: number, x: number, z: number, size: number): void {
-    this.n = left;
-    if (left !== this.shownN) { if (this.shownN >= 0 && !now.jumped) this.changed = now.amb; this.paint(); }
+  /** `left`: tickets still in; `round`: which one is on, from 1 (0: the final). `x`, `z`: where it stands, and how big, by the stage it's in front of. */
+  update(now: Now, left: number, round: number, x: number, z: number, size: number): void {
+    const was = this.shownN;
+    this.n = left; this.badge = round ? String(round) : "";
+    if (left !== was || this.badge !== this.shownBadge) this.paint();
+    if (left !== was && was >= 0 && !now.jumped) this.changed = now.amb;
     // Every fall knocks it: a flash and a little jump.
     const pop = now.calm ? 0 : Math.exp(-(now.amb - this.changed) * 5);
     this.glow.value = 1 + 0.9 * pop;

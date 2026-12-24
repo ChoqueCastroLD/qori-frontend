@@ -5,7 +5,7 @@ import { shot, type Shot } from "../../hall/scene/camera";
 import { inOut, lerp, ramp } from "../../hall/scene/kit";
 import type { Now } from "./clock";
 import { PARTY } from "./party";
-import type { Focus, Play, Span } from "./plays";
+import { boardGap, type Focus, type Play, type Span } from "./plays";
 
 export interface Cue {
   /** The camera moves by itself. Off: one fixed shot per round. */
@@ -18,15 +18,36 @@ export interface Cue {
   view: View;
 }
 export interface View { h: number; v: number; }
-const WIDE: Shot = { ...shot(), y: 2.9, dist: 14.2, phi: 0.24 }, span: Span = { w: 1, d: 1, back: 1 };
+const WIDE: Shot = { ...shot(), y: 2.9, dist: 14.2, phi: 0.24 }, span: Span = { w: 1, d: 1, back: 1 }, pts = new Float32Array(30);
 
-/** The shot that holds a whole round and the board at its foot: higher for a board of tiles, low and close for the final. */
+/** What must be in the picture, as points (x, y, z): the floor in front (with the board that counts, or the cannon) and the heads at the back. */
+function corners(p: Play, ms: number): number {
+  const s = p.span(ms, span), tall = 1.85 * p.size, front = p.kind === "wheel" ? s.d : s.d + boardGap(p.kind, s) + 0.45, round = p.kind === "disc" ? 0.72 : 1;
+  let n = 0;
+  const put = (x: number, y: number, z: number) => { pts[n++] = x; pts[n++] = y; pts[n++] = z; };
+  for (const side of [-1, 1]) { put(side * s.w * round, 0, front * round); put(side * s.w * round, tall, -s.back * round); put(side * s.w, tall * 0.5, 0); }
+  put(0, 0, front); put(0, tall, -s.back);
+  // The cannon is taller than the floor it stands on.
+  if (p.kind === "wheel") put(s.w, 1.3 * p.size, front - 0.6);
+  return n / 3;
+}
+/** The shot that holds a whole round: higher for a board of tiles, lower for the final. It backs off until every
+ * corner is inside what the free part of the screen shows, and looks at their middle. */
 function frame(out: Shot, p: Play, ms: number, view: View): Shot {
-  const s = p.span(ms, span), front = p.kind === "wheel" ? s.d : s.d + 0.75, tall = 1.75 * p.size, deep = (front + s.back) / 2;
-  out.x = 0; out.theta = 0; out.zoom = 1; out.z = (front - s.back) / 2; out.y = tall / 2;
-  out.phi = p.kind === "wheel" ? 0.56 : p.kind === "board" ? 0.86 : 0.72;
-  // Far enough for its width (the front edge is nearer, so it looks wider) and for its depth and the people on it.
-  out.dist = Math.max(s.w / view.h + (p.kind === "disc" ? 0.3 : deep * Math.cos(out.phi) * 0.85), ((tall / 2) * Math.cos(out.phi) + deep * Math.sin(out.phi)) / view.v) * 1.03;
+  const n = corners(p, ms), phi = p.kind === "wheel" ? 0.56 : p.kind === "board" ? 0.5 + 0.36 * ramp(0.6, 2.4, span.d) : 0.72, cos = Math.cos(phi), sin = Math.sin(phi);
+  let lo = 2, hi = 40, up = 0, mid = 0;
+  for (let i = 0; i < 12; i++) {
+    const dist = (lo + hi) / 2;
+    let top = -1e9, bottom = 1e9, wide = 0;
+    for (let k = 0; k < n; k++) {
+      // Seen from a camera `dist` away from the middle of the floor, looking down at `phi`.
+      const x = pts[k * 3], y = pts[k * 3 + 1], z = pts[k * 3 + 2], depth = dist - (y * sin + z * cos), v = (y * cos - z * sin) / depth;
+      top = Math.max(top, v); bottom = Math.min(bottom, v); wide = Math.max(wide, Math.abs(x) / depth);
+    }
+    if ((top - bottom) / 2 <= view.v * 0.96 && wide <= view.h * 0.96) { hi = dist; up = (top + bottom) / 2; mid = dist; } else lo = dist;
+  }
+  // Aim at the middle of what was measured: up the slope of the shot.
+  out.x = 0; out.theta = 0; out.zoom = 1; out.phi = phi; out.dist = mid || hi; out.y = up * out.dist * cos; out.z = -up * out.dist * sin;
   return out;
 }
 const mix = (out: Shot, to: Shot, k: number): void => { out.x = lerp(out.x, to.x, k); out.y = lerp(out.y, to.y, k); out.z = lerp(out.z, to.z, k); out.theta = lerp(out.theta, to.theta, k); out.phi = lerp(out.phi, to.phi, k); out.dist = lerp(out.dist, to.dist, k); out.zoom = lerp(out.zoom, to.zoom, k); };
@@ -37,7 +58,7 @@ export function direct(out: Shot, now: Now, plays: Play[], cue: Cue): void {
   frame(out, play, now.at, cue.view);
   if (P >= 0) {
     // The winners: wide while the lights go out and find them, then in on the podium and a slow turn around it.
-    const k = still ? 1 : inOut((P - PARTY.walk) / 1400), far = cue.winners > 3 ? 12.6 : cue.winners > 1 ? 10.6 : 8.8;
+    const k = still ? (P > PARTY.walk ? 1 : 0) : inOut((P - PARTY.walk) / 1400), far = cue.winners > 3 ? 12.6 : cue.winners > 1 ? 10.6 : 8.8;
     mix(out, { x: 0, y: cue.winners > 1 ? 1.5 : 1.8, z: 0.3, theta: still ? 0 : 0.2 * Math.sin(a * 0.1) * ramp(PARTY.crown, PARTY.crown + 4000, P), phi: 0.17, dist: far, zoom: 1 }, k);
     return;
   }
@@ -57,12 +78,12 @@ export function direct(out: Shot, now: Now, plays: Play[], cue: Cue): void {
   out.theta = 0.07 * Math.sin(a * 0.13); out.phi += 0.012 * Math.sin(a * 0.19);
   const f = cue.focus, wide = play.kind !== "wheel";
   if (f) {
-    // A push towards wherever it's about to hit: more the closer it is.
-    const k = (play.kind === "disc" ? 0.3 : 0.1) * f.heat;
-    out.x = lerp(out.x, f.x, k); out.z = lerp(out.z, f.z, k); out.dist *= 1 - (play.kind === "disc" ? 0.1 : 0.04) * f.heat;
+    // A nudge towards wherever it's about to hit, never so far that the stage is cut.
+    const k = 0.1 * f.heat;
+    out.x = lerp(out.x, f.x, k); out.z = lerp(out.z, f.z, k); out.dist *= 1 - 0.035 * f.heat;
   }
   if (cue.mine && wide) {
     // One of the visitor's own is in it: the frame leans their way.
-    out.x = lerp(out.x, cue.mine.x, 0.35); out.z = lerp(out.z, Math.max(-3, cue.mine.z), 0.35); out.y = lerp(out.y, Math.min(2.2, cue.mine.y * 0.5), 0.35); out.zoom = 1.12;
+    out.x = lerp(out.x, cue.mine.x, 0.14); out.z = lerp(out.z, Math.max(-3, cue.mine.z), 0.14); out.zoom = 1.05;
   }
 }

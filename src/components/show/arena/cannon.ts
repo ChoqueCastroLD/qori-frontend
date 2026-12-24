@@ -14,7 +14,7 @@ import type { Play } from "./plays";
 const AXLE = 0.98, DRUM_Z = -0.42, SOCKET = 0.27, TILT = -0.2, STEP = Math.PI / 3;
 const AMBER = rgb("#ffb020"), BANG = rgb("#ff2d6f"), BLANK = rgb("#8fb6ff"), WHITE = new Color(1, 1, 1), GOLD = rgb("#ffd76a");
 /** Where the cannon stands for a wheel of radius R, and what it aims at: whoever stops at the front. */
-export const cannonAt = (R: number, out: Vector3): Vector3 => out.set(1.5, 0, R + 1.95);
+export const cannonAt = (R: number, out: Vector3): Vector3 => out.set(1.9, 0, R + 2.05);
 
 export class Cannon {
   readonly group = new Group();
@@ -27,7 +27,7 @@ export class Cannon {
     this.paint = solid(shared);
     const GREEN = "#0a9e6e", GOLDC = "#f5b301", STEEL = "#26323c", CREAM = "#fff3d2";
     // The carriage: a low cart on small wheels, with two cheeks that hold the gun up where its drum can be seen.
-    const car = new Weld().add(new BoxGeometry(0.95, 0.2, 1.5), at(0, 0.42, -0.25), "#7a4a21").add(new BoxGeometry(0.24, 0.14, 0.8), at(0, 0.2, -1.15, { rx: -0.35 }), "#5e3817").add(new CylinderGeometry(0.05, 0.05, 1.4, 8), at(0, 0.3, 0.2, { rz: Math.PI / 2 }), STEEL);
+    const car = new Weld().add(new BoxGeometry(0.95, 0.2, 1.5), at(0, 0.42, -0.25), "#7a4a21").add(new BoxGeometry(0.24, 0.14, 0.5), at(0, 0.25, -1.1, { rx: -0.5 }), "#5e3817").add(new CylinderGeometry(0.05, 0.05, 1.4, 8), at(0, 0.3, 0.2, { rz: Math.PI / 2 }), STEEL);
     for (const side of [-1, 1]) {
       car.add(new BoxGeometry(0.1, 0.62, 0.34), at(side * 0.45, 0.8, 0.05), GOLDC).add(new TorusGeometry(0.24, 0.07, 6, 20), at(side * 0.66, 0.31, 0.2, { ry: Math.PI / 2 }), GOLDC).add(new CylinderGeometry(0.08, 0.08, 0.14, 10), at(side * 0.66, 0.31, 0.2, { rz: Math.PI / 2 }), CREAM);
       for (let k = 0; k < 3; k++) car.add(new BoxGeometry(0.05, 0.46, 0.05), at(side * 0.66, 0.31, 0.2, { rx: (k / 3) * Math.PI }), CREAM);
@@ -51,16 +51,17 @@ export class Cannon {
     this.group.traverse((o) => { o.frustumCulled = false; });
   }
 
-  /** `play`: the round on stage; `next`: the one coming, during the pause. */
-  update(now: Now, play: Play, next: Play | null, glows: Glows, fx: Fx): void {
-    const mine = play.wheel ? play : next?.wheel ? next : null;
+  /** `play`: the round on stage; `next`: the one coming, during the pause; `eye`: where the camera is. */
+  update(now: Now, play: Play, next: Play | null, eye: Vector3, glows: Glows, fx: Fx): void {
+    // No shots to fire (a raffle of one ticket): no cannon.
+    const mine = play.wheel?.plan.items.length ? play : next?.wheel?.plan.items.length ? next : null;
     this.group.visible = !!mine && now.party < 600;
     if (!mine || !this.group.visible) return;
-    const { w, plan } = mine.wheel!, ms = mine === play ? now.at : -1, R = mine.R, size = Math.max(1, mine.size), calm = now.calm ? 0.3 : 1;
+    const { w } = mine.wheel!, ms = mine === play ? now.at : -1, R = mine.R, size = Math.max(1, mine.size), calm = now.calm ? 0.3 : 1;
     // It rolls in while the floor changes, and bows out when somebody has won.
     const enter = mine === play ? 1 : outBack(sat((now.gap - 0.55) / 0.4), 1.2), leave = now.party > 0 ? 1 - ramp(100, 600, now.party) : 1;
     cannonAt(R, this.group.position); this.group.position.x += (1 - enter) * 7;
-    this.group.rotation.y = Math.atan2(-this.group.position.x, R - this.group.position.z); this.group.scale.setScalar(size * 0.82 * leave);
+    this.group.rotation.y = Math.atan2(-this.group.position.x, R - this.group.position.z); this.group.scale.setScalar(size * 0.64 * leave);
     const st = w.now(Math.max(0, ms)), shot = st.shot, k = st.k, n = shot?.sh.shot ?? 0;
     // The drum: out to the side to be loaded, back in, a long whirl, then one chamber per shot.
     const open = st.part === "open" ? inOut(k) : st.part === "load" ? 1 : st.part === "close" ? 1 - inOut(k) : 0;
@@ -68,7 +69,15 @@ export class Cannon {
     if (st.part === "whirl") turn = (1 - outCubic(k)) * Math.PI * 9;
     else if (st.part === "turn" && n > 0) turn = (n - 1 + outBack(sat(k * 2.2), 2.5)) * STEP;
     else if (st.part === "wait" || open > 0) turn = 0;
-    this.drum.position.set(-0.85 * open, 0.1 * open, DRUM_Z - 0.12 * open); this.drum.rotation.set(0, -0.9 * open, -turn);
+    // To be loaded it comes out, up and towards the audience, bigger, its sockets facing the camera.
+    this.drum.position.set(1.1 * open, 1.0 * open, DRUM_Z - 0.3 * open); this.drum.scale.setScalar(1 + 0.9 * open);
+    this.drum.rotation.set(0, 0, -turn);
+    if (open > 0) {
+      this.gun.updateWorldMatrix(true, false);
+      this.q.copy(this.drum.quaternion);
+      this.drum.lookAt(this.p.copy(this.drum.position).applyMatrix4(this.gun.matrixWorld).multiplyScalar(2).sub(eye));
+      this.drum.quaternion.slerp(this.q, 1 - open);
+    }
     // The barrel: it trembles while it aims, kicks back on a bang, just nods on a click.
     const since = shot && ms >= shot.fireAt ? ms - shot.fireAt : -1, hit = !!shot?.sh.hit, aim = st.part === "aim" ? k : 0;
     const kick = since >= 0 ? Math.exp(-since / 130) * (hit ? 1 : 0.15) : 0;
@@ -85,8 +94,8 @@ export class Cannon {
         if (f <= 0) continue;
         const e = inOut(f), sx = Math.sin(i * STEP) * SOCKET, sy = Math.cos(i * STEP) * SOCKET;
         // Worked out in the drum's own space, so they follow it as it swings shut.
-        this.p.set(lerp(sx - 0.5, sx, e), lerp(sy + 1.3, sy, e) + Math.sin(e * Math.PI) * 0.4, lerp(-1.2, -0.16, e)).applyMatrix4(this.drum.matrix);
-        this.m.compose(this.p, this.q.copy(this.drum.quaternion), this.s.setScalar(1)).toArray(this.charges.instanceMatrix.array, shown++ * 16);
+        this.p.set(lerp(sx + 0.3, sx, e), lerp(sy + 0.9, sy, e) + Math.sin(e * Math.PI) * 0.3, lerp(-1.1, -0.16, e)).applyMatrix4(this.drum.matrix);
+        this.m.compose(this.p, this.q.copy(this.drum.quaternion), this.s.setScalar(this.drum.scale.x)).toArray(this.charges.instanceMatrix.array, shown++ * 16);
       }
     }
     this.charges.count = shown; this.charges.visible = shown > 0; this.charges.instanceMatrix.needsUpdate = true;
@@ -96,7 +105,7 @@ export class Cannon {
     for (let c = 0; c < 6; c++) {
       this.p.set(Math.sin(c * STEP) * SOCKET, Math.cos(c * STEP) * SOCKET, -0.24).applyMatrix4(this.drum.matrixWorld);
       const state = fired?.[c] ?? null, me = shot && c === n && (st.part === "aim" || st.part === "turn");
-      if (state === null) glows.add(this.p, size * (me ? 0.42 + 0.1 * Math.sin(ms * 0.03) : 0.3), me ? WHITE : AMBER, lit * (me ? 0.9 : open > 0 || st.part === "whirl" ? 0.15 : 0.4));
+      if (state === null) glows.add(this.p, size * (me ? 0.42 + 0.1 * Math.sin(ms * 0.03) : 0.3 + 0.2 * open), me ? WHITE : AMBER, lit * (me ? 0.9 : open > 0 || st.part === "whirl" ? 0.15 : 0.4));
       else glows.add(this.p, size * (state ? 0.5 : 0.3), state ? BANG : BLANK, lit * (state ? 1.1 : 0.55), state ? 0.5 : 0);
     }
     this.mouth.set(0, 0, 1.85).applyMatrix4(this.barrel.matrixWorld);

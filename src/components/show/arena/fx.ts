@@ -22,7 +22,7 @@ void main() {
   if (kind < 0.5) { col = mix(col * 1.6, vec3(0.1, 0.07, 0.07), smoothstep(0.05, 0.6, age + aS.y * 0.3)); size *= 0.6 + aS.w; }
   else if (kind < 1.5) { dir = normalize(vec3(any.x, 0.1 + 0.15 * aS.z, any.z)); throwK = 7.0; drag = 2.6; fall = -0.5; life = 1.1; size = 0.3 + 0.7 * min(1.0, age * 2.0); alpha = 0.1; shape = 0.0; }
   else if (kind < 2.5) { throwK = 11.0; drag = 2.4; fall = 2.6; life = 2.8; size = 0.11 + aS.w * 0.08; shape = 1.0; col = uPal[int(aS.y * 4.99)]; }
-  else if (kind < 3.5) { throwK = 1.3; drag = 3.0; fall = -1.3; life = 1.25; size = 0.35 + 0.8 * min(1.0, age * 1.6); alpha = 0.42; shape = 0.0; }
+  else if (kind < 3.5) { throwK = 2.8; drag = 3.0; fall = -1.3; life = 1.25; size = 0.2 + 0.5 * min(1.0, age * 1.6); alpha = 0.16; shape = 0.0; }
   else { throwK = 7.5; drag = 2.6; fall = 3.5; life = 0.5 + 0.4 * aS.y; size = 0.09 + 0.07 * aS.w; alpha = 0.0; shape = 0.0; col = mix(col, vec3(1.0), aS.z * 0.5); }
   vec3 p = uAt[e].xyz + dir * power * (0.35 + aS.x) * throwK * (1.0 - exp(-drag * age)) / drag;
   p.y -= 0.5 * fall * age * age;
@@ -32,7 +32,7 @@ void main() {
   vCol = vec4(col * lit * fade * (alpha > 0.0 ? alpha : 1.0), alpha * fade);
   vShape = vec3(shape, uTime * (2.0 + aS.x * 4.0) + aS.y * 6.28, uTime * (4.0 + aS.z * 5.0) + aS.w * 6.28);
   vec4 mv = viewMatrix * vec4(p, 1.0);
-  gl_PointSize = size * uScale / -mv.z * on; gl_Position = projectionMatrix * mv;
+  gl_PointSize = min(size * uScale / -mv.z, uScale * 0.09) * on; gl_Position = projectionMatrix * mv;
 }`;
 const FRAG = /* glsl */ `varying vec4 vCol; varying vec3 vShape;
 void main() {

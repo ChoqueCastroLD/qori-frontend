@@ -45,7 +45,7 @@ export class Sky {
     if (this.beam.visible && f) {
       const red = ramp(0, 0.4, f.heat);
       this.beam.position.set(f.x, 0.02, f.z); this.beam.scale.set(f.r, 5.5, f.r);
-      this.tone.value.set(1, 0.95 - 0.8 * red, 0.85 - 0.78 * red, (0.22 + 0.3 * red) * (now.calm ? 0.8 : 0.85 + 0.15 * Math.sin(now.amb * (6 + 12 * f.heat))));
+      this.tone.value.set(1, 0.95 - 0.8 * red, 0.85 - 0.78 * red, (0.14 + 0.38 * red) * (now.calm ? 0.8 : 0.85 + 0.15 * Math.sin(now.amb * (6 + 12 * f.heat))));
     }
     if (on && play.meteors) {
       const { m, plan } = play.meteors, a = m.aim(ms);

@@ -10,6 +10,8 @@ import { meteors, mines, springs, wheel, type Meteors, type Mines, type Spot, ty
 export interface Hit { t: number; x: number; z: number; power: number; }
 /** Half the width, and how far it goes to the front and to the back of the middle. */
 export interface Span { w: number; d: number; back: number; }
+/** How far in front of a round the board that counts stands: further from a shallow board, which is looked at from low and would hide behind it. */
+export const boardGap = (kind: Play["kind"], s: Span): number => (kind === "board" ? 0.5 + 1.1 * (1 - ramp(0.6, 2.4, s.d)) : 0.5);
 export interface Focus extends Spot { r: number; /** 0 to 1: how close the hit is. */ heat: number; }
 
 export interface Play {
@@ -47,7 +49,8 @@ function disc(stage: ShowStage, idx: number): Play {
     rp.waves.forEach((w, k) => { hits.push({ t: w.impactAt, x: mm.zones[k].x * R, z: mm.zones[k].z * R, power: 1 }); w.victims.forEach((id) => wave.set(id, k)); });
     return {
       ...base, meteors: { m: mm, plan: rp },
-      danger(id, ms) { const k = wave.get(id), w = k === undefined ? null : rp.waves[k]; return w && ms >= w.lockAt && ms < w.impactAt ? 0.55 + 0.45 * ramp(w.lockAt, w.impactAt, ms) : 0; },
+      // From the moment the light locks until the blast reaches them: it spreads from the middle, one by one.
+      danger(id, ms) { const k = wave.get(id), w = k === undefined ? null : rp.waves[k]; return w && ms >= w.lockAt && ms < fallAt.get(id)! ? 0.55 + 0.45 * ramp(w.lockAt, w.impactAt, ms) : 0; },
       focus(ms, out) { const a = mm.aim(ms); if (!a) return false; out.x = a.x * R; out.z = a.z * R; out.r = a.r * R; out.heat = a.part === "roam" ? 0 : a.part === "lock" ? 0.4 + 0.4 * a.k : 1; return true; },
     };
   }
@@ -102,7 +105,7 @@ function ring(stage: ShowStage, idx: number): Play {
     kind: "wheel", stage, idx, ms: plan.ms, size, R, fallAt, wheel: { w, plan },
     at(id, ms, out) { const a = w.angle(w.slotOf(id), ms); out.x = Math.sin(a) * R; out.z = Math.cos(a) * R; return out; },
     // The cannon and the board that counts stand in front of the wheel.
-    span(_ms, out) { out.w = Math.max(R + 0.75, 2.9); out.d = R + 2.7; out.back = R + 0.75; return out; },
+    span(_ms, out) { out.w = Math.max(R + 0.6, 2.6); out.d = R + 2.6; out.back = R + 0.75; return out; },
     hits: plan.items.filter((x) => x.sh.hit).map((x) => ({ t: x.fireAt, x: 0, z: R, power: 0.7 })),
     danger(id, ms) { const s = w.now(ms); return s.shot && s.shot.sh.aimed === id && (s.part === "aim" || (s.part === "turn" && s.k > 0.8)) ? (s.part === "aim" ? 0.6 + 0.4 * s.k : 0.4) : 0; },
     focus(ms, out) { const s = w.now(ms); out.x = 0; out.z = R; out.r = size; out.heat = s.part === "aim" ? 0.5 + 0.5 * s.k : 0; return s.part === "turn" || s.part === "aim" || s.part === "result"; },

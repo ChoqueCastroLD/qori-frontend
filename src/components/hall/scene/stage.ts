@@ -23,6 +23,7 @@ void main() {
   float ring = (1.0 - smoothstep(0.07, 0.07 + px, abs(r - ${(STAGE - 0.38).toFixed(2)}))) + (1.0 - smoothstep(0.035, 0.035 + px, abs(r - 2.05)));
   base = mix(base, uA * 0.55, smoothstep(${(STAGE - 0.3).toFixed(2)}, ${(STAGE - 0.1).toFixed(2)}, r));
   vec3 c = base * (0.5 + 1.1 * exp(-r * r / 22.0)) * hallLight(vW);
+  // With nothing in the middle the floor is left plain: whoever uses it paints their own stage on it.
   #ifndef EMPTY
   c = mix(c, uRing * (0.35 + 0.65 * uHall), min(1.0, ring) * 0.9);
   // Contact: the machine's foot darkens the floor around it.

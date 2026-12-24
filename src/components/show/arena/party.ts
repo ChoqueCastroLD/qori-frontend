@@ -31,11 +31,12 @@ export class Party {
   private m = new Matrix4(); private q = new Quaternion(); private p = new Vector3(); private s = new Vector3(); private pod: Podium = { x: 0, y: 0, z: 0, size: 1 };
 
   constructor(shared: Shared, fonts: Fonts) {
-    const paint = solid(shared), GOLD = "#f5b301", CREAM = "#fff3d2";
+    // A deep gold: under three follow spots a brighter one burns out to lemon.
+    const paint = solid(shared), GOLD = "#c98a00", CREAM = "#fff3d2";
     // A step one unit tall and wide: it's stretched to each place's height.
     const podium = new Weld().add(new CylinderGeometry(0.5, 0.56, 1, 32), at(0, 0.5, 0), GOLD).add(new CylinderGeometry(0.44, 0.44, 0.02, 32), at(0, 1.005, 0), "#0a7f5a").add(new TorusGeometry(0.535, 0.022, 6, 32), at(0, 0.82, 0, { rx: Math.PI / 2 }), CREAM, 0.8).build();
-    const crown = new Weld().add(new CylinderGeometry(0.31, 0.27, 0.15, 20, 1, true), at(0, 0.075, 0), GOLD, 0.25);
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; crown.add(new CylinderGeometry(0, 0.085, 0.22, 6), at(Math.sin(a) * 0.27, 0.25, Math.cos(a) * 0.27), GOLD, 0.25).add(new SphereGeometry(0.045, 8, 6), at(Math.sin(a) * 0.27, 0.38, Math.cos(a) * 0.27), CREAM, 0.6); }
+    const crown = new Weld().add(new CylinderGeometry(0.31, 0.27, 0.15, 20, 1, true), at(0, 0.075, 0), GOLD, 0.1);
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; crown.add(new CylinderGeometry(0, 0.085, 0.22, 6), at(Math.sin(a) * 0.27, 0.25, Math.cos(a) * 0.27), GOLD, 0.1).add(new SphereGeometry(0.045, 8, 6), at(Math.sin(a) * 0.27, 0.38, Math.cos(a) * 0.27), CREAM, 0.6); }
     crown.add(new SphereGeometry(0.055, 8, 6), at(0, 0.08, 0.29), "#ef4444", 0.5);
     // The place, on the front of each step.
     const sheet = canvasTexture(STEPS * 128, 128); this.tex = sheet.tex;
@@ -66,7 +67,7 @@ void main() { vec4 t = texture2D(uMap, vUv); if (t.a < 0.5) discard; gl_FragColo
       const d = podiumOf(k, count, this.pod), w = d.size * 1.22, h = Math.max(0.001, d.y * rise);
       this.m.compose(this.p.set(d.x, 0, d.z), this.q.identity(), this.s.set(w, h, w)).toArray(this.podium.instanceMatrix.array, k * 16);
       const r = Math.min(0.24 * d.size, d.y * 0.42);
-      this.m.compose(this.p.set(d.x, h * 0.48, d.z + w * 0.535), this.q.identity(), this.s.set(r * rise, r * rise, 1)).toArray(this.plates.instanceMatrix.array, k * 16);
+      this.m.compose(this.p.set(d.x, h * 0.5, d.z + w * 0.568), this.q.identity(), this.s.set(r * rise, r * rise, 1)).toArray(this.plates.instanceMatrix.array, k * 16);
     }
     this.podium.count = this.plates.count = n;
     this.podium.instanceMatrix.needsUpdate = this.plates.instanceMatrix.needsUpdate = true;

@@ -10,7 +10,7 @@ import type { Glows } from "../../hall/scene/sprites";
 import { RIG, SIGN, type Stage } from "../../hall/scene/stage";
 import type { Cast } from "./cast";
 import type { Now } from "./clock";
-import { CONFETTI, DEBRIS, DUST, SMOKE, SPARKS, type Fx } from "./fx";
+import { CONFETTI, DEBRIS, DUST, SPARKS, type Fx } from "./fx";
 import type { MineProps } from "./mineprops";
 import { PARTY, podiumOf, type Podium } from "./party";
 import type { People } from "./people";
@@ -40,7 +40,6 @@ export class Lights {
     let level = lobby ? 0.8 : final ? 0.62 : 0.95;
     level *= 1 - (final ? 0.35 : 0.42) * heat;
     level = lerp(level, calm ? 0.5 : 0.07, dark);
-    if (P > PARTY.crown) level *= 1.08;
     shared.uHall.value.copy(this.hall).multiplyScalar(level + (calm ? 0.12 : 0.4) * flash + 0.25 * falling * falling);
     // A meteor on its way paints everything orange; the cannon taking aim, a little red.
     const tone = falling > 0 || (flash > 0 && play.meteors) ? FIRE : RED;
@@ -70,7 +69,7 @@ export class Lights {
     if (P >= 0) {
       // Three spots come on with the fanfare's hits and close on the podium.
       for (let s = 0; s < 3; s++) {
-        const k = ramp([0, PARTY.walk, PARTY.walk + 300][s], [0, PARTY.walk, PARTY.walk + 300][s] + 110, P) * (1.6 - 0.8 * ramp(PARTY.crown, PARTY.crown + 3000, P)), r = Math.min(s, winners.length - 1), i = cast.inst[winners[Math.max(0, r)] ?? -1] ?? -1;
+        const k = ramp([0, PARTY.walk, PARTY.walk + 300][s], [0, PARTY.walk, PARTY.walk + 300][s] + 110, P) * (1.5 - 0.95 * ramp(PARTY.walk + 300, PARTY.landed, P)), r = Math.min(s, winners.length - 1), i = cast.inst[winners[Math.max(0, r)] ?? -1] ?? -1;
         if (i >= 0) { people.head(i, this.p); pos[s + 1].set(this.p.x, this.p.y - 0.5 * people.sizeOf(i), this.p.z, 1.4 + people.sizeOf(i) * 0.8); } else pos[s + 1].set(0, 1, 0, 3);
         col[s + 1].set(k, 0.93 * k, 0.74 * k, 1.1 - 0.8 * ramp(PARTY.landed, PARTY.crown, P));
       }
@@ -104,7 +103,7 @@ export class Lights {
       const t = (ms - h.t) / 1000, ev = play.mines?.plan.evs[play.hits.indexOf(h)];
       if (play.meteors) { fx.add(DEBRIS, h.x, 0.15, h.z, t, FIRE, 1.15, 0, 1, 0, 0.75); fx.add(DUST, h.x, 0.1, h.z, t, this.c.setRGB(0.8, 0.7, 0.6), 1.3); fx.add(SPARKS, h.x, 0.3, h.z, t, FIRE, 1.3); }
       else if (ev?.type === "pine") { fx.add(CONFETTI, h.x, play.size * 1.6, h.z, t, GOLD, 0.6, 0, 1, 0, 0.8); fx.add(SPARKS, h.x, play.size * 1.6, h.z, t, PINK, 0.8); }
-      else if (ev) { fx.add(SPARKS, h.x, play.size, h.z, t, FIRE, 1.2); fx.add(ev.type === "cross" ? DUST : SMOKE, h.x, ev.type === "cross" ? 0.1 : play.size * 1.4, h.z, t, this.c.setRGB(0.75, 0.7, 0.68), 1); fx.add(DEBRIS, h.x, 0.2, h.z, t, FIRE, 0.7, 0, 1, 0, 0.8); }
+      else if (ev) { fx.add(SPARKS, h.x, play.size, h.z, t, FIRE, 1.2); fx.add(DUST, h.x, 0.1, h.z, t, this.c.setRGB(0.75, 0.7, 0.68), ev.type === "cross" ? 1 : 0.6); fx.add(DEBRIS, h.x, 0.2, h.z, t, FIRE, 0.7, 0, 1, 0, 0.8); }
       else { fx.add(DUST, h.x, 0.1, h.z, t, this.c.setRGB(0.8, 0.8, 0.8), 0.6); fx.add(SPARKS, h.x, 0.3, h.z, t, GOLD, 0.7); }
     }
 

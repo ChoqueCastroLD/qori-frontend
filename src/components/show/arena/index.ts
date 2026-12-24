@@ -24,7 +24,7 @@ import { Fx } from "./fx";
 import { MineProps } from "./mineprops";
 import { Party, PARTY } from "./party";
 import { People } from "./people";
-import { makePlays, type Focus, type Play, type Span } from "./plays";
+import { boardGap, makePlays, type Focus, type Play, type Span } from "./plays";
 import { Marquee, Scoreboard } from "./signs";
 import { Sky } from "./sky";
 import type { Arena, ArenaOptions, Insets } from "./types";
@@ -95,7 +95,7 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
   watcher?.observe(canvas);
   window.addEventListener("resize", fit);
   /** Where the board that counts stands in front of a round (x, z), and how big (in y). */
-  const boardAt = (p: Play, ms: number, out: Vector3): Vector3 => { const s = p.span(ms, span); return p.kind === "wheel" ? out.set(-1.6, 0.8, p.R + 1.85) : out.set(0, Math.max(0.55, Math.min(1, s.w / 3.4)), s.d + 0.5); };
+  const boardAt = (p: Play, ms: number, out: Vector3): Vector3 => { const s = p.span(ms, span); return p.kind === "wheel" ? out.set(-1.6, 0.8, p.R + 1.85) : out.set(0, Math.max(0.55, Math.min(1, s.w / 3.4)), s.d + boardGap(p.kind, s)); };
 
   /** Everything in its place for the instant the clock gives. */
   const compose = (dt: number): void => {
@@ -116,11 +116,12 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
     glows.begin(); fx.begin();
     countdown.mesh.position.set(0, 2.2 + 1.6 * play.size, 0);
     desk.tick = countdown.update(now.T < 0 && now.T > -3000 ? -now.T : -1);
-    floor.update(now, plays); sky.update(now, play, desk.focus, glows); mines.update(now, play, glows, countdown); cannon.update(now, play, next, glows, fx);
+    floor.update(now, plays); sky.update(now, play, desk.focus, glows); mines.update(now, play, glows, countdown); cannon.update(now, play, next, rig.camera.position, glows, fx);
     party.update(now, winners.length, cast.inst[winners[0]] ?? -1, people); marquee.update(now, plays.length);
     boardAt(play, now.at, v);
     if (next) v.lerp(boardAt(next, 0, mineAt), inOut(now.gap));
-    board.update(now, cast.left(now.T), v.x, v.z, v.y * (now.party > PARTY.walk ? Math.max(0, 1 - (now.party - PARTY.walk) / 300) : 1));
+    const shown = plays[Math.min(plays.length - 1, now.stage + (now.gap > 0.5 ? 1 : 0))];
+    board.update(now, cast.left(now.T), shown.stage.isFinale ? 0 : shown.idx + 1, v.x, v.z, v.y * (now.party > PARTY.walk ? Math.max(0, 1 - (now.party - PARTY.walk) / 300) : 1));
     lights.update(now, plays, cast, desk, winners);
     glows.end(); fx.end();
     extras?.update(lerp(play.size, (next ?? play).size, now.gap));
