@@ -36,6 +36,18 @@ export function useMounted(): boolean {
   return m;
 }
 
+/** The browser brought the page back frozen as it was (the back button, after
+ * going off to pay): whatever was "in progress" no longer is. */
+export function useRestored(fn: () => void): void {
+  const last = useRef(fn);
+  last.current = fn;
+  useEffect(() => {
+    const on = (e: PageTransitionEvent) => { if (e.persisted) last.current(); };
+    window.addEventListener("pageshow", on);
+    return () => window.removeEventListener("pageshow", on);
+  }, []);
+}
+
 /** Keep the phone's screen on while something is being watched. */
 export function useWakeLock(on: boolean): void {
   useEffect(() => {

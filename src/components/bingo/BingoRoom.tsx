@@ -1,3 +1,4 @@
+import { calmMotion } from "../../lib/motion";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Icon from "../Icon";
 import Dialog from "../ui/Dialog";
@@ -30,7 +31,7 @@ export default function BingoRoom({ room, chat, reactions = [], gate, onReplay, 
   const [panel, setPanel] = useState<Panel | null>(room.cards.length ? "cards" : "players");
   const [side, setSide] = useState<"chat" | "players">("chat");
   const [board, setBoard] = useState(false), [help, setHelp] = useState(false), [prefs, setPrefs] = useState(false), [result, setResult] = useState(false);
-  const [vol, setVol] = useState(0.7), [drift, setDrift] = useState(true), [emojis, setEmojis] = useState(true);
+  const [vol, setVol] = useState(0.7), [drift, setDrift] = useState(() => !calmMotion()), [emojis, setEmojis] = useState(true);
   useWakeLock(entered && !over);
   useEffect(() => { setVolume(vol); }, [vol]);
   useEffect(() => { if (!gate) { unlock(); room.tape?.toggle(); } return hush; }, []);

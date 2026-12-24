@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import Lingotes from "./ui/Lingotes";
 import Field from "./ui/Field";
-import { useMe } from "./ui/hooks";
+import { useMe, useRestored } from "./ui/hooks";
 import { METHODS, PAY_ERROR } from "./raffle/QuickTopup";
-import { api, getMe, refreshMe } from "../lib/api";
+import { api, getMe, need, refreshMe, type Raffle } from "../lib/api";
 import { copyText } from "../lib/links";
-import { intentHref, readIntent } from "../lib/intent";
+import { clearIntent, intentHref, readIntent } from "../lib/intent";
 import { lingotesToUsd, num, usd } from "../lib/format";
 import { openByClosing, subscribeRaffles, type RaffleLite } from "../lib/rafflesStore";
+import { serverNow } from "../lib/time";
 
 interface Pack { amountUsd: number; base: number; bonus: number; total: number; }
 interface Manual { topupId: string; asset: string; network: string; address: string | null; payId: string | null; amountUsdt: number; }
@@ -39,19 +40,33 @@ export default function Recharge() {
   const [manual, setManual] = useState<Manual | null>(null);
   const [raffles, setRaffles] = useState<RaffleLite[]>([]);
 
+  useRestored(() => { setBusy(false); refreshMe(); });
+
   useEffect(() => {
+    let on = true;
     const q = new URLSearchParams(location.search), n = noticeFrom(q);
     setNotice(n);
     if (q.has("manual")) { try { const m = JSON.parse(sessionStorage.getItem("qori_deposit")!); setSel(m.usd); setManual(m); } catch { /* nothing pending */ } }
     if (q.size) history.replaceState(history.state, "", location.pathname);
     if (n?.tone === "ok" || n?.tone === "wait") {
       refreshMe();
-      // They were in the middle of entering a raffle: take them back to it.
+      // They were in the middle of entering a raffle: take them back to it, if
+      // there is still something to go back to.
       const intent = readIntent();
-      if (intent) { location.replace(intentHref(intent.slug)); return; }
+      if (intent) void need<Raffle>(`/raffles/${intent.slug}`, () => on).then((r) => {
+        const x = r?.ok ? r.data : null;
+        if (!on) return;
+        if (x?.status === "OPEN" && !x.blocked && (!x.closesAt || Date.parse(x.closesAt) > serverNow())) return location.replace(intentHref(intent.slug, q.get("pp") === "pending" ? "revision" : "pago"));
+        clearIntent();
+        if (x) setNotice({ ...n, text: `${n.text} ${x.title} ya no recibe participantes, pero te sirven para cualquier otro sorteo.` });
+      });
     }
-    void api("/topups/packages").then((r) => { if (r.ok) { setPacks(r.data.packages); setMethods(r.data.methods); setPromo(r.data.promo); setMethod(q.has("manual") ? "CRYPTO" : (r.data.methods[0] ?? "PAYPAL")); } });
-    return subscribeRaffles((rs) => setRaffles(openByClosing(rs)));
+    void need<{ packages: Pack[]; methods: string[]; promo: boolean }>("/topups/packages", () => on).then((r) => {
+      if (!on || !r?.ok) return;
+      setPacks(r.data.packages); setMethods(r.data.methods); setPromo(r.data.promo); setMethod(q.has("manual") ? "CRYPTO" : (r.data.methods[0] ?? "PAYPAL"));
+    });
+    const off = subscribeRaffles((rs) => setRaffles(openByClosing(rs)));
+    return () => { on = false; off(); };
   }, []);
   useEffect(() => { if (me === null) location.replace(`/entrar?next=${encodeURIComponent("/recargar")}`); }, [me]);
 

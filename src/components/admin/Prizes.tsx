@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { usd } from "../../lib/format";
 import { Act, None, sayError, Table, useGet, useSay, Wait, when } from "./kit";
 
-interface W { id: string; kind: "SHOW" | "BINGO"; position: number; prizeStatus: string; claimCode: string | null; notifiedAt: string | null; email: string | null; username: string | null; name: string | null; number: number; revealing: boolean; raffle: { slug: string; title: string; prizeValue: number; drawnAt: string; legacy: boolean }; }
+interface W { id: string; kind: "SHOW" | "BINGO"; position: number; prizeStatus: string; claimCode: string | null; notifiedAt: string | null; email: string | null; username: string | null; name: string | null; number: number; revealing: boolean; raffle: { slug: string; title: string; prizeValue: number; winnersCount: number; drawnAt: string; legacy: boolean }; }
 
 /** Who won what, and whether they already got it. */
 export default function Prizes() {
@@ -21,7 +21,7 @@ export default function Prizes() {
       {list.length === 0 ? <None>{term ? "Nadie coincide con esa búsqueda." : "No hay premios pendientes."}</None> : (
         <Table head={["Sorteo", "Quién", "Valor", "Código", "Avisado", ""]}>{list.map((w) => (
           <tr key={w.id}><td><a href={`/sorteos/${w.raffle.slug}`} className="font-bold text-slate-900 hover:underline">{w.raffle.title}</a><span className="block text-sm text-slate-500">{w.kind === "BINGO" ? `Tarjeta ${w.number}` : `Ticket #${w.number}`}, {when(w.raffle.drawnAt)}</span></td>
-            <td>{w.name ?? "Sin nombre"}<span className="block text-sm text-slate-500">{w.email}</span></td><td className="nums">{w.raffle.prizeValue ? usd(w.raffle.prizeValue) : ""}</td><td><Code code={w.claimCode} /></td><td className="whitespace-nowrap text-sm">{w.revealing ? "En vivo" : w.notifiedAt ? when(w.notifiedAt) : <strong className="text-red-700">No</strong>}</td>
+            <td>{w.name ?? "Sin nombre"}<span className="block text-sm text-slate-500">{w.email}</span></td><td className="nums">{w.raffle.prizeValue ? usd(w.raffle.prizeValue) : ""}{w.raffle.winnersCount > 1 && <span className="block text-sm text-slate-500">entre {w.raffle.winnersCount}</span>}</td><td><Code code={w.claimCode} /></td><td className="whitespace-nowrap text-sm">{w.revealing ? "En vivo" : w.notifiedAt ? when(w.notifiedAt) : <strong className="text-red-700">No</strong>}</td>
             <td className="whitespace-nowrap text-right">{w.prizeStatus === "DELIVERED" ? <Act run={() => mark(w, "PENDING")} className="text-sm font-semibold text-slate-500 hover:underline">Entregado, deshacer</Act> : <span className="flex justify-end gap-2">{w.kind === "SHOW" && <PayLingotes w={w} done={reload} />}<Act className="btn btn-sm btn-primary" run={() => mark(w, "DELIVERED")}>Entregado</Act></span>}</td></tr>
         ))}</Table>
       )}
@@ -34,6 +34,8 @@ function Code({ code }: { code: string | null }) {
 }
 /** Prizes that are lingotes get credited straight to the balance. */
 function PayLingotes({ w, done }: { w: W; done: () => void }) {
-  const [n, setN] = useState(String(Math.round(w.raffle.prizeValue / 10) || 10)), say = useSay();
-  return <Act go={`Acreditar ${n} lingotes`} ask={{ title: "Pagar en lingotes", text: <><p>Se suman al saldo de {w.name ?? w.email} y el premio queda entregado. No se puede deshacer desde aquí.</p><label className="mt-4 block font-semibold text-slate-900">Lingotes<input inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} className="field mt-1.5" /></label></> }} run={async () => { const r = await api(`/admin/winners/${w.id}/deliver-lingotes`, { body: { lingotes: Number(n) } }); say(r.ok ? (r.data.already ? "Ya estaba entregado." : "Premio acreditado.") : sayError(r), !r.ok); done(); }}>En lingotes</Act>;
+  // With several winners the value is the whole pot: how much goes to each one is
+  // for a person to say.
+  const several = w.raffle.winnersCount > 1, [n, setN] = useState(several ? "" : String(Math.round(w.raffle.prizeValue / 10) || "")), say = useSay();
+  return <Act go={Number(n) > 0 ? `Acreditar ${n} lingotes` : "Escribe cuántos"} ask={{ title: "Pagar en lingotes", text: <><p>Se suman al saldo de {w.name ?? w.email} y el premio queda entregado. No se puede deshacer desde aquí.{several && <> El sorteo repartía {usd(w.raffle.prizeValue)} entre {w.raffle.winnersCount}: escribe lo que le toca a esta persona.</>}</p><label className="mt-4 block font-semibold text-slate-900">Lingotes<input inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} className="field mt-1.5" /></label></> }} run={async () => { if (!(Number(n) > 0)) return say("Falta cuántos lingotes acreditar.", true); const r = await api(`/admin/winners/${w.id}/deliver-lingotes`, { body: { lingotes: Number(n) } }); say(r.ok ? (r.data.already ? "Ya estaba entregado." : "Premio acreditado.") : sayError(r), !r.ok); done(); }}>En lingotes</Act>;
 }

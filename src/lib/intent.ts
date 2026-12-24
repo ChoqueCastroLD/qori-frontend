@@ -13,4 +13,7 @@ export function readIntent(slug?: string): Intent | null {
   } catch { return null; }
 }
 export function clearIntent(): void { try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
-export const intentHref = (slug: string): string => `/sorteos/${slug}?continuar=1#participar`;
+/** Where they come back from: signing in, a payment that is about to land, or
+ * one PayPal is still looking at. The purchase panel says something different. */
+export type From = "cuenta" | "pago" | "revision";
+export const intentHref = (slug: string, from: From = "cuenta"): string => `/sorteos/${slug}?continuar=${from}#participar`;

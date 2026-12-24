@@ -1,9 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Verifier from "../components/Verifier.tsx";
-import { ssrGet, type Raffle } from "../lib/api";
+import { ssr, type Raffle } from "../lib/api";
 import { limaDate } from "../lib/time";
-const options = (await ssrGet<Raffle[]>("/raffles", [])).filter((r) => r.status === "DRAWN" && !r.legacy)
+const { data: raffles } = await ssr<Raffle[]>("/raffles");
+if (!raffles) return Astro.rewrite("/500");
+const options = raffles.filter((r) => r.status === "DRAWN" && !r.legacy)
   .sort((a, b) => new Date(b.drawnAt ?? 0).getTime() - new Date(a.drawnAt ?? 0).getTime())
   .map((r) => ({ slug: r.slug, title: r.title, kind: r.kind, when: limaDate(r.drawnAt!, { day: "numeric", month: "short", year: "numeric" }) }));
 const slug = Astro.url.searchParams.get("slug");

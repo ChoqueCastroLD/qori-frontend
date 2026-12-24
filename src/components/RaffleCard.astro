@@ -41,7 +41,7 @@ const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finaliza
             <div class="min-w-0 text-sm"><p class="truncate font-bold text-slate-900">{w.nickname ?? "Ganador"}{r.winners.length > 1 && <span class="font-medium text-slate-500"> y {r.winners.length - 1} más</span>}</p><p class="text-slate-500">{r.kind === "BINGO" ? "Llenó su tarjeta" : `Ticket #${w.ticketNumber}`}</p></div>
           </div>
         ) : cancelled ? (
-          <p class="text-sm text-slate-500">No llegó al mínimo ({r.ticketsSold} de {r.minTickets}). Se devolvió todo.</p>
+          <p class="text-sm text-slate-500">{r.ticketsSold < r.minTickets ? `No llegó al mínimo (${r.ticketsSold} de ${r.minTickets}).` : "Se canceló."} Se devolvió todo.</p>
         ) : live ? (
           <p class="text-sm font-semibold text-red-700">El sorteo está ocurriendo ahora.</p>
         ) : r.blocked ? (

@@ -1,5 +1,5 @@
 // Browser side of "avísame": ask permission, subscribe, tell the server.
-import { api } from "./api";
+import { api, getMe } from "./api";
 
 export type PushState = "unsupported" | "needs-install" | "blocked" | "off" | "on";
 
@@ -31,12 +31,23 @@ export async function enablePush(): Promise<PushState> {
     await (await reg.pushManager.getSubscription())?.unsubscribe();
     try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(data.key) }); } catch { return "off"; }
   }
-  return (await api("/push/subscribe", { body: sub.toJSON() })).ok ? "on" : "off";
+  return (await register(sub)) ? "on" : "off";
+}
+
+// Which account this browser's subscription is tied to, as far as we told the
+// server. Without it every page load would register it again.
+const TOLD = "qori_push";
+const tie = async (sub: PushSubscription) => `${(await getMe())?.id ?? "nadie"} ${sub.endpoint}`;
+async function register(sub: PushSubscription): Promise<boolean> {
+  const { ok } = await api("/push/subscribe", { body: sub.toJSON() });
+  try { if (ok) localStorage.setItem(TOLD, await tie(sub)); } catch { /* private mode: we'll say it again */ }
+  return ok;
 }
 
 export async function disablePush(): Promise<PushState> {
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   if (sub) { await api("/push/unsubscribe", { body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+  try { localStorage.removeItem(TOLD); } catch { /* ignore */ }
   return "off";
 }
 
@@ -45,6 +56,6 @@ export async function linkPush(): Promise<void> {
   try {
     if ((await pushState()) !== "on") return;
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
-    if (sub) await api("/push/subscribe", { body: sub.toJSON() });
+    if (sub && localStorage.getItem(TOLD) !== (await tie(sub))) await register(sub);
   } catch { /* never in the way */ }
 }

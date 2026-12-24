@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { calmMotion } from "../../lib/motion";
 import { mulberry32 } from "./shared";
 
 // Canvas particle layer. Every burst's particle parameters (count, angle,
@@ -131,7 +132,7 @@ export function ConfettiCanvas({ seed, className = "" }: { seed: number; classNa
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const cv = canvasRef.current;
-    if (!cv) return;
+    if (!cv || calmMotion()) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);

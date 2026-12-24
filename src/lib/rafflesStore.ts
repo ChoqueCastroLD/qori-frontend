@@ -62,6 +62,20 @@ export function subscribeRaffles(l: Listener): () => void {
   return typeof window === "undefined" ? () => {} : rafflesStore().subscribe(l);
 }
 
+/** Follow whether a raffle still takes entries: by the clock, and by what the
+ * server says when it's paused, drawn early or cancelled. */
+export function watchSelling(slug: string, closesAt: string | null, tell: (s: "open" | "paused" | "closed") => void): () => void {
+  let r: RaffleLite | undefined, listed = false;
+  const look = () => {
+    const end = r?.closesAt ?? closesAt;
+    // Not in the list only means something if it was there before.
+    tell(r?.blocked ? "paused" : (listed && !r) || (r && r.status !== "OPEN") || (end && serverNow() >= Date.parse(end)) ? "closed" : "open");
+  };
+  const off = subscribeRaffles((rs) => { r = rs.find((x) => x.slug === slug); listed ||= !!r; look(); });
+  const id = window.setInterval(look, 1000);
+  return () => { off(); window.clearInterval(id); };
+}
+
 export const isLiveNow = (r: RaffleLite): boolean => r.status === "DRAWING" || r.status === "CLOSED";
 /** Whatever is on right now. */
 export const liveRaffles = (rs: RaffleLite[]): RaffleLite[] => rs.filter((r) => isLiveNow(r) && !r.blocked);

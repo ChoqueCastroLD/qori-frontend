@@ -2,7 +2,7 @@ import { useState } from "react";
 import Field from "../ui/Field";
 import { api } from "../../lib/api";
 import { num, usd } from "../../lib/format";
-import { Act, None, sayError, Stat, Table, useGet, useSay, Wait, when } from "./kit";
+import { Act, None, sayError, Stat, Table, useGet, useSay, Wait, when, amount, UNCLEAR } from "./kit";
 
 const METHOD: Record<string, string> = { MERCADOPAGO: "MercadoPago", PAYPAL: "PayPal", YAPE: "Yape", PLIN: "Plin", TRANSFER: "Transferencia", CRYPTO: "Cripto", FLOW: "Flow", DIRECTO: "Directo" };
 const STATE: Record<string, [string, string]> = { PAID: ["Pagado", "text-emerald-800"], PENDING: ["Sin pagar", "text-gold-700"], FAILED: ["No completado", "text-slate-500"], REFUNDED: ["Devuelto", "text-slate-500"] };
@@ -31,10 +31,10 @@ export default function Money() {
 /** Money received outside the site: record it and credit the lingotes. */
 function Direct({ done }: { done: () => void }) {
   const [who, setWho] = useState(""), [money, setMoney] = useState(""), [ling, setLing] = useState(""), say = useSay();
-  const cents = Math.round(Number(money.replace(",", ".")) * 100), lingotes = Number(ling) || Math.round(cents / 10), ok = who.trim() && cents > 0 && lingotes > 0;
+  const usdIn = amount(money), cents = Math.round((usdIn ?? 0) * 100), lingotes = Number(ling) || Math.round(cents / 10), ok = who.trim() && cents > 0 && lingotes > 0;
   return (
     <details className="card group p-5"><summary className="flex items-center justify-between font-bold text-slate-900">Registrar un pago recibido fuera del sitio <span className="text-emerald-800 group-open:hidden">Abrir</span></summary>
-      <div className="mt-5 grid gap-4 sm:grid-cols-3"><Field label="Correo o @usuario" value={who} onChange={(e) => setWho(e.target.value)} /><Field label="Dólares recibidos" inputMode="decimal" value={money} onChange={(e) => setMoney(e.target.value)} /><Field label="Lingotes a acreditar" inputMode="numeric" value={ling} placeholder={cents > 0 ? String(Math.round(cents / 10)) : ""} onChange={(e) => setLing(e.target.value.replace(/\D/g, ""))} /></div>
+      <div className="mt-5 grid gap-4 sm:grid-cols-3"><Field label="Correo o @usuario" value={who} onChange={(e) => setWho(e.target.value)} /><Field label="Dólares recibidos" inputMode="decimal" value={money} error={money.trim() && usdIn === null ? UNCLEAR : undefined} onChange={(e) => setMoney(e.target.value)} /><Field label="Lingotes a acreditar" inputMode="numeric" value={ling} placeholder={cents > 0 ? String(Math.round(cents / 10)) : ""} onChange={(e) => setLing(e.target.value.replace(/\D/g, ""))} /></div>
       <div className="mt-4"><Act disabled={!ok} className="btn btn-dark" ask={{ title: "Registrar el pago", text: `Se anota un ingreso de ${usd(cents || 0)} y se suman ${num(lingotes || 0)} lingotes a ${who}.` }} go="Registrar y acreditar" run={async () => { const w = who.trim(), r = await api("/admin/topups/direct", { body: { ...(w.includes("@") && !w.startsWith("@") ? { email: w } : { username: w.replace(/^@/, "") }), amountUsd: cents, lingotes } }); if (r.ok) { say("Pago registrado."); setWho(""); setMoney(""); setLing(""); done(); } else say(r.error === "not_found" ? "No hay ninguna cuenta con ese correo o usuario." : sayError(r), true); }}>Registrar</Act></div>
     </details>
   );

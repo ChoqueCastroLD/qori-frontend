@@ -78,6 +78,7 @@ const soon = await ssrGet<{ raffles: RaffleLite[] }>("/raffles/active", { raffle
   <body class:list={["flex min-h-full flex-col bg-white font-sans text-slate-700 antialiased", !bare && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"]}>
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white">Saltar al contenido</a>
 
+    <p id="sin-conexion" role="status" hidden class="fixed inset-x-0 top-3 z-[90] mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-full bg-slate-900 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lift">Sin conexión con qori. Seguimos intentando.</p>
     <SoonBar client:load transition:persist="soonbar" initial={soon.raffles} at={Date.now()} page={here} />
 
     <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur-md">

@@ -23,4 +23,3 @@ export default function CanvasStage({ make, deps, maxW = 760, maxH = 540, title 
   return <div ref={box} className="overflow-hidden rounded-2xl bg-slate-950" style={{ height: H }}><canvas ref={canvas} style={{ height: "100%" }} role="img" aria-label={title} className="mx-auto block" /></div>;
 }
 
-export const calmMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;

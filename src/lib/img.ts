@@ -18,5 +18,8 @@ const GOOGLE = "https://lh3.googleusercontent.com/";
  * 3D hall needs it), cached at the edge and free of Google's rate limits. */
 export function avatar(src: string, px: number): string {
   const w = px <= 40 ? 96 : px <= 80 ? 160 : 320;
-  return src.startsWith(GOOGLE) ? `/img/${w}x${w}/g/${src.slice(GOOGLE.length)}.webp` : img(src, w, w);
+  if (!src.startsWith(GOOGLE)) return img(src, w, w);
+  const path = src.slice(GOOGLE.length);
+  // Anything else than a plain photo path goes to Google itself, not through us.
+  return /^a-?\/[\w-]+(?:=s\d+-c)?$/.test(path) ? `/img/${w}x${w}/g/${path}.webp` : src;
 }

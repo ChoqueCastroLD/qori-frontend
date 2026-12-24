@@ -10,15 +10,17 @@ import Faq from "../components/Faq.astro";
 import Countdown from "../components/Countdown.tsx";
 import NotifyMe from "../components/ui/NotifyMe.tsx";
 import LiveProof from "../components/LiveProof.tsx";
-import { ssrGet, type Raffle } from "../lib/api";
+import { ssr, ssrGet, type Raffle } from "../lib/api";
 import { num, pct, unitName, usd } from "../lib/format";
 import { limaDate } from "../lib/time";
 import { FAQS } from "../lib/faq";
 
-const [raffles, top] = await Promise.all([
-  ssrGet<Raffle[]>("/raffles", []),
+const [{ data: raffles }, top] = await Promise.all([
+  ssr<Raffle[]>("/raffles"),
   ssrGet<{ suertudos: any[] }>("/suertudos/top", { suertudos: [] }),
 ]);
+// Better to say we'll be back than "nobody has won yet".
+if (!raffles) return Astro.rewrite("/500");
 const now = Date.now();
 const live = raffles.filter((r) => (r.status === "DRAWING" || r.status === "CLOSED") && !r.blocked);
 // Soonest first: the next draw is the most interesting thing on the site.
@@ -71,7 +73,7 @@ const steps = [
             <a href={heroHref} class={`btn btn-lg ${isLive ? "bg-red-600 text-white hover:bg-red-500" : "btn-primary"}`}>
               {isLive ? "Entrar a la sala" : hero.ticketPrice === 0 ? "Participar gratis" : <>Participar por <Lingotes n={hero.ticketPrice} /></>}
             </a>
-            {!isLive && <NotifyMe client:visible label="Avísame" className="btn btn-lg btn-line" done="Te avisaremos" />}
+            {!isLive && <NotifyMe client:visible label="Recibir avisos" className="btn btn-lg btn-line" done="Avisos activos" />}
           </div>
           {!isLive && hero.minTickets > 1 && <p class="mt-5 flex items-center gap-2 text-sm text-slate-500"><Icon name="refresh" class="h-4 w-4 shrink-0" /> Si no se llega al mínimo, recuperas tus lingotes al instante.</p>}
         </div>

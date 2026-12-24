@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import Lingotes from "../ui/Lingotes";
+import { watchSelling } from "../../lib/rafflesStore";
 
 /** Phone-only bar that keeps the way in at hand while reading further down. */
-export default function StickyBuy({ price, label }: { price: number; label: string }) {
-  const [show, setShow] = useState(false);
+export default function StickyBuy({ slug, closesAt, price, label }: { slug: string; closesAt: string | null; price: number; label: string }) {
+  const [past, setShow] = useState(false), [selling, setSelling] = useState(true), show = past && selling;
+  useEffect(() => watchSelling(slug, closesAt, (s) => setSelling(s === "open")), [slug, closesAt]);
   useEffect(() => {
     const target = document.getElementById("compra");
     if (!target) return;

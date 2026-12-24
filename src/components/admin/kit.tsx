@@ -1,11 +1,11 @@
 // Shared pieces of the admin panel.
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Dialog from "../ui/Dialog";
-import { api, type Reply } from "../../lib/api";
+import { need, type Reply } from "../../lib/api";
 import { localDate } from "../../lib/time";
 
 const ERROR: Record<string, string> = {
-  network: "No hay conexión.", forbidden: "Tu cuenta no es de administración.", unauthenticated: "Tu sesión venció. Vuelve a entrar.", not_found: "Ya no existe.",
+  network: "No hay conexión.", balance_changed: "Su saldo cambió mientras tanto. Lo actualizamos: revisa y vuelve a intentar.", forbidden: "Tu cuenta no es de administración.", unauthenticated: "Tu sesión venció. Vuelve a entrar.", not_found: "Ya no existe.",
   invalid_slug: "La dirección solo admite minúsculas, números y guiones, por ejemplo ps5-enero.", slug_taken: "Ya hay un sorteo con esa dirección.",
   finale_not_in_games: "La final tiene que ser uno de los juegos elegidos.", too_many_winners: "Hay más ganadores que tickets.", min_above_total: "El mínimo no puede ser mayor que el total.",
   date_in_past: "La fecha ya pasó o es dentro de menos de un minuto.", date_required: "Falta la fecha del sorteo.", total_below_sold: "Ya se vendieron más que ese total.",
@@ -27,10 +27,13 @@ export function ToastArea({ children }: { children: ReactNode }) {
   return <Toast.Provider value={say}>{children}{t && <button type="button" role="status" onClick={() => setT(null)} className={`fixed bottom-6 left-1/2 z-50 w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 animate-rise rounded-2xl px-5 py-3.5 text-left font-semibold text-white shadow-lift ${t.bad ? "bg-red-700" : "bg-slate-900"}`}>{t.text}</button>}</Toast.Provider>;
 }
 
-/** Load a list or an object. `null` while loading. */
+/** Load a list or an object. `null` while loading; without a connection it
+ * keeps trying. */
 export function useGet<T = any>(path: string | null): { data: T | null; reload: () => void } {
-  const [data, setData] = useState<T | null>(null), say = useSay();
-  const reload = useCallback(() => { if (path) void api<T>(path).then((r) => (r.ok ? setData(r.data) : say(sayError(r), true))); }, [path]);
+  const [data, setData] = useState<T | null>(null), say = useSay(), now = useRef(path);
+  now.current = path;
+  useEffect(() => () => { now.current = null; }, []);
+  const reload = useCallback(() => { if (path) void need<T>(path, () => now.current === path).then((r) => { if (r && now.current === path) { if (r.ok) setData(r.data); else say(sayError(r), true); } }); }, [path]);
   useEffect(() => { setData(null); reload(); }, [reload]);
   return { data, reload };
 }
@@ -47,6 +50,18 @@ export function Act({ children, run, ask, go, className = "btn btn-sm btn-line",
     </>
   );
 }
+
+/** What someone typed as a number, or null when it could mean two things:
+ * "1,000" is a thousand for some and one for others. "12,50" and "12.50" are fine. */
+export function amount(s: string): number | null {
+  const t = s.trim().replace(/\s/g, "");
+  if (/^\d+$/.test(t)) return Number(t);
+  if (/^\d+[.,]\d{1,2}$/.test(t)) return Number(t.replace(",", "."));
+  if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t)) return Number(t.replace(/,/g, ""));
+  if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) return Number(t.replace(/\./g, "").replace(",", "."));
+  return null;
+}
+export const UNCLEAR = "Escríbelo sin separar los miles, por ejemplo 1000 o 12.50.";
 
 export const Wait = () => <div className="space-y-3" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>;
 export const None = ({ children }: { children: ReactNode }) => <p className="rounded-2xl bg-slate-50 px-6 py-12 text-center text-slate-600">{children}</p>;

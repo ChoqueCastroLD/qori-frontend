@@ -4,9 +4,11 @@ import BingoPage from "../../components/bingo/BingoPage.tsx";
 import { ssr, type Raffle } from "../../lib/api";
 import { usd } from "../../lib/format";
 const slug = Astro.params.slug!;
-const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`);
+const { data: r, down } = await ssr<Raffle>(`/raffles/${encodeURIComponent(slug)}`, Astro.url.searchParams.has("vivo"));
 if (!r) return Astro.rewrite(down ? "/500" : "/404");
-if (r.kind !== "BINGO" || !["DRAWING", "DRAWN"].includes(r.status)) return Astro.redirect(`/sorteos/${slug}`);
+// Told that it's on (?vivo): open the room, which asks for itself, instead of
+// trusting a copy that may be a moment old and sending them back and forth.
+if (r.kind !== "BINGO" || (!["DRAWING", "DRAWN"].includes(r.status) && !Astro.url.searchParams.has("vivo"))) return Astro.redirect(`/sorteos/${slug}`);
 const drawn = r.status === "DRAWN";
 ---
 <Bare title={`${drawn ? "Repetición del bingo" : "Bingo en vivo"}: ${r.title} | qori`} description={`${drawn ? "Así se jugó" : "Se está jugando"} ${r.title}${r.prizeValue > 0 ? `, con un premio de ${usd(r.prizeValue)}` : ""}. Mira las bolas, las tarjetas y a los jugadores en la sala.`} image={r.images[0]} noindex={!drawn}>

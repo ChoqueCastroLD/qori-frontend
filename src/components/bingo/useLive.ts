@@ -31,7 +31,8 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
     const sync = async () => {
       const sent = Date.now(), r = await api<Reply>(`/raffles/${slug}/bingo?vid=${visitorId()}`);
       if (gone) return;
-      if (r.status === 404) return setState("missing");
+      // Only our own "it doesn't exist": a proxy can also say 404 during a deploy.
+      if (r.status === 404 && r.error === "not_found") return setState("missing");
       let wait = 2000;
       if (r.ok) {
         const x = r.data, gap = x.meta.intervalSec * 1000, was = game.current;
@@ -42,7 +43,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
           late.current ??= over;
           // The winning ball has no "next" to count back from: it came out when
           // the one we were waiting for was due.
-          const lastOutAt = !over ? nextAt - gap : was && was.balls.length < x.drawnBalls.length ? was.nextAt : (was?.lastOutAt ?? 0);
+          const lastOutAt = !over ? nextAt - gap : was && was.balls.length < x.drawnBalls.length ? Math.min(was.nextAt, x.serverNow) : (was?.lastOutAt ?? 0);
           game.current = { balls: x.drawnBalls, lastOutAt, nextAt, over, gap };
           frames.current.set(x.drawnBalls.length, { players: x.participants, lettersDone: x.lettersDone });
           setD(x); setState("ok");

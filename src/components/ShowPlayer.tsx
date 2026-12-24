@@ -8,10 +8,12 @@ import RouletteGame from "./show/RouletteGame";
 import FinalScreen from "./show/FinalScreen";
 import { Playhead } from "./show/playhead";
 import { showAudio } from "./show/audio";
+import { resetTickets } from "./show/canvasTicket";
 import { positionAt, timelineOf, type Cue } from "./show/timeline";
 import type { GameProps, Participant } from "./show/shared";
 import type { Show, ShowStage } from "../lib/fair/show";
 import { api, refreshMe } from "../lib/api";
+import { arrived } from "../lib/enter";
 import { live } from "../lib/live";
 import { syncClock } from "../lib/time";
 import { GAME_DESC, GAME_ICON, GAME_LABEL, num } from "../lib/format";
@@ -37,7 +39,7 @@ export default function ShowPlayer({ slug }: { slug: string }) {
     if (r.ok) { syncClock(r.data.serverNow, sent); setData(r.data); }
     else setProblem(r.status === 404 ? "Este sorteo todavía no tiene show." : "No se pudo cargar el show. Revisa tu conexión.");
   }, [slug]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { arrived(); void load(); }, [load]);
 
   if (problem) return <div className="mx-auto max-w-lg px-4 py-24 text-center"><p className="text-lg text-slate-600">{problem}</p><div className="mt-6 flex justify-center gap-3"><button type="button" onClick={load} className="btn btn-primary">Reintentar</button><a href={`/sorteos/${slug}`} className="btn btn-line">Volver al sorteo</a></div></div>;
   if (!data) return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6" aria-busy="true"><div className="h-12 w-72 animate-pulse rounded-xl bg-slate-100" /><div className="mt-5 h-[66vh] animate-pulse rounded-2xl bg-slate-900/90" /></div>;
@@ -48,6 +50,7 @@ function Player({ data }: { data: Data }) {
   const { raffle, participants } = data, { slug, title } = raffle;
   const stages = data.show.stages as ShowStage[], winners = data.show.winners;
   const me = useMe();
+  useMemo(resetTickets, [data]); // painted tickets are kept by number, and these are other people
   const tl = useMemo(() => timelineOf(stages), [stages]);
   const head = useMemo(() => { const h = new Playhead(new Date(data.startsAt).getTime(), tl.ms); h.goLive(); if (h.now() > tl.ms + 1500) h.seek(0); return h; }, [data, tl]);
   const [at, setAt] = useState(() => ({ ms: head.now(), ...positionAt(tl, head.now()) }));

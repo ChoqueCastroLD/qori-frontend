@@ -78,7 +78,9 @@ function Tickets() {
   if (state === "loading") return <Wait />;
   if (state === "error" || !data) return <Failed retry={reload} />;
   if (!data.tickets.length) return <Empty text="Todavía no participas en ningún sorteo. Hay algunos gratis para empezar." href="/sorteos" cta="Ver sorteos" />;
-  const groups = [...Map.groupBy(data.tickets, (t) => t.raffle.slug).values()].map((ts) => ({ r: ts[0].raffle, ts: ts.sort((a, b) => a.number - b.number), won: ts.some((t) => t.win) }));
+  const bySlug = new Map<string, Entry[]>(); // (Map.groupBy isn't in iOS 16)
+  for (const t of data.tickets) bySlug.set(t.raffle.slug, [...(bySlug.get(t.raffle.slug) ?? []), t]);
+  const groups = [...bySlug.values()].map((ts) => ({ r: ts[0].raffle, ts: ts.sort((a, b) => a.number - b.number), won: ts.some((t) => t.win) }));
   const active = groups.filter((g) => ["OPEN", "CLOSED", "DRAWING"].includes(g.r.status)), past = groups.filter((g) => !active.includes(g));
   const card = ({ r, ts, won }: (typeof groups)[number]) => {
     const [label, tone] = STATUS[r.status] ?? [r.status, "bg-slate-100 text-slate-600"];

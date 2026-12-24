@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../Icon";
 import Lingotes from "../ui/Lingotes";
-import { api } from "../../lib/api";
+import { useRestored } from "../ui/hooks";
+import { api, need as ask } from "../../lib/api";
 import { saveIntent } from "../../lib/intent";
 import { num, unitName, usd } from "../../lib/format";
 
@@ -28,7 +29,12 @@ export default function QuickTopup({ slug, kind, qty, comment, need }: { slug: s
   const [method, setMethod] = useState("PAYPAL");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { void api("/topups/packages").then((r) => { if (r.ok) { setPacks(r.data.packages); setMethods(r.data.methods); setMethod(r.data.methods[0] ?? "PAYPAL"); } }); }, []);
+  useEffect(() => {
+    let on = true;
+    void ask<{ packages: Pack[]; methods: string[] }>("/topups/packages", () => on).then((r) => { if (on && r?.ok) { setPacks(r.data.packages); setMethods(r.data.methods); setMethod(r.data.methods[0] ?? "PAYPAL"); } });
+    return () => { on = false; };
+  }, []);
+  useRestored(() => setBusy(false));
 
   const options = useMemo(() => {
     const enough = packs.filter((p) => p.total >= need);

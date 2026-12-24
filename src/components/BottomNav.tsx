@@ -25,7 +25,7 @@ export default function BottomNav({ guest }: { guest: boolean }) {
     { href: "/sorteos", label: "Sorteos", icon: "ticket", dot: on },
     { href: "/ganadores", label: "Ganadores", icon: "trophy" },
     { href: "/recargar", label: "Recargar", icon: "plus", main: true },
-    me ? { href: "/cuenta", label: "Cuenta", icon: "user", dot: me.unclaimedPrizes > 0 } : { href: loginHref("/entrar", path || undefined), label: "Entrar", icon: "user" },
+    me ? { href: "/cuenta", label: "Cuenta", icon: "user", dot: me.unclaimedPrizes > 0 } : { href: loginHref("/entrar", path), label: "Entrar", icon: "user" },
   ] as { href: string; label: string; icon: string; main?: boolean; dot?: boolean }[];
   const active = (href: string) => { const p = href.split("?")[0]; return path === p || path.startsWith(`${p}/`) || (p === "/cuenta" && path.startsWith("/u/")); };
   const link = (href: string, icon: string, label: string) => (

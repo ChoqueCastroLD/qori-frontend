@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Field from "../ui/Field";
 import { api } from "../../lib/api";
 import { num } from "../../lib/format";
@@ -8,6 +8,9 @@ import { Act, sayError, useSay } from "./kit";
  * reaches, and only then the real thing. */
 export function Broadcast({ path, body, ready = true, me, what }: { path: string; body?: object; ready?: boolean; me: string; what: string }) {
   const say = useSay(), [reach, setReach] = useState<{ emails: number; devices: number; subject: string } | null>(null);
+  // What was prepared is what gets sent: edit it and it has to be prepared again.
+  const text = JSON.stringify(body ?? null);
+  useEffect(() => setReach(null), [text]);
   const post = (q: string) => api(`${path}${q}`, { method: "POST", ...(body ? { body } : {}) });
   return (
     <div className="space-y-4">

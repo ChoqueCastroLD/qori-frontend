@@ -1,4 +1,5 @@
-import CanvasStage, { calmMotion } from "./CanvasStage";
+import CanvasStage from "./CanvasStage";
+import { calmMotion } from "../../lib/motion";
 import { hashSeed, mulberry32, type GameProps } from "./shared";
 import { drawTicket, FONT, GOLD } from "./canvasTicket";
 import { burst, drawArena, drawParticles, hudBar, PALETTE, rr, smoke, titleCard, type Particle } from "./arenaFx";

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { live } from "./live";
+import { serverNow } from "./time";
 
 export interface ChatMessage { id: string; userId: string | null; nickname: string; avatarUrl: string | null; text: string; createdAt: string; ticketNumbers?: number[]; suertudo?: boolean; }
 
@@ -64,7 +65,7 @@ export function useChat(slug: string) {
   // It closes on the clock even if nobody writes.
   useEffect(() => {
     if (!closesAt || closed) return;
-    const id = window.setTimeout(() => setClosed(true), Math.max(0, new Date(closesAt).getTime() - Date.now()));
+    const id = window.setTimeout(() => setClosed(true), Math.max(0, new Date(closesAt).getTime() - serverNow()));
     return () => window.clearTimeout(id);
   }, [closesAt, closed]);
 

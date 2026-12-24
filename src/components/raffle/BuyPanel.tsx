@@ -6,10 +6,11 @@ import Share from "../ui/Share";
 import QuickTopup from "./QuickTopup";
 import MyCards from "./MyCards";
 import { useMe } from "../ui/hooks";
-import { api, getMe, refreshMe } from "../../lib/api";
+import { api, need, newId, refreshMe } from "../../lib/api";
 import { live } from "../../lib/live";
 import { loginHref, calendarHref } from "../../lib/links";
-import { clearIntent, intentHref, readIntent, saveIntent } from "../../lib/intent";
+import { clearIntent, intentHref, readIntent, saveIntent, type From } from "../../lib/intent";
+import { watchSelling } from "../../lib/rafflesStore";
 import { num, odds, unitName, units } from "../../lib/format";
 
 export interface PanelRaffle {
@@ -27,12 +28,14 @@ const BUY_ERROR: Record<string, string> = {
   raffle_blocked: "Este sorteo está en pausa por el momento.",
   raffle_not_open: "La venta de este sorteo ya cerró.",
   too_fast: "Vas muy rápido. Espera unos segundos.",
-  network: "No hay conexión. Revisa tu internet e intenta de nuevo.",
 };
+const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 
-/** Take part in a raffle: from the first visit to holding the tickets. */
-export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
-  const me = useMe();
+/** Take part in a raffle: from the first visit to holding the tickets. `guest`
+ * comes from the server, so whoever isn't signed in sees it all at once;
+ * `draft` is an admin's preview, which isn't on sale. */
+export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaffle; guest: boolean; draft: boolean }) {
+  const me = useMe(guest);
   const bingo = r.kind === "BINGO";
   const free = r.ticketPrice === 0;
   const [mine, setMine] = useState<Mine | null>(null);
@@ -42,12 +45,16 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [got, setGot] = useState<number[] | null>(null);
-  const [resumed, setResumed] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const [from, setFrom] = useState<From | "tarde" | null>(null); // where they come back from
+  const [selling, setSelling] = useState<"open" | "paused" | "closed">("open");
+  const root = useRef<HTMLDivElement>(null), here = useRef(true), order = useRef("");
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  useEffect(() => (draft ? undefined : watchSelling(r.slug, r.closesAt, setSelling)), [r.slug, r.closesAt, draft]);
 
-  const loadMine = useCallback(async () => {
-    const m = await api<Mine>(`/raffles/${r.slug}/mine`);
-    if (m.ok) setMine(m.data);
+  const loadMine = useCallback(async (): Promise<Mine | null> => {
+    const m = await need<Mine>(`/raffles/${r.slug}/mine`, () => here.current);
+    if (m?.ok && here.current) setMine(m.data);
+    return m?.ok ? m.data : null;
   }, [r.slug]);
   useEffect(() => { if (me) void loadMine(); }, [me, loadMine]);
 
@@ -55,10 +62,11 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
 
   // Back from signing in or recharging: pick up where they left off.
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("continuar") !== "1") return;
+    const back = new URLSearchParams(location.search).get("continuar");
+    if (!back) return;
     const i = readIntent(r.slug);
     if (i) { setQty(i.qty); setComment(i.comment); }
-    setResumed(true);
+    setFrom(back === "pago" || back === "revision" ? back : "cuenta");
     history.replaceState(history.state, "", location.pathname);
     root.current?.scrollIntoView({ block: "center" });
   }, [r.slug]);
@@ -73,21 +81,39 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
   const short = !!me && cost > balance;
   const quick = [...new Set([1, 3, 5, 10, 25, 50].filter((x) => x < max).concat(max > 1 && (r.maxPerUser || max <= 50) ? [max] : []))].slice(0, 6);
 
-  // A crypto payment may take a while to land after coming back: watch for it.
+  // They paid and the lingotes aren't here yet (crypto takes a while, PayPal
+  // sometimes looks twice): watch for them, and stop promising after a while.
+  const paid = from === "pago" || from === "revision" || from === "tarde", waiting = paid && short;
   useEffect(() => {
-    if (!resumed || !short) return;
-    let tries = 0;
-    const id = window.setInterval(async () => { await getMe(true); await loadMine(); if (++tries >= 40) window.clearInterval(id); }, 4000);
-    return () => window.clearInterval(id);
-  }, [resumed, short, loadMine]);
+    if (!waiting) return;
+    let on = true, id = 0, looks = 0;
+    const look = async () => {
+      const m = await loadMine();
+      if (!on) return;
+      if (m && m.balance >= cost) refreshMe(); // it landed: the header should know too
+      if (from === "pago" && ++looks === 45) setFrom("tarde");
+      id = window.setTimeout(look, from === "pago" ? 4000 : 20_000);
+    };
+    id = window.setTimeout(look, 2500);
+    return () => { on = false; window.clearTimeout(id); };
+  }, [waiting, from, cost, loadMine]);
 
   async function buy() {
     setBusy(true); setErr("");
-    const res = await api(`/raffles/${r.slug}/${bingo ? "bingo/buy" : "buy"}`, { body: { quantity: n, comment: comment.trim() || undefined } });
+    // One name for this purchase until we know how it went. If a reply gets
+    // lost, asking again brings the same tickets instead of buying more.
+    order.current ||= newId();
+    let res = null, sure = false;
+    for (let i = 0; i < 3 && !sure; i++) {
+      if (i) await pause(1200 * i);
+      res = await api(`/raffles/${r.slug}/${bingo ? "bingo/buy" : "buy"}`, { body: { quantity: n, comment: comment.trim() || undefined, requestId: order.current } });
+      sure = res.status > 0 && res.status < 500;
+    }
+    if (sure) order.current = "";
     setBusy(false);
-    if (!res.ok) { setErr(BUY_ERROR[res.error!] ?? "No se pudo completar. Intenta de nuevo."); void loadMine(); return; }
+    if (!res?.ok) { setErr(sure ? BUY_ERROR[res!.error!] ?? "No se pudo completar. Intenta de nuevo." : "Se cortó la conexión. Intenta otra vez: si tu compra ya entró, no se cobra de nuevo."); void loadMine(); return; }
     clearIntent();
-    setGot(res.data.numbers); setComment(""); setQty(1); setResumed(false);
+    setGot(res.data.numbers); setComment(""); setQty(1); setFrom(null);
     await loadMine();
     refreshMe();
   }
@@ -124,6 +150,11 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
     </div>
   );
 
+  // It closed, was paused or was cancelled with this page open.
+  if (selling === "paused") return frame(<>{holding}<p className="text-center font-semibold text-slate-700">Este sorteo está en pausa por el momento.</p></>);
+  if (selling === "closed") return holding ? frame(holding) : null;
+  if (me && mine && !mine.canBuy) return frame(<>{holding}<p className="text-center leading-relaxed text-slate-700">Tu cuenta no puede participar por ahora. Escríbenos a <a href="mailto:support@qori.cc" className="font-bold text-emerald-800 underline">support@qori.cc</a>.</p></>);
+
   if (left <= 0 || (me && allowance <= 0)) return frame(
     <>
       {holding}
@@ -131,7 +162,8 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
         <h2 className="text-xl font-extrabold text-slate-900">{left <= 0 ? "Se agotaron" : "Tienes el máximo"}</h2>
         <p className="mt-1.5 text-slate-600">{left <= 0 ? `Los ${num(r.total)} ${unitName(r.kind)} ya tienen dueño. Quédate para verlo en vivo.` : `Este sorteo permite ${units(r.maxPerUser!, r.kind)} por persona. Suerte.`}</p>
       </div>
-      <div className="mt-5"><NotifyMe /></div>
+      {/* Only those who take part are told when it starts. */}
+      <div className="mt-5">{held > 0 ? <NotifyMe /> : <NotifyMe label="Avísame de sorteos nuevos" done="Te avisaremos de los próximos" />}</div>
     </>,
   );
 
@@ -147,7 +179,7 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
   return frame(
     <>
       {holding}
-      {resumed && !short && me && <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-900">Todo listo. Solo falta confirmar.</p>}
+      {from && !short && me && <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-900">Todo listo. Solo falta confirmar.</p>}
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-bold text-slate-900">{free ? "Participa gratis" : `¿Cuánt${bingo ? "as tarjetas" : "os tickets"}?`}</h2>
         {!free && <span className="text-sm text-slate-500"><Lingotes n={r.ticketPrice} className="font-bold text-slate-800" /> cada {bingo ? "una" : "uno"}</span>}
@@ -190,8 +222,7 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
             <p className="mt-2.5 text-center text-sm text-slate-500">Te pedimos entrar con Google o tu correo y seguimos aquí.</p>
           </>
         ) : short ? (
-          resumed ? <p className="flex items-center justify-center gap-2.5 rounded-xl bg-gold-50 px-4 py-4 text-sm font-semibold text-gold-800"><span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> Esperando que se acredite tu recarga</p>
-            : <QuickTopup slug={r.slug} kind={r.kind} qty={n} comment={comment} need={cost - balance} />
+          waiting ? <Arriving from={from!} /> : <QuickTopup slug={r.slug} kind={r.kind} qty={n} comment={comment} need={cost - balance} />
         ) : (
           <button type="button" onClick={buy} disabled={busy || max < 1} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : free ? `Tomar ${n === 1 ? `mi ${unitName(r.kind, false)}` : units(n, r.kind)} gratis` : `Comprar ${units(n, r.kind)}`}</button>
         )}
@@ -199,7 +230,19 @@ export default function BuyPanel({ raffle: r }: { raffle: PanelRaffle }) {
       {!free && me && !short && <p className="mt-2.5 text-center text-sm text-slate-500">Recibes 1 lingote de regalo por cada {unitName(r.kind, false)}.</p>}
       {r.maxPerUser != null && <p className="mt-2 text-center text-xs text-slate-500">Máximo {units(r.maxPerUser, r.kind)} por persona.</p>}
     </>,
-    resumed ? "border-emerald-400 ring-4 ring-emerald-500/15" : "",
+    from ? "border-emerald-400 ring-4 ring-emerald-500/15" : "",
+  );
+}
+
+/** Between paying and having the lingotes. Never offers to pay again by
+ * mistake: the money is on its way. */
+function Arriving({ from }: { from: string }) {
+  if (from === "pago") return <p role="status" className="flex items-center justify-center gap-2.5 rounded-xl bg-gold-50 px-4 py-4 text-sm font-semibold text-gold-800"><span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" /> Esperando que se acredite tu recarga</p>;
+  return (
+    <div role="status" className="rounded-xl bg-gold-50 px-4 py-4 text-sm leading-relaxed text-gold-800">
+      <p className="font-semibold">{from === "revision" ? "PayPal está revisando tu pago." : "Tu pago todavía no se acredita."}</p>
+      <p className="mt-1">{from === "revision" ? "En cuanto lo libere" : "Puede tardar un poco más. En cuanto llegue"} verás los lingotes en tu saldo y te avisamos por correo. ¿Pasó mucho tiempo? Escríbenos a <a href="mailto:support@qori.cc" className="font-bold underline">support@qori.cc</a>.</p>
+    </div>
   );
 }
 

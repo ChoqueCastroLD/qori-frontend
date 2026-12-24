@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Countdown from "../Countdown";
 import Icon from "../Icon";
 import { useServerNow } from "../ui/hooks";
 import { api, type Raffle } from "../../lib/api";
+import { enterShow, justTried } from "../../lib/enter";
 import { live } from "../../lib/live";
 import { localDate, syncClock } from "../../lib/time";
 
 interface Props { slug: string; kind: string; closesAt: string; status: string; round: string | null; roundAt: string | null; root: string | null; }
+
+const player = () => import("../ShowPlayer");
+const ShowPlayer = lazy(player);
 
 /**
  * From the countdown to the first frame of the show. The half minute between
@@ -19,9 +24,17 @@ export default function DrawStage(p: Props) {
   const title = useRef("");
   const left = now ? new Date(p.closesAt).getTime() - now : Infinity;
   const over = left <= 0 || r.status !== "OPEN";
+  const [here, setHere] = useState(false); // the show opened on top of this page
+  const [again, setAgain] = useState(false);
+  useEffect(() => setAgain(justTried()), []);
+  // Have the player downloaded by the time it's needed.
+  const soon = left <= 60_000;
+  useEffect(() => { if (soon && p.kind !== "BINGO") void player().catch(() => {}); }, [soon, p.kind]);
+
+  useEffect(() => { if (here) document.documentElement.style.overflow = "hidden"; }, [here]);
 
   // From the last seconds on, follow the raffle until something happens.
-  const watching = left < 5000 || r.status !== "OPEN";
+  const watching = !here && (again || left < 5000 || r.status !== "OPEN");
   useEffect(() => {
     if (!watching) return;
     let stop = false, timer = 0;
@@ -32,7 +45,7 @@ export default function DrawStage(p: Props) {
       if (res.ok) {
         syncClock(res.data.serverNow, sent);
         const d = res.data;
-        if (d.status === "DRAWING") { location.href = d.kind === "BINGO" ? `/bingo/${p.slug}` : `/sorteos/${p.slug}`; return; }
+        if (d.status === "DRAWING") { if (!enterShow(p.slug, d.kind)) setHere(true); return; }
         if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && new Date(d.closesAt).getTime() > new Date(p.closesAt).getTime() + 1000)) { location.reload(); return; }
         setR({ ...p, status: d.status, round: d.fairness.drandRound, roundAt: d.fairness.drandRoundAt ?? null, root: d.fairness.ticketsRoot });
       }
@@ -44,7 +57,7 @@ export default function DrawStage(p: Props) {
   }, [watching, p]);
 
   // Someone in another tab should notice it's about to start.
-  const calling = over || left <= 60_000;
+  const calling = !here && (over || soon);
   useEffect(() => {
     if (!calling) return;
     title.current ||= document.title;
@@ -52,6 +65,8 @@ export default function DrawStage(p: Props) {
     const id = window.setInterval(() => { on = !on; document.title = on ? "Empieza ahora | qori" : title.current; }, 1000);
     return () => { window.clearInterval(id); document.title = title.current; };
   }, [calling]);
+
+  if (here) return createPortal(<div className="fixed inset-0 z-[60] overflow-y-auto bg-white"><Suspense fallback={null}><ShowPlayer slug={p.slug} /></Suspense></div>, document.body);
 
   if (over) {
     const sealed = r.status === "CLOSED" || r.status === "DRAWING";
@@ -77,7 +92,7 @@ export default function DrawStage(p: Props) {
     );
   }
 
-  if (left <= 60_000) return (
+  if (soon) return (
     <div className="qori-glow rounded-3xl bg-slate-900 p-6 text-center text-white">
       <p className="text-sm font-bold text-gold-300">Empieza en</p>
       <div key={Math.ceil(left / 1000)} className="nums qori-pop font-display text-8xl font-extrabold leading-none">{Math.ceil(left / 1000)}</div>

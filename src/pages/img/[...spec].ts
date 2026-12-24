@@ -28,14 +28,18 @@ function keep(key: string, body: Uint8Array) {
   done.set(key, body); held += body.length;
   for (const [k, v] of done) { if (held <= LIMIT) break; done.delete(k); held -= v.length; }
 }
-// Resizing is CPU work: do few at a time and make the rest wait their turn.
-let running = 0;
-const queue: (() => void)[] = [];
-async function turn<T>(fn: () => Promise<T>): Promise<T> {
-  if (running >= 3) await new Promise<void>((go) => queue.push(go));
-  running++;
-  try { return await fn(); } finally { running--; queue.shift()?.(); }
+/** At most `n` at a time; the rest wait their turn. */
+function lane(n: number) {
+  let busy = 0;
+  const queue: (() => void)[] = [];
+  return async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (busy >= n) await new Promise<void>((go) => queue.push(go)); else busy++;
+    try { return await fn(); } finally { const next = queue.shift(); if (next) next(); else busy--; }
+  };
 }
+// Waiting for a download costs nothing and resizing costs CPU: separate lanes,
+// so a photo that takes forever to arrive doesn't hold up the others.
+const downloads = lane(12), resizes = lane(3);
 const pending = new Map<string, Promise<Uint8Array>>();
 
 /** Download the original. The network hiccups now and then: try twice. */
@@ -50,10 +54,16 @@ async function original(url: string, tries = 2): Promise<Response> {
   }
 }
 async function render(url: string, w: number, h: number | undefined, format: string): Promise<Uint8Array> {
-  const res = await original(url);
-  if (!res.ok) throw new Error(`origen ${res.status}`);
-  const input = Buffer.from(await res.arrayBuffer());
+  const input = await downloads(async () => {
+    const res = await original(url);
+    if (!res.ok) throw new Error(`origen ${res.status}`);
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) throw new Error("origen demasiado grande");
+    return Buffer.from(await res.arrayBuffer());
+  });
   if (input.length > MAX_BYTES) throw new Error("origen demasiado grande");
+  return resizes(() => resize(input, w, h, format));
+}
+async function resize(input: Buffer, w: number, h: number | undefined, format: string): Promise<Uint8Array> {
   const pipe = sharp(input, { limitInputPixels: 50_000_000, failOn: "error" }).rotate().resize({ width: w, height: h, fit: h ? "cover" : "inside", withoutEnlargement: !h });
   const out = format === "jpg"
     ? await pipe.flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
@@ -72,7 +82,7 @@ export const GET: APIRoute = async ({ params, redirect }) => {
     let body = done.get(spec);
     if (!body) {
       let job = pending.get(spec);
-      if (!job) pending.set(spec, (job = turn(() => render(source, w, h, format)).finally(() => pending.delete(spec))));
+      if (!job) pending.set(spec, (job = render(source, w, h, format).finally(() => pending.delete(spec))));
       body = await job;
       if (!done.has(spec)) keep(spec, body);
     }

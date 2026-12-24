@@ -6,11 +6,11 @@ import { api } from "../../lib/api";
 import { img } from "../../lib/img";
 import { GAME_LABEL, lingotesToUsd, num, usd } from "../../lib/format";
 import { localDate } from "../../lib/time";
-import { sayError, toLocalInput, useSay } from "./kit";
+import { amount, sayError, toLocalInput, UNCLEAR, useSay } from "./kit";
 
 const GAMES = ["ROCKETS", "BOMBS", "ROULETTE"];
 const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-const n = (s: string) => Number(String(s).replace(",", ".")) || 0;
+const n = (s: string) => amount(s) ?? 0;
 
 /** Create, duplicate or edit a raffle. Shows the sums while you type. */
 export default function RaffleForm({ from, onDone, onCancel }: { from: { edit?: any; copy?: any }; onDone: () => void; onCancel: () => void }) {
@@ -35,6 +35,9 @@ export default function RaffleForm({ from, onDone, onCancel }: { from: { edit?: 
     if (!f.images.length) return setErr("Sube al menos una foto.");
     if (!sealed && status === "OPEN" && !f.closesAt) return setErr("Elige la fecha del sorteo.");
     if (!sealed && !bingo && !f.games.length) return setErr("Elige al menos un juego.");
+    const typed: [string, string][] = [["Valor del premio", f.prize], ["Precio", f.price], ["Total", f.total], ["Mínimo", f.min], ["Máximo por persona", f.max], ...(bingo ? [["Segundos por bola", f.interval]] : [["Ganadores", f.winners]]) as [string, string][]];
+    const unclear = !sealed && typed.find(([, v]) => v.trim() && amount(v) === null);
+    if (unclear) return setErr(`${unclear[0]}: no queda claro cuánto es “${unclear[1]}”. ${UNCLEAR}`);
     setBusy(true); setErr("");
     const base = { title: f.title.trim(), description: f.description.trim(), images: f.images };
     const rules = { prizeValue: Math.round(n(f.prize) * 100), ticketPrice: Math.round(n(f.price)), totalTickets: Math.round(n(f.total)), minTickets: Math.max(1, Math.round(n(f.min))), maxTicketsPerUser: n(f.max) > 0 ? Math.round(n(f.max)) : null, paidOnly: f.paidOnly, closesAt: f.closesAt ? new Date(f.closesAt).toISOString() : null, ...(bingo ? { intervalSec: Math.min(60, Math.max(6, Math.round(n(f.interval)))) } : { winnersCount: Math.max(1, Math.round(n(f.winners))), games: f.games, finale: f.finale }) };

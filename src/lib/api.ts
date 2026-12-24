@@ -85,6 +85,9 @@ export interface Me {
 
 export interface Reply<T = any> { ok: boolean; status: number; data: T; error: string | null; }
 
+/** The page tells people when we can't be reached (client/boot.ts). */
+const reachable = (yes: boolean) => window.dispatchEvent(new CustomEvent("qori:reach", { detail: yes }));
+
 /** JSON request that never throws: network trouble comes back as `error:
  * "network"`, so callers have a single path to handle. */
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {}): Promise<Reply<T>> {
@@ -97,16 +100,34 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
       signal: init.signal,
     });
     const data = await res.json().catch(() => null);
+    reachable(res.status < 502);
     return { ok: res.ok, status: res.status, data, error: res.ok ? null : (data?.error ?? `http_${res.status}`) };
   } catch {
+    reachable(false);
     return { ok: false, status: 0, data: null as T, error: "network" };
   }
 }
 
-// The signed-in user, asked once per page and shared by every island.
+/** Names an action so that repeating it after a lost reply doesn't do it twice. */
+export const newId = (): string => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Something a screen can't do without: keep asking, a bit slower each time,
+ * until there is an answer. A "no" (4xx) is an answer; silence isn't. */
+export async function need<T>(path: string, wanted: () => boolean = () => true): Promise<Reply<T> | null> {
+  for (let i = 0; wanted(); i++) {
+    const r = await api<T>(path);
+    if (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) return r;
+    await new Promise((go) => setTimeout(go, Math.min(12_000, 700 * 2 ** i) * (0.8 + Math.random() * 0.4)));
+  }
+  return null;
+}
+
+// The signed-in user, asked once per page and shared by every island. Null means
+// the server said there is no session. Not getting an answer doesn't: somebody
+// coming back from paying must not be sent to sign in over a dropped request.
 let mePromise: Promise<Me | null> | null = null;
 export function getMe(fresh = false): Promise<Me | null> {
-  if (!mePromise || fresh) mePromise = api<{ user: Me | null }>("/auth/me").then((r) => r.data?.user ?? null);
+  if (!mePromise || fresh) mePromise = need<{ user: Me | null }>("/auth/me").then((r) => r?.data?.user ?? null);
   return mePromise;
 }
 /** Tell every island that the balance or the profile changed. */
@@ -122,18 +143,28 @@ const ORIGINS = (): string[] => [process.env.API_INTERNAL, process.env.PUBLIC_AP
 interface Entry { at: number; status: number; data: unknown; }
 const cache = new Map<string, Entry>();
 const running = new Map<string, Promise<Entry>>();
+const SLOW_MS = 1_200; // with an older copy at hand, this is as long as a page waits
 const FRESH_MS = 2_000; // serve as is
 const STALE_MS = 20_000; // serve, and refresh behind the scenes
 const RESCUE_MS = 3_600_000; // only if the API is down: old beats broken
-let downUntil = 0;
+
+// Is the API down, or is it just this one request? Two slow or failed requests
+// with no good one in between mean it's down: for a few seconds nobody waits.
+let strikes = 0, downUntil = 0;
+const strike = () => { if (++strikes >= 2) downUntil = Date.now() + 3000; };
 
 /** Ask the API. Pages rendering at the same time share the same request. */
 function load(path: string): Promise<Entry> {
   let p = running.get(path);
-  if (!p) running.set(path, (p = ask(path).finally(() => running.delete(path))));
+  if (p) return p;
+  let slow = false;
+  const timer = setTimeout(() => { slow = true; strike(); }, SLOW_MS);
+  p = ask(path).then((e) => { strikes = downUntil = 0; return e; }, (e) => { if (!slow) strike(); throw e; }).finally(() => { clearTimeout(timer); running.delete(path); });
+  running.set(path, p);
   return p;
 }
 
+/** One request, with the public address as a second chance. */
 async function ask(path: string): Promise<Entry> {
   let last: unknown;
   for (const origin of ORIGINS().slice(0, 2)) {
@@ -170,14 +201,26 @@ export async function ssr<T>(path: string, now = false): Promise<SsrReply<T>> {
     const fresh = load(path);
     if (!hit || age >= RESCUE_MS) return reply(await fresh);
     fresh.catch(() => {});
-    const slow = new Promise<null>((go) => setTimeout(go, 1200, null)), e = await Promise.race([fresh, slow]);
-    if (!e) downUntil = Date.now() + 3000;
-    return reply(e ?? hit);
+    const slow = new Promise<null>((go) => setTimeout(go, SLOW_MS, null));
+    return reply((await Promise.race([fresh, slow])) ?? hit);
   } catch (e) {
-    downUntil = Date.now() + 3000;
     console.error(`SSR ${path}:`, (e as Error).message);
     return stale();
   }
+}
+
+/** Something nice to have that no page should wait for: the last answer, or
+ * null, while a new one is fetched behind every `everyMs`. */
+export function background<T>(path: string, everyMs: number): () => T | null {
+  let last: T | null = null, next = 0;
+  const get = () => {
+    if (Date.now() >= next) {
+      next = Date.now() + (last ? everyMs : 10_000);
+      ask(path).then((e) => { if (e.status < 400) { last = e.data as T; next = Date.now() + everyMs; } }, () => {});
+    }
+    return last;
+  };
+  return get;
 }
 
 export const ssrGet = async <T>(path: string, fallback: T): Promise<T> => (await ssr<T>(path)).data ?? fallback;

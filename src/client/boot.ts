@@ -1,5 +1,6 @@
 // Small behaviours every page needs, without a framework. Runs once; what
 // depends on the page re-runs after each view transition (astro:page-load).
+import { enterShow, justTried } from "../lib/enter";
 import { cleanRef } from "../lib/links";
 import { live } from "../lib/live";
 import { serverNow, timeLeft, localDate } from "../lib/time";
@@ -51,6 +52,15 @@ function onSold(slug: string, sold: number, total: number) {
   all(`[data-live-fill="${CSS.escape(slug)}"]`).forEach((el) => { if (total) el.style.width = `${Math.min(100, Math.round((sold / total) * 100))}%`; });
 }
 
+// --- when we can't be reached, say so. The screens keep trying on their own.
+let quiet = 0;
+function reach(yes: boolean) {
+  window.clearTimeout(quiet);
+  const el = document.getElementById("sin-conexion");
+  if (yes) { if (el) el.hidden = true; return; }
+  quiet = window.setTimeout(() => { const now = document.getElementById("sin-conexion"); if (now) now.hidden = false; }, 1500);
+}
+
 function eachPage() {
   captureRef();
   tick();
@@ -67,8 +77,11 @@ if (!w.__qoriBoot) {
     if ("sold" in e) onSold(e.slug, e.sold, e.total);
     // A draw just started and we're on its page: go in. Not all in the same
     // instant: the show opens with an eight second countdown.
-    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}`) window.setTimeout(() => location.reload(), Math.random() * 700);
+    if ("draw" in e && location.pathname.replace(/\/$/, "") === `/sorteos/${e.slug}` && !justTried()) window.setTimeout(() => enterShow(e.slug), Math.random() * 700);
   });
+  addEventListener("qori:reach", (e) => reach((e as CustomEvent<boolean>).detail));
+  addEventListener("offline", () => reach(false));
+  addEventListener("online", () => reach(true));
   rafflesStore().subscribe(() => tick());
   void linkPush();
 }

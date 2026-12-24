@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import RaffleChat, { ChatView } from "../RaffleChat";
 import { useMe } from "../ui/hooks";
 import { api } from "../../lib/api";
+import { arrived } from "../../lib/enter";
 import type { ChatMessage } from "../../lib/useChat";
 import { live } from "../../lib/live";
 import { colsToCard, completionIndex, type BingoCols } from "../../lib/fair/bingo";
@@ -15,6 +16,7 @@ import type { BingoWinner, FloatingReaction } from "./types";
 /** /bingo/:slug: the live game and, once over, its replay. */
 export default function BingoPage({ slug }: { slug: string }) {
   const [replay, setReplay] = useState(false);
+  useEffect(arrived, []);
   return replay ? <Replay slug={slug} onExit={() => setReplay(false)} /> : <Live slug={slug} onReplay={() => setReplay(true)} />;
 }
 
@@ -28,8 +30,13 @@ function useReactions(slug: string): [FloatingReaction[], (emoji: string) => voi
 
 function Live({ slug, onReplay }: { slug: string; onReplay: () => void }) {
   const { room, state, late } = useLive(slug), [reactions, react] = useReactions(slug), back = `/sorteos/${slug}`;
-  // Before the first ball everything happens on the raffle's own page.
-  useEffect(() => { if (state === "waiting") location.replace(back); if (state === "missing") location.replace("/sorteos"); }, [state]);
+  // Before the first ball everything happens on the raffle's own page. Give it a
+  // few seconds, though: they may have come in at the very instant it started.
+  useEffect(() => {
+    if (state !== "waiting" && state !== "missing") return;
+    const id = window.setTimeout(() => location.replace(back), state === "waiting" ? 8000 : 0);
+    return () => window.clearTimeout(id);
+  }, [state]);
   useEffect(() => { if (room) document.title = `${room.status === "finished" ? "Bingo" : "En vivo"}: ${room.title} | qori`; }, [room?.title, room?.status]);
   if (!room) return <Loading text={state === "loading" ? "Abriendo la sala" : "Un momento"} />;
   return <BingoRoom room={room} reactions={reactions} backHref={back} onReplay={room.status === "finished" ? onReplay : undefined} chat={(h) => <RaffleChat slug={slug} height={h} paid onReact={react} />}
