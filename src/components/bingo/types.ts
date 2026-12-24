@@ -135,7 +135,8 @@ export interface Hall {
   cheer: (userIds: string[]) => void;
   /** Point somebody out; null lets go. */
   highlight: (userId: string | null) => void;
-  /** Keep an HTML element over somebody's head until the returned function is called. */
+  /** Keep an HTML element over somebody's head until the returned function is called. Its `--x` is
+   * how far it is from the left edge, to keep what hangs from it inside the screen. */
   follow: (userId: string, el: HTMLElement) => () => void;
   /** The camera moves by itself. */
   setDrift: (on: boolean) => void;

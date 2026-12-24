@@ -49,7 +49,11 @@ describe("the narrator", () => {
   test("names people the way one would", () => {
     const p = (...n: string[]) => n.map((nickname) => ({ nickname }));
     expect([p("Ana"), p("Ana", "Luis"), p("Ana", "Luis", "Eva"), p("Ana", "Luis", "Eva", "Leo", "Paz")].map(names)).toEqual(["Ana", "Ana y Luis", "Ana, Luis y Eva", "Ana, Luis y 3 más"]);
-    expect(endMoment(at, [{ ...winners[0], nickname: "Ana", shareUsd: 25 }, { ...winners[0], nickname: "Luis", shareUsd: 25 }]).text).toBe("Bingo de Ana y Luis. Se reparten $25 cada uno.");
+    const w = (userId: string, nickname: string, shareUsd: number) => ({ ...winners[0], userId, nickname, shareUsd });
+    expect(endMoment(at, [w("a", "Ana", 25), w("b", "Luis", 25)], "me").text).toBe("Bingo de Ana y Luis. Se reparten $25 cada uno.");
+    expect(endMoment(at, [w("a", "Ana", 50)], null).text).toBe("Bingo de Ana. Se lleva $50.");
+    expect(endMoment(at, [w("me", "Yo", 50)], "me").text).toBe("Bingo. Ganaste $50.");
+    expect(endMoment(at, [w("a", "Ana", 25), w("me", "Yo", 25)], "me").text).toBe("Bingo tuyo y de Ana. Se reparten $25 cada uno.");
   });
 });
 

@@ -114,7 +114,8 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
       const i = crowd.indexOf(id);
       const on = i >= 0 && rig.toScreen(crowd.head(i, v), px) && px.x > -20 && px.x < width + 20 && px.y > -20 && px.y < height + 20;
       el.style.visibility = on ? "visible" : "hidden";
-      if (on) el.style.transform = `translate(${px.x.toFixed(1)}px, ${px.y.toFixed(1)}px)`;
+      // --x lets whatever hangs from it stay inside the screen.
+      if (on) { el.style.transform = `translate(${px.x.toFixed(1)}px, ${px.y.toFixed(1)}px)`; el.style.setProperty("--x", `${px.x.toFixed(1)}px`); }
     }
     first = false;
   };
