@@ -43,7 +43,7 @@ export default function Account() {
       {me.unclaimedPrizes > 0 && tab !== "premios" && <button type="button" onClick={() => go("premios")} className="btn btn-lg btn-gold animate-rise mt-6 w-full justify-start gap-3.5 whitespace-normal text-left"><Icon name="trophy" className="h-6 w-6 shrink-0" /><span className="flex-1">{me.unclaimedPrizes === 1 ? "Tienes un premio esperándote" : `Tienes ${me.unclaimedPrizes} premios esperándote`}</span><Icon name="arrow-right" className="h-5 w-5 shrink-0" /></button>}
       {!me.emailVerified && <VerifyEmail />}
 
-      <div className="mt-7"><Tabs label="Mi cuenta" panel="panel" value={tab} onChange={go} tabs={TABS.map(([id, label]) => ({ id, label: <>{label}{id === "premios" && me.unclaimedPrizes > 0 && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-gold-500 align-middle" />}</> }))} /></div>
+      <div className="mt-7"><Tabs label="Mi cuenta" panel="panel" value={tab} onChange={go} tabs={TABS.map(([id, label]) => ({ id, label: <>{label.startsWith("Mis ") ? <><span className="max-[420px]:hidden">Mis </span><span className="max-[420px]:capitalize">{label.slice(4)}</span></> : label}{id === "premios" && me.unclaimedPrizes > 0 && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-gold-500 align-middle" />}</> }))} /></div>
       <div role="tabpanel" id="panel" aria-labelledby={`t-${tab}`} key={tab} className="animate-rise pt-7">
         {tab === "tickets" && <Tickets />}
         {tab === "premios" && <Prizes />}
@@ -110,7 +110,7 @@ function Prizes() {
   const pending = data.wins.some((w) => w.prizeStatus !== "DELIVERED");
   return (
     <div className="space-y-5">
-      {pending && <div className="border-l-4 border-gold-400 py-1 pl-4 text-slate-700"><h2 className="t-heading text-slate-900">Cómo cobrar</h2><p className="mt-1.5 leading-relaxed">Escribe por Discord a <strong className="text-slate-900">@shoko_cc</strong> y entrégale el código de tu premio. No se lo des a nadie más: quien lo tenga podría cobrarlo por ti.</p></div>}
+      {pending && <div><h2 className="t-heading text-slate-900">Cómo cobrar</h2><p className="mt-1.5 max-w-prose leading-relaxed text-slate-600">Escribe por Discord a <button type="button" onClick={async () => { if (await copyText("@shoko_cc")) toast("Usuario copiado"); }} className="tag h-7 bg-slate-900 px-2.5 text-[0.8125rem] text-white transition-transform active:scale-95">@shoko_cc <Icon name="copy" className="h-3.5 w-3.5" /></button> y entrégale el código de tu premio. No se lo des a nadie más: quien lo tenga podría cobrarlo por ti.</p></div>}
       <ul className="space-y-4">{data.wins.map((w) => <li key={w.id} className={`card overflow-hidden ${w.prizeStatus === "DELIVERED" ? "" : "shadow-[0_0_0_2px_var(--color-gold-400),var(--shadow-card)]"}`}>
         <div className="flex items-center gap-4 p-5">{w.raffle.image && <img src={img(w.raffle.image, 160)} alt="" className="h-16 w-20 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1"><a href={`/sorteos/${w.raffle.slug}`} className="font-bold text-slate-900 underline-offset-2 hover:underline">{w.raffle.title}</a><p className="text-sm text-slate-600">{w.kind === "BINGO" ? "Tarjeta" : "Ticket"} {w.kind === "BINGO" ? w.number : `#${w.number}`}{w.drawnAt ? `, ${day(w.drawnAt)}` : ""}</p></div>

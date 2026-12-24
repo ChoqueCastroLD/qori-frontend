@@ -7,13 +7,22 @@ export default function Tabs<T extends string>({ tabs, value, onChange, label, p
   useLayoutEffect(() => {
     const place = () => {
       const on = row.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (on && mark.current) mark.current.style.transform = `translateX(${on.offsetLeft + 12}px) scaleX(${Math.max(8, on.offsetWidth - 24)})`;
+      const pad = parseFloat(on ? getComputedStyle(on).paddingLeft : "0");
+      if (on && mark.current) mark.current.style.transform = `translateX(${on.offsetLeft + pad}px) scaleX(${Math.max(8, on.offsetWidth - pad * 2)})`;
+      more();
     };
-    place();
+    // Which side has tabs out of sight (the CSS fades that edge).
+    const more = () => {
+      const el = row.current!, left = el.scrollLeft > 4, right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+      if (left || right) el.dataset.more = left && right ? "both" : left ? "left" : "right"; else delete el.dataset.more;
+    };
+    row.current?.addEventListener("scroll", more, { passive: true });
     row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+    place();
     addEventListener("resize", place);
     void document.fonts?.ready.then(place);
-    return () => removeEventListener("resize", place);
+    const el = row.current;
+    return () => { removeEventListener("resize", place); el?.removeEventListener("scroll", more); };
   }, [value, tabs.length]);
   const key = (e: React.KeyboardEvent) => {
     const i = tabs.findIndex((t) => t.id === value), to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;

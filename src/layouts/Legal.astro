@@ -3,11 +3,11 @@
 import Layout from "./Layout.astro";
 interface Props { title: string; updated: string; description: string; }
 const { title, updated, description } = Astro.props;
-const pages = [["/legal/terminos", "Términos"], ["/legal/bases", "Bases de los sorteos"], ["/legal/privacidad", "Privacidad"]];
+const pages = [["/legal/terminos", "Términos", ""], ["/legal/bases", "Bases", " de los sorteos"], ["/legal/privacidad", "Privacidad", ""]];
 ---
 <Layout title={`${title} | qori`} description={description}>
   <article class="wrap max-w-3xl pt-7 sm:pt-12">
-    <nav aria-label="Documentos legales" class="tabs">{pages.map(([href, label]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined} class="relative flex items-center">{label}{Astro.url.pathname === href && <span class="legal-mark absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-emerald-600"></span>}</a>)}</nav>
+    <nav aria-label="Documentos legales" class="tabs">{pages.map(([href, label, rest]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined} class="relative flex items-center">{label}{rest && <span class="max-[420px]:sr-only">{rest}</span>}{Astro.url.pathname === href && <span class="legal-mark absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-emerald-600"></span>}</a>)}</nav>
     <h1 class="enter t-title mt-8 text-slate-900">{title}</h1>
     <p class="enter mt-2 text-sm text-slate-500" style="--i:1">Última actualización: {updated}</p>
     <div class="enter mt-4 leading-relaxed text-slate-600 [&_a]:font-semibold [&_a]:text-emerald-800 [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_li]:mt-2 [&_p]:mt-3 [&_strong]:text-slate-900 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5" style="--i:2"><slot /></div>

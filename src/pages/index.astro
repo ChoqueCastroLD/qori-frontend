@@ -98,7 +98,7 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
         <a href={last.replay} class="third enter group mt-5 flex items-center gap-3.5 p-3 pr-3.5" style="--i:2">
           <Avatar src={last.w.avatarUrl} name={last.w.nickname} size={48} />
           <span class="min-w-0 flex-1"><span class="t-label block text-gold-300">Último ganador</span><strong class="mt-0.5 block truncate text-white">{last.w.nickname ?? "Ganador"}{last.prize && <> ganó {last.prize}</>}</strong><span class="block truncate text-sm text-white/70">{last.r.title}</span></span>
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110 group-active:scale-90" aria-label="Ver la repetición"><Icon name="play" class="h-5 w-5 translate-x-px" /></span>
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110 group-active:scale-90"><Icon name="play" class="h-5 w-5 translate-x-px" /><span class="sr-only">Ver la repetición</span></span>
         </a>
       )}
       <div class="enter mt-5 flex flex-col gap-3 sm:flex-row" style="--i:3">
@@ -127,7 +127,8 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
       <ul class="scroll-x mt-8 scroll-px-4 gap-4 px-4 pb-2 sm:scroll-px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] sm:gap-5 sm:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
         {stories.map(({ r, w, prize, replay }, i) => (
           <li class="reveal w-[17rem] sm:w-[19rem]" style={`--i:${Math.min(i, 4)}`}>
-            <a href={replay ?? `/sorteos/${r.slug}`} class="group relative block overflow-hidden rounded-2xl" aria-label={replay ? `Ver la repetición de ${r.title}` : r.title}>
+            <a href={replay ?? `/sorteos/${r.slug}`} class="group relative block overflow-hidden rounded-2xl">
+              <span class="sr-only">{replay ? `Ver la repetición de ${r.title}` : r.title}</span>
               <RaffleImage src={r.images[0]} alt="" sizes="304px" />
               <span class="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-slate-950/85 to-transparent"></span>
               {prize && <span class="absolute bottom-3 left-3.5 font-display text-3xl font-extrabold leading-none text-gold-300">{prize}</span>}

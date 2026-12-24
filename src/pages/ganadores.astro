@@ -33,7 +33,7 @@ const months = Map.groupBy(drawn, (r) => new Intl.DateTimeFormat("es", { month: 
               <a href={`/sorteos/${r.slug}`} tabindex="-1" aria-hidden="true" class="group block"><RaffleImage src={r.images[0]} alt="" class="rounded-xl" sizes="160px" /></a>
               <div class="min-w-0">
                 <a href={`/sorteos/${r.slug}`} class="t-heading text-slate-900 transition-colors hover:text-emerald-800">{r.title}</a>
-                <p class="mt-0.5 text-sm text-slate-600">{limaDate(r.drawnAt!, { day: "numeric", month: "long" })}{r.prizeValue > 0 && <>, premio de <strong class="text-slate-900">{usd(r.prizeValue)}</strong></>}</p>
+                <p class="mt-0.5 text-sm text-slate-600"><span data-when={r.drawnAt} data-when-style="short">{limaDate(r.drawnAt!)}</span>{r.prizeValue > 0 && <>, premio de <strong class="text-slate-900">{usd(r.prizeValue)}</strong></>}</p>
                 <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                   {r.winners.slice(0, 6).map((w) => <li class="flex min-w-0 items-center gap-2"><Avatar src={w.avatarUrl} name={w.nickname} size={32} /><span class="truncate font-semibold text-slate-900">{w.username ? <a href={`/u/${w.username}`} class="transition-colors hover:text-emerald-800">{w.nickname ?? w.username}</a> : (w.nickname ?? "Ganador")}</span>{r.kind !== "BINGO" && <span class="nums text-sm text-slate-500">#{w.ticketNumber}</span>}</li>)}
                   {r.winners.length > 6 && <li class="self-center text-sm text-slate-600">y {r.winners.length - 6} más</li>}

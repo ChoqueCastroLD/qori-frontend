@@ -16,7 +16,13 @@ if (!data) Astro.response.status = down ? 503 : 404;
 const p = data?.profile;
 const country = p?.country ? new Intl.DisplayNames(["es"], { type: "region" }).of(p.country) : null;
 // Changing your picture or name isn't news. Entering and winning is.
-const feed = (data?.feed ?? []).filter((f) => f.raffle);
+// Several entries in a row to the same raffle are one line that adds them up.
+const feed = (data?.feed ?? []).filter((f) => f.raffle).reduce<(Item & { times: number })[]>((rows, f) => {
+  const last = rows.at(-1);
+  if (last && last.type === f.type && f.type !== "win" && last.raffle!.slug === f.raffle!.slug) { last.times++; last.quantity = last.quantity != null && f.quantity != null ? last.quantity + f.quantity : null; }
+  else rows.push({ ...f, times: 1 });
+  return rows;
+}, []);
 ---
 
 {!p ? <NotFound /> : (
@@ -36,7 +42,7 @@ const feed = (data?.feed ?? []).filter((f) => f.raffle);
       {feed.length === 0 ? <p class="mt-4 text-slate-600">Todavía no participa en ningún sorteo.</p> : (
         <ul class="rows enter mt-4" style="--i:3">{feed.map((f) => (
           <li class="flex items-center gap-4 py-3.5"><img src={img(f.raffle!.image, 160)} alt="" width="72" height="48" loading="lazy" class="h-12 w-18 shrink-0 rounded-lg object-cover" />
-            <p class="min-w-0 flex-1 leading-snug text-slate-600">{f.type === "win" ? <strong class="text-gold-800">Ganó</strong> : f.quantity == null ? "Participa en" : `Tomó ${units(f.quantity, f.raffle!.kind)} de`} <a href={`/sorteos/${f.raffle!.slug}`} class="font-bold text-slate-900 underline-offset-2 hover:underline">{f.raffle!.title}</a></p>
+            <p class="min-w-0 flex-1 leading-snug text-slate-600">{f.type === "win" ? <strong class="text-gold-800">Ganó</strong> : f.quantity == null ? (f.times > 1 ? `Entró ${f.times} veces a` : "Participa en") : `Tomó ${units(f.quantity, f.raffle!.kind)} de`} <a href={`/sorteos/${f.raffle!.slug}`} class="font-bold text-slate-900 underline-offset-2 hover:underline">{f.raffle!.title}</a></p>
             {f.type === "win" && <Icon name="trophy" class="h-6 w-6 shrink-0 text-gold-500" />}<time datetime={f.at} class="shrink-0 text-sm text-slate-500">{ago(f.at)}</time></li>
         ))}</ul>
       )}

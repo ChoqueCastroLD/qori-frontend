@@ -200,6 +200,13 @@ select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis
 /* Tabs: the mark under the current one slides (ui/Tabs.tsx moves it). */
 .tabs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--color-slate-200); }
 .tabs::-webkit-scrollbar { display: none; }
+/* More to one side: it fades out there instead of ending in half a word. */
+.tabs[data-more="right"] { mask-image: linear-gradient(to left, transparent, #000 3rem); }
+.tabs[data-more="left"] { mask-image: linear-gradient(to right, transparent, #000 3rem); }
+.tabs[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
+/* On a phone the five of the account fit, spread over the width. */
+@media (max-width: 420px) { .tabs > a { padding-inline: 0.5rem; font-size: 0.875rem; } .tabs [role="tab"] { flex: 1 0 auto; padding-inline: 0.25rem; font-size: 0.875rem; } }
+@media (max-width: 340px) { .tabs [role="tab"] { font-size: 0.8125rem; } }
 .tabs [role="tab"], .tabs > a { flex-shrink: 0; min-height: 2.75rem; padding: 0.5rem 1rem 0.875rem; font-weight: 700; color: var(--color-slate-500); white-space: nowrap; transition: color var(--t-fast); }
 .tabs [role="tab"]:hover, .tabs > a:hover { color: var(--color-slate-800); }
 .tabs [role="tab"][aria-selected="true"], .tabs > a[aria-current="page"] { color: var(--color-slate-900); }
@@ -228,12 +235,10 @@ select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis
 .bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--color-slate-900); }
 .stage .bar > b { background: #fff; }
 
-/* A raffle as a card: photo on top, facts below, one clean shape. `ticket`
-   is the same shape for the older show. */
-@utility ticket-edge { border-radius: 1.25rem; box-shadow: var(--shadow-card); transition: box-shadow var(--t-base), transform var(--t-slow) var(--ease-out); }
-@utility ticket { background: #fff; border-radius: 1.25rem; overflow: hidden; }
+/* A raffle as a card: photo on top, facts below, one clean shape. */
+/* Where a ticket would tear. */
 @utility perforation { height: 0; border-top: 1.5px dashed var(--color-slate-200); }
-.raffle-card { display: flex; flex-direction: column; height: 100%; border-radius: 1.25rem; background: #fff; box-shadow: var(--shadow-card); transition: box-shadow var(--t-base), transform var(--t-slow) var(--ease-out); }
+.raffle-card { display: flex; flex-direction: column; min-width: 0; height: 100%; overflow-wrap: anywhere; border-radius: 1.25rem; background: #fff; box-shadow: var(--shadow-card); transition: box-shadow var(--t-base), transform var(--t-slow) var(--ease-out); }
 @media (hover: hover) { .raffle-card:hover { box-shadow: var(--shadow-lift); transform: translateY(-4px); } }
 .raffle-card:active { transform: scale(0.985); transition-duration: var(--t-base), var(--t-tap); }
 

@@ -10,7 +10,7 @@ const v2 = (f.version ?? 1) >= 2;
 const sealed = !!f.ticketsRoot, done = r.status === "DRAWN";
 const steps = [
   { ok: true, t: "Semilla comprometida", d: "Antes de abrir la venta generamos una semilla secreta y publicamos su huella. Desde ese momento ya no se puede cambiar.", k: "Huella de la semilla", v: f.commitment },
-  { ok: sealed, t: sealed ? "Lista de participantes sellada" : "Al cerrar: se sella la lista", d: sealed ? `Se publicó la huella de la lista completa${f.frozenAt ? ` el ${limaDate(f.frozenAt)} (hora Perú)` : ""}. Cambiar una sola entrada daría otra huella.` : "Publicaremos la huella de todos los participantes.", k: "Huella de la lista", v: f.ticketsRoot },
+  { ok: sealed, t: sealed ? "Lista de participantes sellada" : "Al cerrar: se sella la lista", d: sealed ? `Se publicó la huella de la lista completa${f.frozenAt ? ` el ${limaDate(f.frozenAt)} (hora Perú)` : ""}. Cambiar un solo participante daría otra huella.` : "Publicaremos la huella de todos los participantes.", k: "Huella de la lista", v: f.ticketsRoot },
   { ok: done, t: done ? `drand emitió la ronda ${f.drandRound}` : "Después: drand emite el azar", d: v2 ? "drand es una red pública e independiente. Usamos la primera ronda posterior al cierre: cuando se selló la lista, ese valor todavía no existía." : "drand es una red pública e independiente. Se usó la ronda de la hora de cierre.", k: "Valor de drand", v: f.drandValue },
   { ok: done, t: done ? "Semilla revelada" : "Al terminar: se revela la semilla", d: "Con la semilla, la lista y el valor de drand, cualquiera puede repetir el sorteo y obtener el mismo resultado.", k: "Semilla", v: f.serverSeed },
 ];

@@ -101,7 +101,7 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
         {/* 2. what to do now: right after the title on phones, sticky on desktop */}
         <aside id="compra" class="enter flex scroll-mt-20 flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-24 lg:self-start" style="--i:2">
           {r.blocked && !drawn && !cancelled ? (
-            <div class="card p-5 sm:p-6"><h2 class="t-heading flex items-center gap-2.5 text-slate-900"><Icon name="pause" class="h-5 w-5 text-gold-500" /> En pausa</h2><p class="mt-2 text-slate-700">{r.blockReason ?? "Este sorteo está detenido por el momento."}</p><p class="mt-2 text-sm text-slate-600">Tus entradas siguen siendo tuyas. Lo reactivaremos en cuanto esté listo.</p></div>
+            <div class="card p-5 sm:p-6"><h2 class="t-heading flex items-center gap-2.5 text-slate-900"><Icon name="pause" class="h-5 w-5 text-gold-500" /> En pausa</h2>{r.blockReason && <p class="mt-2 font-semibold text-slate-900">{r.blockReason}</p>}<p class="mt-2 text-slate-600">Este sorteo está en pausa por el momento. {bingo ? "Tus tarjetas siguen siendo tuyas." : "Tus tickets siguen siendo tuyos."} Lo reactivaremos en cuanto esté listo.</p></div>
           ) : cancelled ? (
             <div class="card p-5 sm:p-6"><h2 class="t-heading text-slate-900">Se canceló</h2><p class="mt-2 text-slate-600">{r.ticketsSold < r.minTickets ? `Necesitaba ${units(r.minTickets, r.kind)} y llegó a ${num(r.ticketsSold)}.` : "Tuvimos que cancelarlo."} {free ? "Participar era gratis, así que nadie perdió nada." : "Todos los lingotes volvieron al saldo de cada participante."}</p><a href="/sorteos" class="btn btn-primary mt-5 w-full">Ver sorteos abiertos</a></div>
           ) : drawn ? (

@@ -41,7 +41,7 @@ const left = Math.max(0, r.totalTickets - r.ticketsSold);
         <div class="flex items-center gap-3 border-t border-slate-100 pt-3.5">
           <Avatar src={w.avatarUrl} name={w.nickname} size={40} />
           <div class="min-w-0 flex-1 text-sm"><p class="truncate font-bold text-slate-900">{w.nickname ?? "Ganador"}{r.winners.length > 1 && <span class="font-medium text-slate-500"> y {r.winners.length - 1} más</span>}</p><p class="text-slate-500">{r.kind === "BINGO" ? "Llenó su tarjeta" : `Ticket #${w.ticketNumber}`}</p></div>
-          <span class="more min-h-0 text-sm" aria-label={cta}><Icon name="arrow-right" class="h-5 w-5" /></span>
+          <span class="more min-h-0 text-sm"><span class="sr-only">{cta}</span><Icon name="arrow-right" class="h-5 w-5" /></span>
         </div>
       ) : cancelled ? (
         <p class="border-t border-slate-100 pt-3.5 text-sm text-slate-600">{r.ticketsSold < r.minTickets ? `No llegó al mínimo (${r.ticketsSold} de ${r.minTickets}).` : "Se canceló."} Se devolvió todo.</p>
@@ -57,7 +57,7 @@ const left = Math.max(0, r.totalTickets - r.ticketsSold);
           )}
           {live && <p class="text-sm font-semibold text-red-700">El sorteo está ocurriendo ahora.</p>}
           <div class="mt-4 flex items-center justify-between gap-3">
-            <span class="font-display text-xl font-extrabold text-slate-900">{r.ticketPrice === 0 ? "Gratis" : <><Lingotes n={r.ticketPrice} /><span class="ml-1.5 font-sans text-sm font-medium text-slate-500">por {unitName(r.kind, false)}</span></>}</span>
+            <span class="font-display text-xl font-extrabold text-slate-900">{r.ticketPrice === 0 ? "Gratis" : <><Lingotes n={r.ticketPrice} /><span class="ml-1.5 font-sans text-sm font-medium text-slate-500 max-[339px]:hidden">por {unitName(r.kind, false)}</span></>}</span>
             <span class={`btn btn-sm ${live ? "btn-live" : "btn-primary"}`}>{cta}</span>
           </div>
         </>

@@ -93,7 +93,7 @@ const soon = await ssrGet<{ raffles: RaffleLite[] }>("/raffles/active", { raffle
         <nav aria-label="Principal" class="hidden items-center md:flex">
           {nav.map(([href, label]) => {
             const on = here === href || here.startsWith(`${href}/`);
-            return <a href={href} aria-current={on ? "page" : undefined} class={`relative flex h-16 items-center px-3.5 text-[0.9375rem] font-semibold transition-colors ${on ? "text-slate-900" : "text-slate-600 hover:text-slate-900"}`}>{label}{on && <span class="nav-mark absolute inset-x-3.5 bottom-0 h-[3px] rounded-t-full bg-emerald-600"></span>}</a>;
+            return <a href={href} aria-current={on ? "page" : undefined} class={`relative flex h-16 items-center whitespace-nowrap px-2.5 text-[0.9375rem] font-semibold transition-colors lg:px-3.5 ${on ? "text-slate-900" : "text-slate-600 hover:text-slate-900"}`}>{label}{on && <span class="nav-mark absolute inset-x-2.5 bottom-0 lg:inset-x-3.5 h-[3px] rounded-t-full bg-emerald-600"></span>}</a>;
           })}
         </nav>
         <Nav client:load transition:persist="nav" guest={guest} />
