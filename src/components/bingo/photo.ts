@@ -15,8 +15,9 @@ function fit(c: CanvasRenderingContext2D, text: string, size: number, width: num
 }
 function ball(c: CanvasRenderingContext2D, n: number, x: number, y: number, r: number): void {
   const { letter } = ballOf(n), color = LETTER_COLORS[letter], g = c.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r);
-  g.addColorStop(0, "#fff"); g.addColorStop(0.35, color); g.addColorStop(1, color);
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  g.addColorStop(0, "#fff"); g.addColorStop(0.35, color); g.addColorStop(0.75, color); g.addColorStop(1, "#0b1f1a");
+  c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.globalAlpha = 0.75; c.fillStyle = g; c.fill(); c.globalAlpha = 1;
   c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, r * 0.66, 0, 7); c.fill();
   c.textAlign = "center"; c.fillStyle = color; c.font = `800 ${r * 0.42}px ${DISPLAY}`; c.fillText(letter, x, y - r * 0.14);
   c.fillStyle = "#0b1f1a"; c.font = `800 ${r * 0.72}px ${DISPLAY}`; c.fillText(String(n), x, y + r * 0.44);
@@ -48,9 +49,12 @@ export async function winnerPhoto(hall: Hall | null, room: Room): Promise<File |
   // --- where and when
   c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(left, 1234, W - left * 2, 2);
   if (logo) c.drawImage(logo, left, 1257, 52, 52);
-  c.fillStyle = "#fff"; c.font = `800 40px ${DISPLAY}`; c.fillText("qori.cc", left + 66, 1298);
+  c.textAlign = "left"; c.fillStyle = "#fff"; c.font = `800 40px ${DISPLAY}`; c.fillText("qori.cc", left + 66, 1298);
   const start = room.moments.find((m) => m.kind === "start" || m.kind === "ball")?.at, date = limaDate(start ?? Date.now(), { day: "numeric", month: "long", year: "numeric" });
-  c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.75)"; const foot = `${room.title}, ${date}`; let size = 28; for (; size > 18; size--) { c.font = `600 ${size}px ${SANS}`; if (c.measureText(foot).width < W - left * 2 - 260) break; } c.fillText(foot, W - left, 1294);
+  c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.75)"; c.font = `600 27px ${SANS}`;
+  let title = room.title;
+  while (title.length > 8 && c.measureText(`${title}, ${date}`).width > W - left * 2 - 250) title = `${title.replace(/…$/, "").slice(0, -1).trimEnd()}…`;
+  c.fillText(`${title}, ${date}`, W - left, 1294);
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.92));
   return blob && new File([blob], `${room.slug || "bingo"}-qori.jpg`, { type: "image/jpeg" });
 }
