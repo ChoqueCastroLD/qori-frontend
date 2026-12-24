@@ -8,6 +8,8 @@ export const INK = "#06130f";
 const TINTS = ["text-emerald-300", "text-sky-300", "text-amber-300", "text-rose-300", "text-violet-300", "text-teal-200", "text-orange-300", "text-lime-300", "text-pink-300", "text-cyan-300"];
 /** Everybody has their own colour in the chat, always the same. */
 export const nameTint = (id: string | null): string => TINTS[[...(id ?? "?")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
+/** "(tú)" next to my name, unless that's already what I'm called. */
+export const isYou = (nickname: string, me: boolean): boolean => me && nickname.trim().toLowerCase() !== "tú";
 export const firstName = (s: string): string => s.trim().split(/\s+/)[0];
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 /** "el 3", "el 3 y el 45", "el 3, el 45 y el 60". */

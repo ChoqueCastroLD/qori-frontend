@@ -34,7 +34,7 @@ export function Reactions({ to, className = "" }: { to?: string; className?: str
   const stop = () => window.clearInterval(timer.current);
   const hold = (emoji: string) => (e: PointerEvent) => { if (e.button) return; stop(); if (react(emoji, to)) timer.current = window.setInterval(() => { if (!react(emoji, to)) stop(); }, 170); };
   return (
-    <div role="group" aria-label={to ? "Mandarle una reacción" : "Reaccionar"} className={`flex items-center justify-between ${className}`}>
+    <div role="group" aria-label={to ? "Mandarle una reacción" : "Reaccionar"} className={`scrollbar-none flex items-center justify-between overflow-x-auto ${className}`}>
       {REACTIONS.map((r) => <button key={r} type="button" onPointerDown={hold(r)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()} onClick={(e) => { if (!e.detail) react(r, to); /* the keyboard */ }} aria-label={`Lanzar ${NAMES[r]}`} className="hall-emoji">{r}</button>)}
     </div>
   );

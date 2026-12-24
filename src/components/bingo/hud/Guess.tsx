@@ -21,11 +21,11 @@ export default function Guess() {
     : g.mine ? `Vas con la ${g.mine}${g.votes[g.mine] > 1 ? `, como ${g.votes[g.mine] - 1} más` : ""}`
       : g.hits ? `Llevas ${g.hits}${g.streak > 1 ? `, ${g.streak} seguidas` : ""}${top ? `. Mejor: ${top.nickname}, ${top.hits}` : ""}` : "El número dice cuántas quedan";
   return (
-    <section aria-label="¿Qué letra sale? Solo por diversión, no da premio" className="hall-third px-2 pb-2 pt-1">
-      <div className="flex h-6 items-center gap-2 pl-1">
+    <section aria-label="¿Qué letra sale? Solo por diversión, no da premio" className="hall-third px-2 pb-1.5 pt-0.5">
+      <div className="flex min-h-6 flex-wrap items-center gap-x-2 pl-1 pr-6">
         <h3 className="shrink-0 font-sans text-[0.8125rem] font-extrabold tracking-normal text-gold-300">¿Qué letra sale?</h3>
-        <p className="min-w-0 flex-1 truncate text-xs font-medium text-white/75">{line}</p>
-        <button type="button" onClick={() => setPrefs({ guess: false })} aria-label="Ocultar este juego. Vuelve desde las opciones" className="hall-hit -mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/65 hover:bg-white/10 hover:text-white"><Icon name="x" className="h-3.5 w-3.5" /></button>
+        <p className={`min-w-0 text-xs font-medium text-white/80 ${told ? "flex-1 truncate" : ""}`}>{line}</p>
+        <button type="button" onClick={() => setPrefs({ guess: false })} aria-label="Ocultar este juego. Vuelve desde las opciones" className="absolute right-0 top-0 flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"><Icon name="x" className="h-3.5 w-3.5" /></button>
       </div>
       <i key={room.balls.length} aria-hidden="true" className="hall-timer" style={{ animationDuration: `${seconds}s` }} />
       <div role="group" className="grid grid-cols-5 gap-1.5">

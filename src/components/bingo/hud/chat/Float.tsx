@@ -28,10 +28,10 @@ function useLines(max: number): Line[] {
 }
 
 /** Phones: the chat floats over the lower part of the show. A tap opens it whole. */
-export function FloatChat({ max }: { max: number }) {
+export function FloatChat({ max, aside }: { max: number; /** A ball is on stage: nothing goes over it. */ aside: boolean }) {
   const { talk } = useUi(), lines = useLines(max);
   return (
-    <div aria-hidden="true" className="pointer-events-none flex flex-col items-start gap-1 px-2.5 pb-1.5">
+    <div aria-hidden="true" className={`pointer-events-none flex flex-col items-start gap-1 px-2.5 pb-1.5 transition-opacity duration-300 ${aside ? "invisible opacity-0" : ""}`}>
       {lines.map((l) => <p key={l.key} onClick={() => talk(true)} className={`hall-float pointer-events-auto ${l.loud ? "text-gold-200" : "text-white"}`}>{l.who && <b className={l.tint}>{l.who} </b>}{l.text}</p>)}
     </div>
   );
@@ -39,16 +39,9 @@ export function FloatChat({ max }: { max: number }) {
 
 /** What somebody just said, over their head in the hall. */
 function Bubble({ userId, text }: { userId: string; text: string }) {
-  const { hall } = useUi(), el = useRef<HTMLDivElement>(null), words = useRef<HTMLParagraphElement>(null);
+  const { hall } = useUi(), el = useRef<HTMLDivElement>(null);
   useEffect(() => (hall && el.current ? hall.follow(userId, el.current) : undefined), [hall, userId]);
-  // The hall moves it every frame; a few times a second is enough to keep its words inside the screen.
-  useEffect(() => {
-    const fit = () => { const a = el.current, p = words.current; if (!a || !p) return; const x = a.getBoundingClientRect().left, half = p.offsetWidth / 2 + 6; p.style.setProperty("--dx", `${Math.round(Math.max(half - x, Math.min(0, window.innerWidth - half - x)))}px`); };
-    fit();
-    const id = window.setInterval(fit, 300);
-    return () => window.clearInterval(id);
-  }, []);
-  return <div ref={el} className="pointer-events-none invisible absolute left-0 top-0 z-10 will-change-transform"><p ref={words} className="hall-bubble">{text}</p></div>;
+  return <div ref={el} className="pointer-events-none invisible absolute left-0 top-0 z-10 will-change-transform"><p className="hall-bubble">{text}</p></div>;
 }
 export function Bubbles() {
   const { chat, room, fit, hall } = useUi(), seated = useMemo(() => new Set(room.players.map((p) => p.userId)), [room.players]);

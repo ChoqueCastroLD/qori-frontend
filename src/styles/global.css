@@ -134,7 +134,7 @@
    ------------------------------------------------------------------------ */
 .hall-ui { background: #05050f; color: #fff; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .hall-ui :focus-visible { outline-color: var(--color-gold-300); }
-.hall-shade-top { background: linear-gradient(rgb(3 5 12 / .9), rgb(3 5 12 / .66) 68%, transparent); padding-bottom: .875rem; }
+.hall-shade-top { background: linear-gradient(rgb(3 5 12 / .9), rgb(3 5 12 / .66) 68%, transparent); padding-bottom: .5rem; }
 .hall-shade-bottom { background: linear-gradient(transparent, rgb(3 5 12 / .9) 2rem); }
 .hall-shade-left { background: linear-gradient(90deg, rgb(3 5 12 / .86), rgb(3 5 12 / .6) 72%, transparent); }
 .hall-panel { background: rgb(6 19 15 / .95); box-shadow: inset 0 1px 0 rgb(252 203 74 / .5), 0 -12px 40px -18px #000; }
@@ -177,7 +177,7 @@ button.hall-cell:active { transform: scale(.93); }
 .hall-ink[data-won] { background: radial-gradient(circle at 36% 28%, #fff2b8, #f5b301 55%, #c98a00); box-shadow: 0 0 0 2px #fff, 0 0 16px 2px rgb(245 179 1 / .9); }
 .hall-cell:has(.hall-ink[data-won]) { color: var(--color-slate-950); }
 .hall-circle { position: absolute; inset: 2px 14%; border: 2.5px solid #dc2626; border-radius: 50%; rotate: -7deg; animation: hall-pop .25s ease-out; pointer-events: none; }
-.hall-deck { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 3px calc((100% - var(--cardw)) / 2) 6px; }
+.hall-deck { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-block: 3px 6px; }
 .hall-pill { flex-shrink: 0; min-width: 1.875rem; height: 1.625rem; padding: 0 .5rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .8125rem; font-weight: 800; transition: background-color .2s; }
 /* The number that just came out is on this one. */
 .hall-pill[data-ask] { position: relative; box-shadow: 0 0 0 2px #ffd23d; }
@@ -187,8 +187,8 @@ button.hall-cell:active { transform: scale(.93); }
 .hall-pill[data-hot][aria-selected="true"] { background: var(--color-gold-300); box-shadow: 0 0 0 2px #fff; }
 
 /* --- "¿Qué letra sale?" --- */
-.hall-timer { display: block; height: 3px; margin: 0 2px 6px; border-radius: 2px; background: var(--color-gold-300); transform-origin: left; animation: hall-timer linear both; }
-.hall-guess { position: relative; display: flex; align-items: center; justify-content: center; gap: .375rem; height: 2.75rem; overflow: hidden; border-radius: .75rem; font-family: var(--font-display); transition: transform .12s, opacity .2s, box-shadow .2s; }
+.hall-timer { display: block; height: 3px; margin: 0 2px 4px; border-radius: 2px; background: var(--color-gold-300); transform-origin: left; animation: hall-timer linear both; }
+.hall-guess { position: relative; display: flex; align-items: center; justify-content: center; gap: .375rem; height: 2.5rem; overflow: hidden; border-radius: .75rem; font-family: var(--font-display); transition: transform .12s, opacity .2s, box-shadow .2s; }
 .hall-guess b { font-size: 1.5rem; font-weight: 800; line-height: 1; }
 .hall-guess span { display: flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .25rem; border-radius: 99px; background: rgb(255 255 255 / .92); font-family: var(--font-sans); font-size: .75rem; font-weight: 800; }
 .hall-guess i { position: absolute; inset: auto 0 0; height: 4px; background: rgb(6 19 15 / .6); transform-origin: left; transition: transform .4s; }
@@ -199,13 +199,15 @@ button.hall-cell:active { transform: scale(.93); }
 
 /* --- the chat --- */
 .hall-field { width: 100%; height: 2.75rem; padding: 0 1rem; border-radius: 99px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .1); color: #fff; font-size: .9375rem; }
+.hall-field[data-icon] { padding-left: 2.5rem; }
 .hall-field::placeholder { color: rgb(255 255 255 / .62); }
 .hall-field:focus { outline: none; border-color: var(--color-gold-300); box-shadow: 0 0 0 2px var(--color-gold-300); background: rgb(255 255 255 / .14); }
 .hall-emoji { flex: 1; min-width: 2.25rem; height: 2.5rem; border-radius: .75rem; font-size: 1.375rem; line-height: 1; transition: transform .1s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hall-emoji:hover { background: rgb(255 255 255 / .1); }
 .hall-emoji:active { transform: translateY(-5px) scale(1.35); }
 .hall-float { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: min(72%, 22rem); padding: 3px 10px; border-radius: .875rem; background: rgb(3 5 12 / .66); font-size: .84375rem; font-weight: 500; line-height: 1.3; animation: hall-float 9s linear both; }
-.hall-bubble { width: max-content; max-width: 9.5rem; translate: calc(-50% + var(--dx, 0px)) calc(-100% - 12px); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 4px 9px; border-radius: .75rem .75rem .75rem .2rem; background: #fff; color: var(--color-slate-950); font-size: .78125rem; font-weight: 600; line-height: 1.25; box-shadow: 0 6px 16px -6px #000; transform-origin: 30% 100%; animation: hall-bubble 4.6s ease-out both; }
+.hall-bubble { width: max-content; max-width: 9.5rem; /* --x: where the hall put it, in px from the left: its words stay inside the screen. */
+  translate: clamp(8px - var(--x, 50vw), -50%, 100vw - var(--x, 50vw) - 8px - 100%) calc(-100% - 12px); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 4px 9px; border-radius: .75rem .75rem .75rem .2rem; background: #fff; color: var(--color-slate-950); font-size: .78125rem; font-weight: 600; line-height: 1.25; box-shadow: 0 6px 16px -6px #000; transform-origin: 30% 100%; animation: hall-bubble 4.6s ease-out both; }
 .hall-toast { position: absolute; left: 50%; z-index: 40; translate: -50% 0; max-width: calc(100% - 1.5rem); overflow: hidden; padding: .5rem 1rem; border-radius: 99px; background: var(--color-gold-400); color: var(--color-slate-950); font-size: .875rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 10px 24px -10px #000; pointer-events: none; animation: hall-toast 3.4s ease-out both; }
 
 /* --- controls --- */
@@ -224,20 +226,20 @@ button.hall-cell:active { transform: scale(.93); }
 .hall-flat i:nth-child(3) { left: 50%; top: 47%; width: min(82vw, 34rem); height: min(20vw, 8rem); translate: -50% 0; border: 2.5px solid rgb(252 203 74 / .55); border-radius: 50%; box-shadow: 0 0 40px rgb(245 179 1 / .25), inset 0 0 50px rgb(245 179 1 / .12); }
 /* The free area sizes the ball: it never reaches the lower part of it, where the words go. */
 .hall-free { container-type: size; }
-.hall-orb { position: relative; top: 7cqh; align-self: flex-start; display: flex; align-items: center; justify-content: center; width: clamp(4.5rem, min(46cqh, 44cqw), 11rem); aspect-ratio: 1; border-radius: 50%; font-size: clamp(.75rem, min(7.4cqh, 7cqw), 1.875rem); animation: hall-drop .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.hall-orb { position: relative; top: 16cqh; align-self: flex-start; display: flex; align-items: center; justify-content: center; width: clamp(4.5rem, min(44cqh, 40cqw), 11rem); aspect-ratio: 1; border-radius: 50%; font-size: clamp(.75rem, min(7.4cqh, 7cqw), 1.875rem); animation: hall-drop .5s cubic-bezier(.2, 1.3, .4, 1) both; }
 .hall-orb > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em; width: 68%; height: 68%; border-radius: 50%; background: #fff; }
 .hall-orb.is-called { animation: hall-bump .55s ease-out; }
 .hall-orb.is-out { animation: hall-roll .5s ease-in both; }
 
 /* --- the entrance --- */
-.hall-title { text-shadow: 0 2px 16px rgb(0 0 0 / .8); animation: hall-title .7s cubic-bezier(.2, .8, .2, 1) both; transition: opacity .5s, scale .5s; }
+.hall-title { text-shadow: 0 2px 16px rgb(0 0 0 / .8); animation: hall-title .7s cubic-bezier(.2, .8, .2, 1) both; }
 .hall-title::before { content: ""; position: absolute; inset: -3rem -1rem; z-index: -1; background: radial-gradient(closest-side, rgb(3 5 12 / .78), transparent); }
-.hall-title[data-gone] { opacity: 0; scale: 1.06; }
 .hall-letter-in { display: inline-block; animation: hall-letter .6s cubic-bezier(.2, 1.5, .4, 1) both; }
 .hall-pop { animation: hall-pop .32s cubic-bezier(.2, 1.4, .4, 1) both; }
 .hall-rise { animation: hall-rise .32s cubic-bezier(.2, .8, .2, 1) both; }
 
-@keyframes hall-pop { from { transform: scale(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+/* No fade: whatever pops must be there even on a phone too busy to animate it. */
+@keyframes hall-pop { from { transform: scale(.6); } to { transform: none; } }
 @keyframes hall-rise { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes hall-ask { 0%, 100% { transform: none; } 50% { transform: scale(1.08); } }
 @keyframes hall-ring { from { transform: none; opacity: .9; } to { transform: scale(1.35); opacity: 0; } }

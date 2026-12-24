@@ -7,7 +7,7 @@ import Sheet from "./Sheet";
 
 /** How each one likes the hall. Remembered on the device (prefs.ts). */
 export default function Options({ onSound }: { onSound: () => void }) {
-  const { prefs, setPrefs, panel, open, room, flat } = useUi();
+  const { prefs, setPrefs, panel, open, room, flat, l, fit, scrub, setScrub } = useUi();
   return (
     <>
       <Sheet open={panel === "options"} onClose={() => open(null)} title="Sonido y opciones">
@@ -19,6 +19,7 @@ export default function Options({ onSound }: { onSound: () => void }) {
           <Switch label="Marcar yo mismo" hint="Tocas tus números para sellarlos. Si no tocas, se marcan solos con la siguiente bola." on={prefs.stamp} set={(stamp) => setPrefs({ stamp })} />
           {room.guess && <Switch label="¿Qué letra sale?" hint="El juego de adivinar la letra entre bola y bola. Solo por diversión." on={prefs.guess} set={(guess) => setPrefs({ guess })} />}
           <Switch label="Mostrar reacciones" hint="Lo que la gente lanza en la sala." on={prefs.emojis} set={(emojis) => setPrefs({ emojis })} />
+          {room.tape && l.kind === "stack" && !fit.second && <Switch label="Controles de la repetición" hint="Pausa, velocidad y salto a cualquier bola." on={scrub} set={setScrub} />}
           {!flat && <Switch label="La cámara se mueve sola" on={prefs.drift} set={(drift) => setPrefs({ drift })} />}
         </div>
         <button type="button" onClick={() => open("help")} className="btn mt-4 w-full border border-white/25 text-white hover:bg-white/10"><Icon name="info" className="h-4.5 w-4.5" /> Cómo se juega</button>

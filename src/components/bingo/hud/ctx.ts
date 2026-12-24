@@ -30,6 +30,8 @@ export interface HallUi {
   /** Throw an emoji, at somebody if given. False when it can't be done (yet). */
   react: (emoji: string, to?: string) => boolean;
   say: (text: string) => void;
+  /** The title card is up: the game just started. */
+  intro: boolean;
   /** Phones: a replay's controls are out (they hide behind the badge). */
   scrub: boolean; setScrub: (on: boolean) => void;
   backHref: string; onReplay?: () => void;

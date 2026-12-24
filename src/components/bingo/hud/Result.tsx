@@ -8,7 +8,7 @@ import { usd } from "../../../lib/format";
 import { openByClosing, raffleHref, subscribeRaffles, type RaffleLite } from "../../../lib/rafflesStore";
 import { useUi } from "./ctx";
 import { myEnding, PhotoButton } from "./Finale";
-import { count, Kicker } from "./kit";
+import { count, isYou, Kicker } from "./kit";
 import PlayCard from "./PlayCard";
 import Sheet from "./Sheet";
 
@@ -21,12 +21,13 @@ export default function Result() {
   useEffect(() => subscribeRaffles((rs) => setNext(openByClosing(rs).find((r) => r.slug !== room.slug) ?? null)), [room.slug]);
   const { winners, win } = room, tie = winners.length > 1, won = game.won, last = room.balls.at(-1) ?? null;
   const drawn = useMemo(() => new Set(room.balls), [room.balls.length]), kind = myEnding({ won, cards: room.cards.length, best: game.cards[0]?.missing ?? null });
+  const prize = Math.round((win?.shareUsd ?? winners.find((w) => w.userId && w.userId === room.meId)?.shareUsd ?? 0) * 100);
   const copy = async (c: string) => { if (await copyText(c)) { setCopied(c); window.setTimeout(() => setCopied(""), 1500); } };
   return (
     <Sheet open={on} onClose={() => open(null)} title={won ? "Bingo, ganaste" : tie ? "Bingo, hubo empate" : "Bingo, tenemos ganador"} bare>
       <div className={won ? "hall-won -mx-5 -mt-5 mb-5 px-5 pb-5 pt-6" : "pr-12"}>
         <Kicker icon="trophy">{won ? "Bingo" : tie ? "Bingo, hubo empate" : "Bingo"}</Kicker>
-        <h2 className="mt-1 text-3xl font-extrabold leading-tight text-white">{won ? (win ? `Ganaste ${usd(Math.round(win.shareUsd * 100))}` : "Ganaste") : tie ? "Se reparte el premio" : `Ganó ${winners[0]?.nickname ?? "alguien"}`}</h2>
+        <h2 className="mt-1 text-3xl font-extrabold leading-tight text-white">{won ? (prize > 0 ? `Ganaste ${usd(prize)}` : "Ganaste") : tie ? "Se reparte el premio" : `Ganó ${winners[0]?.nickname ?? "alguien"}`}</h2>
         {won ? <p className="mt-1.5 leading-relaxed text-white/85">Llenaste tu tarjeta antes que nadie. Felicidades.</p> : kind && <p className="mt-1.5 leading-relaxed text-white/85">{kind}</p>}
         {win && win.claimCodes.length > 0 && (
           <div className="mt-4 rounded-2xl bg-black/35 p-3.5">
@@ -39,7 +40,7 @@ export default function Result() {
       <ul className="space-y-3">{winners.map((w, i) => (
         <li key={i} className="rounded-2xl bg-white/6 p-3">
           <div className="flex items-center gap-3"><Avatar src={w.avatarUrl} name={w.nickname} size={44} className="ring-2 ring-gold-300" />
-            <div className="min-w-0 flex-1"><p className="truncate font-bold text-white">{w.nickname}{w.userId && w.userId === room.meId && <span className="text-emerald-300"> (tú)</span>}</p><p className="truncate text-sm text-white/75">{w.message ? `“${w.message}”` : `Jugó con ${count(w.cards, "tarjeta")}`}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate font-bold text-white">{w.nickname}{isYou(w.nickname, !!w.userId && w.userId === room.meId) && <span className="text-emerald-300"> (tú)</span>}</p><p className="truncate text-sm text-white/75">{w.message ? `“${w.message}”` : `Jugó con ${count(w.cards, "tarjeta")}`}</p></div>
             {w.shareUsd > 0 && <strong className="nums font-display text-2xl font-extrabold text-gold-300">{usd(Math.round(w.shareUsd * 100))}</strong>}</div>
           {w.card && <div className="mt-3 flex flex-col items-center"><PlayCard item={{ card: w.card, missing: [] }} lone={{ drawn, last }} />{last !== null && <p className="mt-2 text-sm text-white/75">La tarjeta que ganó. Se llenó con el <strong className="text-gold-300">{last}</strong>.</p>}</div>}
         </li>

@@ -6,7 +6,7 @@ import { num } from "../../../lib/format";
 import { LETTERS, type Participant } from "../types";
 import { Reactions } from "./chat/Write";
 import { useUi } from "./ctx";
-import { count, ordinal, Tile } from "./kit";
+import { count, isYou, ordinal, Tile } from "./kit";
 import Sheet from "./Sheet";
 
 const FULL = 25;
@@ -19,18 +19,17 @@ function farText(p: Participant, me: boolean, status: string): string {
 }
 export const placeText = (place: number | null, of: number): string => (place ? `Vas ${ordinal(place)} de ${num(of)}` : `${num(of)} jugando`);
 
-/** Phones: the race in one chip at the edge of the show: how far the first one is, and where I stand. */
-export function RaceChip() {
-  const { room, game, open } = useUi(), top = room.players.slice(0, 3), first = top[0];
+/** Phones: the race in one short line. Who leads is only told once somebody is close. */
+export function RaceLine() {
+  const { room, game, open } = useUi(), first = room.players[0];
   if (room.status !== "drawing" || !room.balls.length || !first) return null;
-  const left = FULL - first.marks, mine = first.userId === room.meId;
+  const left = FULL - first.marks, mine = first.userId === room.meId, n = left === 1 ? "falta 1" : `faltan ${left}`, place = placeText(game.place, room.players.length);
+  const text = left > 3 ? place : mine ? `Vas primero: te ${n}` : `Al primero le ${n}`;
   return (
-    <button type="button" onClick={() => open("players")} aria-label={`Quién va ganando: a ${mine ? "ti" : first.nickname} ${mine ? "te" : "le"} ${left === 1 ? "falta 1" : `faltan ${left}`}. ${placeText(game.place, room.players.length)}. Ver a todos`} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-black/50 py-1 pl-1.5 pr-3 text-left">
-      <span className="flex -space-x-2.5" aria-hidden="true">{top.map((p) => <Avatar key={p.userId} src={p.avatarUrl} name={p.nickname} size={28} className={p.userId === room.meId ? "z-10 ring-2 ring-emerald-400" : "ring-2 ring-slate-950"} />)}</span>
-      <span className="nums text-xs font-bold leading-tight text-white">
-        <span className={`block ${left <= 3 ? "text-gold-300" : ""}`}>{mine ? "Vas primero" : `Al 1.º le ${left === 1 ? "falta 1" : `faltan ${left}`}`}</span>
-        <span className="block font-semibold text-white/80">{mine ? `Te ${left === 1 ? "falta 1" : `faltan ${left}`}` : placeText(game.place, room.players.length)}</span>
-      </span>
+    <button type="button" onClick={() => open("players")} aria-label={`${text}. ${place}. Ver a todos`} className="hall-hit nums flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/50 px-3 text-xs font-bold text-white">
+      <Icon name={left > 3 ? "users" : "fire"} className={`h-3.5 w-3.5 shrink-0 ${left > 3 ? "text-white/70" : "text-gold-300"}`} />
+      <span className={`truncate ${left > 3 ? "" : "text-gold-300"}`}>{text}</span>
+      {left <= 3 && !mine && game.place && <span className="shrink-0 font-semibold text-white/85">Vas {ordinal(game.place)}</span>}
     </button>
   );
 }
@@ -44,7 +43,7 @@ function Row({ p, i }: { p: Participant; i: number }) {
         {racing && <span className={`nums w-6 shrink-0 text-center text-sm font-extrabold ${i < 3 ? "text-gold-300" : "text-white/60"}`}>{i + 1}</span>}
         <Avatar src={p.avatarUrl} name={p.nickname} size={30} gold={p.suertudo} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-bold text-white">{p.nickname}{me && <span className="font-semibold text-emerald-300"> (tú)</span>}</span>
+          <span className="block truncate text-sm font-bold text-white">{p.nickname}{isYou(p.nickname, me) && <span className="font-semibold text-emerald-300"> (tú)</span>}</span>
           {racing && <span className="mt-0.5 flex gap-0.5" aria-hidden="true">{LETTERS.map((L) => <Tile key={L} letter={L} size={13} dim={!p.bestLetters.includes(L)} />)}</span>}
         </span>
         <span className={`nums shrink-0 text-[0.8125rem] font-bold ${p.won || (racing && left <= 3) ? "text-gold-300" : "text-white/75"}`}>{p.won ? "Bingo" : farText(p, me, room.status)}</span>
@@ -60,7 +59,7 @@ export function Race({ brief }: { brief?: boolean }) {
   if (brief) return <ol className="px-1.5">{all.slice(0, 3).map((p, i) => <Row key={p.userId} p={p} i={i} />)}{game.me && game.place! > 3 && <Row p={game.me} i={game.place! - 1} />}</ol>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {all.length > 12 && <label className="relative mx-2 mb-1.5 block"><span className="sr-only">Buscar a alguien</span><Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar a alguien" className="hall-field pl-10" /></label>}
+      {all.length > 12 && <label className="relative mx-2 mb-1.5 block"><span className="sr-only">Buscar a alguien</span><Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar a alguien" className="hall-field" data-icon /></label>}
       <ol className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
         {!q && game.me && game.place! > 5 && <Row p={game.me} i={game.place! - 1} />}
         {found.slice(0, more).map(({ p, i }) => <Row key={p.userId} p={p} i={i} />)}

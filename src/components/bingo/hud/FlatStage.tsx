@@ -21,7 +21,7 @@ export default function FlatStage() {
         {b && (
           <div key={b.number} className={`hall-orb ${phase ? "" : "is-out"} ${phase === "call" ? "is-called" : ""}`} style={{ background: `radial-gradient(circle at 32% 26%, #fff 0%, ${color} 42%, ${color} 62%, #0b0d1c 130%)`, boxShadow: `0 0 0 3px rgb(255 255 255 / .28), 0 18px 60px -8px ${color}` }}>
             <div style={{ color: INK }}>
-              {phase === "flight" ? null : phase === "letter" ? <span key="l" className="hall-pop font-display text-[2.6em] font-extrabold leading-none" style={{ color }}>{b.letter}</span>
+              {phase === "flight" ? null : phase === "letter" ? <span key="l" className="hall-pop font-display text-[2.6em] font-extrabold leading-none">{b.letter}</span>
                 : <><span className="font-display text-[1em] font-extrabold leading-none" style={{ color }}>{b.letter}</span><span key="n" className="hall-pop nums font-display text-[2.3em] font-extrabold leading-none">{b.number}</span></>}
             </div>
           </div>

@@ -25,7 +25,9 @@ function Pills({ at, go }: { at: number; go: (i: number) => void }) {
 
 /** Phones: one card at a time, swiped like pages. The best one comes first and is followed unless another was chosen. */
 export function DeckPager() {
-  const { game, fit } = useUi(), box = useRef<HTMLDivElement>(null), [at, setAt] = useState(0);
+  const { game, fit, l } = useUi(), box = useRef<HTMLDivElement>(null), [at, setAt] = useState(0);
+  // A tablet shows as many as fit, centred; a phone, one.
+  const room = l.kind === "stack" ? l.w : fit.left, seen = Math.max(1, Math.min(game.cards.length, Math.floor((room - 20 + GAP) / (fit.cardW + GAP)))), edge = Math.max(8, (room - seen * fit.cardW - (seen - 1) * GAP) / 2);
   const chosen = useRef<number | null>(null), order = game.cards.map((x) => x.card.seq).join(), step = fit.cardW + GAP, moving = useRef(0);
   const go = (i: number, smooth = true) => box.current?.scrollTo({ left: i * step, behavior: smooth && !calmMotion() ? "smooth" : "instant" });
   // The order changed under the reader: stay on the card they were looking at.
@@ -37,9 +39,9 @@ export function DeckPager() {
   };
   return (
     <div>
-      {game.cards.length > 1 && <Pills at={at} go={go} />}
-      <div ref={box} onScroll={onScroll} className="hall-deck scrollbar-none" style={{ gap: GAP }}>
-        {game.cards.map((x, i) => <div key={x.card.seq} className="shrink-0 snap-center"><PlayCard item={x} best={i === 0 && game.cards.length > 1} /></div>)}
+      {fit.pills && <Pills at={at} go={go} />}
+      <div ref={box} onScroll={onScroll} className="hall-deck scrollbar-none" style={{ gap: GAP, paddingInline: edge, scrollPaddingInline: edge }}>
+        {game.cards.map((x, i) => <div key={x.card.seq} className="shrink-0 snap-start"><PlayCard item={x} best={i === 0 && game.cards.length > 1} /></div>)}
       </div>
     </div>
   );
@@ -51,7 +53,7 @@ export function DeckList() {
   const go = (i: number) => box.current?.children[i]?.scrollIntoView({ block: "nearest", behavior: calmMotion() ? "instant" : "smooth" });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {game.cards.length > fit.cols && <Pills at={-1} go={go} />}
+      {fit.pills && <Pills at={-1} go={go} />}
       <div ref={box} className="scrollbar-thin grid min-h-0 content-start gap-3 overflow-y-auto px-4 pb-4 pt-1" style={{ gridTemplateColumns: `repeat(${fit.cols}, ${fit.cardW}px)` }}>
         {game.cards.map((x, i) => <PlayCard key={x.card.seq} item={x} best={i === 0 && game.cards.length > 1} />)}
       </div>

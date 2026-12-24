@@ -19,7 +19,7 @@ export default function Sheet({ open, onClose, title, children, wide, bare }: { 
       className={`hall-sheet m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-3xl p-0 text-white backdrop:bg-black/60 sm:m-auto sm:rounded-3xl ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}>
       {open && (
         <div className="flex max-h-[90dvh] flex-col">
-          {bare ? <button type="button" onClick={onClose} aria-label="Cerrar" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"><Icon name="x" className="h-5 w-5" /></button> : (
+          {bare ? <button type="button" onClick={onClose} aria-label="Cerrar" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-[#1d302b] text-white ring-1 ring-white/15 hover:bg-[#2a3f39]"><Icon name="x" className="h-5 w-5" /></button> : (
             <header className="flex items-center justify-between gap-3 border-b border-white/10 py-2.5 pl-5 pr-3">
               <h2 className="text-lg font-bold">{title}</h2>
               <button type="button" onClick={onClose} aria-label="Cerrar" className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10"><Icon name="x" className="h-5 w-5" /></button>

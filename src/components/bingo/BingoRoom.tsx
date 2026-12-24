@@ -16,7 +16,7 @@ import { PersonCard, PlayersSheet } from "./hud/People";
 import Result from "./hud/Result";
 import Sides from "./hud/Sides";
 import Stack from "./hud/Stack";
-import TitleCard from "./hud/TitleCard";
+import TitleCard, { useEntrance } from "./hud/TitleCard";
 import TopBar from "./hud/TopBar";
 import { useGame } from "./hud/useGame";
 import { fitOf, useCover, useLayout } from "./hud/useLayout";
@@ -64,9 +64,11 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
   const mention = (nickname: string) => {
     const at = mentionOf(nickname);
     setText((t) => (t.includes(at.trim()) ? t : `${t}${t && !t.endsWith(" ") ? " " : ""}${at}`));
+    open(null);
     if (l.kind === "stack") talk(true);
     window.setTimeout(() => input.current?.focus(), 80);
   };
+  const intro = useEntrance(room, entered);
   const banner = useFinale(room, entered, () => open("result"));
   useEffect(() => { if (!over) open((p) => (p === "result" ? null : p)); }, [over]);
   const unread = useUnread(chat.messages, talking || l.kind === "sides", chat.me?.id);
@@ -82,7 +84,7 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
   }, []);
 
   const draft = useMemo(() => ({ text, set: setText, input }), [text]);
-  const ui: HallUi = { room, chat, reactions, hall, flat, l, fit, insets, prefs, setPrefs, game, stamps, myName, panel, open, talking, talk, draft, pick, mention, react, say, scrub, setScrub, backHref, onReplay };
+  const ui: HallUi = { room, chat, reactions, hall, flat, l, fit, insets, prefs, setPrefs, game, stamps, myName, panel, open, talking, talk, draft, pick, mention, react, say, intro, scrub, setScrub, backHref, onReplay };
   const vars = { "--cardw": `${fit.cardW}px`, "--ch": `${fit.cellH}px` } as CSSProperties;
   const tag = over ? "Ya terminó" : room.mode === "demo" ? "Demostración" : room.mode === "replay" ? "Repetición" : room.status === "lobby" ? "Antes de empezar" : "En vivo";
 
@@ -92,9 +94,9 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
         {flat ? <FlatStage /> : <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block h-full w-full" />}
         <div className="contents" inert={!entered}>
           <Bubbles />
-          <div className="pointer-events-none absolute z-10" style={{ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }}>{entered && <TitleCard />}</div>
+          <div className="pointer-events-none absolute z-10" style={{ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }}>{intro && <TitleCard />}</div>
           <TopBar ref={top} sound={sound} onSound={soundOn} />
-          {toast && <p key={toast.id} role="status" className="hall-toast" style={{ top: insets.top + 2 }}>{toast.text}</p>}
+          {toast && <p key={toast.id} role="status" className="hall-toast" style={{ top: insets.top + (l.kind === "stack" ? 40 : 4) }}>{toast.text}</p>}
           {l.kind === "stack" ? <Stack solid={bottom} banner={banner} unread={unread} onSound={() => setSound(true)} /> : <Sides left={left} right={right} solid={bottom} banner={banner} onSound={() => setSound(true)} />}
           <Announcer />
           <BallBoard /><PlayersSheet /><CardsSheet /><Result /><Options onSound={() => setSound(true)} />
