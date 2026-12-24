@@ -81,7 +81,9 @@ export const GET: APIRoute = async ({ params, redirect }) => {
     });
   } catch (e) {
     console.warn("img", m[3], (e as Error).message);
-    // A photo: better the heavy original than nothing. An avatar: its initial.
-    return h === w ? new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=300" } }) : redirect(source, 302);
+    // A photo: better the heavy original than nothing. An avatar: its initial,
+    // and only a photo that no longer exists is worth remembering as missing.
+    const gone = /^origen 4/.test((e as Error).message);
+    return h === w ? new Response("Not found", { status: 404, headers: { "cache-control": gone ? "public, max-age=300" : "no-store" } }) : redirect(source, 302);
   }
 };
