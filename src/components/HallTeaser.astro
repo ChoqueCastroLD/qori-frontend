@@ -22,12 +22,12 @@ const { hero = false } = Astro.props;
   </div>
 </section>
 <script>
-  // It plays while it's in sight, never for whoever asked for less data or less
-  // movement, and it can be stopped.
+  // It plays by itself while it's in sight, except for whoever asked for less
+  // data or less movement or is on a slow line, and it can be stopped.
   document.addEventListener("astro:page-load", () => {
     for (const box of document.querySelectorAll<HTMLElement>("[data-hall]")) {
       const video = box.querySelector("video")!, button = box.querySelector("button")!;
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator as any).connection?.saveData;
+      const line = (navigator as any).connection, calm = matchMedia("(prefers-reduced-motion: reduce)").matches || line?.saveData || /2g|3g/.test(line?.effectiveType ?? "");
       let stopped = calm, ready = !("hero" in box.dataset), inSight = false;
       const play = () => { if (ready && inSight && !stopped) void video.play().catch(() => {}); };
       const show = () => { button.toggleAttribute("data-paused", video.paused); button.ariaLabel = video.paused ? "Reproducir el video" : "Pausar el video"; };
