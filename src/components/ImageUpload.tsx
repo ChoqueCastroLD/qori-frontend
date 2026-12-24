@@ -34,13 +34,13 @@ export default function ImageUpload({ value, onChange, endpoint = "/admin/upload
     <div>
       {label && <p className="mb-1.5 text-sm font-semibold text-slate-800">{label}</p>}
       <div className={circle ? "flex items-center gap-5" : "space-y-3"}>
-        <label htmlFor={id} className={`group relative flex shrink-0 items-center justify-center overflow-hidden border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 transition focus-within:border-emerald-600 hover:border-emerald-600 ${circle ? "h-24 w-24 rounded-full" : "aspect-3/2 w-full rounded-2xl"}`}>
+        <label htmlFor={id} className={`group relative flex shrink-0 items-center justify-center overflow-hidden border-2 border-dashed border-[var(--edge)] bg-slate-50 text-slate-600 transition-colors focus-within:border-emerald-600 hover:border-emerald-600 ${circle ? "h-24 w-24 rounded-full" : "aspect-3/2 w-full rounded-2xl"}`}>
           {value ? <img src={circle ? avatar(value, 96) : img(value, 640)} alt="" className="h-full w-full object-cover" /> : <span className="flex flex-col items-center gap-1 text-sm font-semibold"><Icon name="plus" className="h-6 w-6" />{circle ? "Foto" : "Subir imagen"}</span>}
           {busy && <span className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm font-bold text-slate-800">Subiendo</span>}
           <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={pick} disabled={busy} className="sr-only" aria-label={value ? "Cambiar imagen" : "Subir imagen"} />
         </label>
         <div className="space-y-1.5 text-sm">
-          <div className="flex gap-4"><label htmlFor={id} className="font-bold text-emerald-800 hover:underline">{value ? "Cambiar" : "Elegir archivo"}</label>{value && <button type="button" onClick={() => onChange("")} className="font-semibold text-slate-500 hover:text-red-700">Quitar</button>}</div>
+          <div className="flex gap-4"><label htmlFor={id} className="link">{value ? "Cambiar" : "Elegir archivo"}</label>{value && <button type="button" onClick={() => onChange("")} className="font-semibold text-slate-500 hover:text-red-700">Quitar</button>}</div>
           <p className="text-slate-500">{hint ?? "JPG, PNG, WebP o GIF."}</p>
         </div>
       </div>

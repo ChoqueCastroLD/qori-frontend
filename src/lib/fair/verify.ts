@@ -71,7 +71,7 @@ export async function verifyRaffle(slug: string, onCheck: (c: Check) => void = (
   add({
     id: "seed", ok: (await sha256(f.serverSeed!)) === f.commitment,
     title: "La semilla es la que se comprometió al abrir",
-    detail: "Publicamos su huella antes de vender la primera entrada. La semilla revelada da exactamente esa huella.",
+    detail: `Publicamos su huella antes de vender ${raffle.kind === "BINGO" ? "la primera tarjeta" : "el primer ticket"}. La semilla revelada da exactamente esa huella.`,
   });
 
   const list = raffle.kind === "BINGO"

@@ -13,33 +13,33 @@ const steps = [["Comparte tu enlace", "Por WhatsApp, en tu grupo o donde quieras
 ---
 
 <Layout title="Invita y gana | qori" description="Comparte tu enlace de qori y gana 10 lingotes por cada amigo que recargue y compre por primera vez.">
-  <div class="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
+  <div class="wrap pt-7 sm:pt-12">
     <div class="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_30rem]">
       <div>
-        <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Invita a un amigo, gana 10 lingotes</h1>
-        <ol class="mt-9 space-y-6">{steps.map(([t, d], i) => <li class="flex gap-5"><span class="font-display text-3xl font-extrabold leading-none text-emerald-700">{i + 1}</span><div><h2 class="font-sans text-lg font-bold tracking-normal text-slate-900">{t}</h2><p class="mt-1 max-w-md leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
-        <p class="mt-8 max-w-md text-sm leading-relaxed text-slate-500">Las cuentas creadas solo para cobrar invitaciones no suman, y podemos cerrarlas.</p>
+        <h1 class="enter t-display text-slate-900">Invita a un amigo, gana 10 lingotes</h1>
+        <ol class="enter rows mt-8" style="--i:1">{steps.map(([t, d], i) => <li class="flex gap-4 py-4"><span class="nums w-6 shrink-0 font-display text-3xl font-extrabold leading-none text-emerald-700">{i + 1}</span><div><h2 class="font-sans text-lg font-bold tracking-normal text-slate-900">{t}</h2><p class="mt-1 max-w-md leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
+        <p class="enter mt-6 max-w-md text-sm leading-relaxed text-slate-500" style="--i:2">Las cuentas creadas solo para cobrar invitaciones no suman, y podemos cerrarlas.</p>
       </div>
-      <ReferralPanel client:load />
+      <div class="enter" style="--i:2"><ReferralPanel client:load /></div>
     </div>
 
-    <section class="mt-20">
-      <h2 class="text-3xl font-extrabold text-slate-900">Quiénes traen más gente</h2>
-      {top.length === 0 ? <p class="mt-5 rounded-2xl bg-slate-50 px-6 py-12 text-center text-lg text-slate-600">Todavía no hay nadie en la lista. El primer puesto está libre.</p> : (
+    <section class="section reveal">
+      <h2 class="t-title text-slate-900">Quiénes traen más gente</h2>
+      {top.length === 0 ? <p class="mt-5 border-y border-slate-200 py-12 text-center text-lg text-slate-600">Todavía no hay nadie en la lista. El primer puesto está libre.</p> : (
         <div class="mt-6 overflow-x-auto">
           <table class="w-full border-collapse text-left">
-            <thead><tr class="border-b-2 border-slate-900 text-sm text-slate-600"><th class="w-10 py-2.5 font-semibold"><span class="sr-only">Puesto</span></th><th class="py-2.5 font-semibold">Quién</th><th class="hidden py-2.5 text-right font-semibold sm:table-cell">Visitas</th><th class="px-3 py-2.5 text-right font-semibold">Registros</th><th class="py-2.5 text-right font-semibold">Compraron</th></tr></thead>
+            <thead><tr class="t-label border-b border-slate-900 text-slate-600"><th class="w-10 py-2.5"><span class="sr-only">Puesto</span></th><th class="py-2.5">Quién</th><th class="hidden py-2.5 text-right sm:table-cell">Visitas</th><th class="px-3 py-2.5 text-right">Registros</th><th class="py-2.5 text-right">Compraron</th></tr></thead>
             <tbody class="divide-y divide-slate-200">{top.map((e) => (
               <tr>
-                <td class="nums py-3.5 font-display text-xl font-extrabold text-slate-400">{e.rank}</td>
-                <td class="py-3.5"><span class="flex items-center gap-3"><Avatar src={e.avatarUrl} name={who(e)} size={36} /><span class="min-w-0"><strong class="block text-slate-900">{e.username ? <a href={`/u/${e.username}`} class="hover:underline">{who(e)}</a> : who(e)}</strong>{e.type === "affiliate" && <span class="text-sm text-slate-500">Marca aliada, código {e.code}</span>}</span></span></td>
-                <td class="nums hidden py-3.5 text-right text-slate-600 sm:table-cell">{num(e.visitas)}</td><td class="nums px-3 py-3.5 text-right text-slate-600">{num(e.registros)}</td><td class="nums py-3.5 text-right font-bold text-slate-900">{num(e.referidos)}</td>
+                <td class={`nums py-3.5 font-display text-xl font-extrabold ${e.rank <= 3 ? "text-gold-700" : "text-slate-400"}`}>{e.rank}</td>
+                <td class="py-3.5"><span class="flex items-center gap-3"><Avatar src={e.avatarUrl} name={who(e)} size={36} /><span class="min-w-0"><strong class="block text-slate-900">{e.username ? <a href={`/u/${e.username}`} class="underline-offset-2 hover:underline">{who(e)}</a> : who(e)}</strong>{e.type === "affiliate" && <span class="text-sm text-slate-500">Marca aliada, código {e.code}</span>}</span></span></td>
+                <td class="nums hidden py-3.5 text-right text-slate-600 sm:table-cell">{num(e.visitas)}</td><td class="nums px-3 py-3.5 text-right text-slate-600">{num(e.registros)}</td><td class="nums py-3.5 text-right font-display text-lg font-bold text-slate-900">{num(e.referidos)}</td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       )}
     </section>
-    <section class="mt-16 max-w-2xl"><h2 class="text-2xl font-extrabold text-slate-900">Mira cómo va un código</h2><p class="mb-5 mt-2 text-slate-600">Sirve para cualquier código, el tuyo o el de una marca aliada.</p><ReferralLookup client:visible /></section>
+    <section class="reveal mt-16 max-w-2xl"><h2 class="t-heading text-2xl text-slate-900">Mira cómo va un código</h2><p class="mb-5 mt-2 text-slate-600">Sirve para cualquier código, el tuyo o el de una marca aliada.</p><ReferralLookup client:visible /></section>
   </div>
 </Layout>

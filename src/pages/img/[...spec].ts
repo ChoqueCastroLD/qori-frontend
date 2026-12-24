@@ -8,7 +8,7 @@ import type { APIRoute } from "astro";
 import sharp from "sharp";
 
 const SOURCE = (process.env.R2_PUBLIC_BASE_URL ?? "https://r2.qori.cc").replace(/\/$/, "");
-const WIDTHS = new Set([64, 96, 160, 320, 480, 640, 960, 1280, 1600]);
+const WIDTHS = new Set([64, 96, 160, 320, 480, 640, 768, 960, 1280, 1600]);
 // Crops: avatars and link previews. A short list, so nobody can keep the CPU
 // busy asking for thousands of odd sizes.
 const CROPS = new Set(["96x96", "160x160", "320x320", "1280x670"]);

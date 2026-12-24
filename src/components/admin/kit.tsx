@@ -45,8 +45,8 @@ export function Act({ children, run, ask, go, className = "btn btn-sm btn-line",
   const fire = async () => { setBusy(true); await run(); setBusy(false); setOpen(false); };
   return (
     <>
-      <button type="button" disabled={busy || disabled} onClick={() => (ask ? setOpen(true) : void fire())} className={className}>{busy && !ask ? "Un momento" : children}</button>
-      {ask && <Dialog open={open} onClose={() => setOpen(false)} title={ask.title}><div className="leading-relaxed text-slate-600">{ask.text}</div><div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end"><button type="button" onClick={() => setOpen(false)} className="btn btn-line">Volver</button><button type="button" disabled={busy} onClick={fire} className="btn btn-dark">{busy ? "Un momento" : (go ?? children)}</button></div></Dialog>}
+      <button type="button" disabled={busy || disabled} aria-busy={busy && !ask} onClick={() => (ask ? setOpen(true) : void fire())} className={className}>{children}</button>
+      {ask && <Dialog open={open} onClose={() => setOpen(false)} title={ask.title}><div className="leading-relaxed text-slate-600">{ask.text}</div><div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end"><button type="button" onClick={() => setOpen(false)} className="btn btn-line">Volver</button><button type="button" disabled={busy} aria-busy={busy} onClick={fire} className="btn btn-dark">{go ?? children}</button></div></Dialog>}
     </>
   );
 }
@@ -63,7 +63,7 @@ export function amount(s: string): number | null {
 }
 export const UNCLEAR = "Escríbelo sin separar los miles, por ejemplo 1000 o 12.50.";
 
-export const Wait = () => <div className="space-y-3" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>;
+export const Wait = () => <div className="space-y-3" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-16" />)}</div>;
 export const None = ({ children }: { children: ReactNode }) => <p className="rounded-2xl bg-slate-50 px-6 py-12 text-center text-slate-600">{children}</p>;
 export const Stat = ({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) => <div className="border-l-2 border-slate-200 pl-4"><p className="text-sm text-slate-500">{label}</p><p className="nums font-display text-2xl font-extrabold text-slate-900">{value}</p>{note && <p className="text-sm text-slate-500">{note}</p>}</div>;
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {

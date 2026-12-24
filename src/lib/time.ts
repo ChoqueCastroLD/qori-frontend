@@ -45,6 +45,9 @@ export const localDate = (d: When, opts: Intl.DateTimeFormatOptions = { weekday:
 export const limaDate = (d: When, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }): string =>
   localDate(d, { timeZone: "America/Lima", ...opts });
 
+/** "3 de setiembre de 2026" */
+export const limaDay = (d: When): string => limaDate(d, { day: "numeric", month: "long", year: "numeric" });
+
 /** "hace 3 días": how long ago, in words. */
 export function ago(d: When, now = Date.now()): string {
   const s = Math.max(0, (now - new Date(d).getTime()) / 1000);

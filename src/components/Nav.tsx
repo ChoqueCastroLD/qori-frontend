@@ -35,33 +35,33 @@ export default function Nav({ guest }: { guest: boolean }) {
     location.href = "/";
   }
 
-  if (me === undefined) return <div className="h-10 w-36 animate-pulse rounded-xl bg-slate-100" aria-hidden="true" />;
+  if (me === undefined) return <div className="skeleton h-10 w-36" aria-hidden="true" />;
   if (me === null) {
     const auth = /^\/(entrar|registro|recuperar)/.test(here);
     const next = auth ? undefined : here;
     return (
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        <a href={auth ? "/entrar" : loginHref("/entrar", next)} className="rounded-lg px-3 py-2 text-[0.9375rem] font-semibold text-slate-700 hover:bg-slate-50">Entrar</a>
-        <a href={auth ? "/registro" : loginHref("/registro", next)} className="btn btn-dark btn-sm min-h-10 px-4 text-[0.9375rem]">Crear cuenta</a>
+      <div className="flex items-center gap-1 sm:gap-2">
+        <a href={auth ? "/entrar" : loginHref("/entrar", next)} className="btn min-h-10 px-3 text-slate-800">Entrar</a>
+        <a href={auth ? "/registro" : loginHref("/registro", next)} className="btn btn-dark min-h-10 px-4">Crear cuenta</a>
       </div>
     );
   }
 
-  const item = "flex w-full items-center gap-3 px-4 py-2.5 text-left text-[0.9375rem] font-medium text-slate-700 hover:bg-slate-50";
+  const item = "flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-[0.9375rem] font-semibold text-slate-800 transition-colors hover:bg-slate-100";
   return (
     <div className="flex items-center gap-2">
-      <a href="/recargar" title="Recargar lingotes" className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-50 pl-3 pr-1.5 font-bold text-emerald-800 transition hover:bg-emerald-100">
+      <a href="/recargar" title="Recargar lingotes" className="btn min-h-10 gap-2 bg-slate-100 pl-3 pr-1.5 text-slate-900 hover:bg-slate-200">
         <Lingotes n={me.balance} />
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white"><Icon name="plus" className="h-4 w-4" /></span>
       </a>
       <div className="relative hidden md:block" ref={menu}>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label="Mi cuenta" className="relative flex items-center gap-1 rounded-full p-0.5 transition hover:bg-slate-100">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label="Mi cuenta" className="relative flex h-11 items-center gap-1 rounded-full pl-1 pr-1.5 transition-[background-color,transform] duration-200 hover:bg-slate-100 active:scale-95">
           <Avatar src={me.avatarUrl} name={me.nickname ?? me.email} size={36} />
           {me.unclaimedPrizes > 0 && <span className="absolute left-7 top-0 h-3 w-3 rounded-full border-2 border-white bg-gold-400" />}
-          <Icon name="chevron-down" className={`h-4 w-4 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
+          <Icon name="chevron-down" className={`h-4 w-4 text-slate-500 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
         {open && (
-          <div role="menu" className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-lift">
+          <div role="menu" className="menu absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl bg-white py-1.5 shadow-pop">
             <div className="border-b border-slate-100 px-4 pb-3 pt-2">
               <div className="truncate font-bold text-slate-900">{me.nickname || "Mi cuenta"}</div>
               <div className="truncate text-xs text-slate-500">{me.email}</div>

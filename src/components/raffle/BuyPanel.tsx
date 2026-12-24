@@ -12,6 +12,7 @@ import { loginHref, calendarHref } from "../../lib/links";
 import { clearIntent, intentHref, readIntent, saveIntent, type From } from "../../lib/intent";
 import { watchSelling } from "../../lib/rafflesStore";
 import { num, odds, unitName, units } from "../../lib/format";
+import { celebrate } from "../../lib/toast";
 
 export interface PanelRaffle {
   slug: string; kind: "SHOW" | "BINGO"; title: string; ticketPrice: number; maxPerUser: number | null;
@@ -73,6 +74,8 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
 
   const left = Math.max(0, r.total - sold);
   const held = mine?.numbers.length ?? 0;
+  // The bar at the bottom of a phone says it too (StickyBuy).
+  useEffect(() => { dispatchEvent(new CustomEvent("qori:held", { detail: { slug: r.slug, held } })); }, [r.slug, held]);
   const allowance = r.maxPerUser != null ? Math.max(0, r.maxPerUser - held) : left;
   const max = Math.max(0, Math.min(left, allowance, bingo ? 200 : 1000));
   const n = Math.max(1, Math.min(qty, Math.max(1, max)));
@@ -104,6 +107,12 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     setMine((m) => m && { ...m, numbers: [...new Set([...m.numbers, ...numbers])].sort((a, b) => a - b) });
     setGot(numbers); setComment(""); setQty(1); setFrom(null);
     refreshMe();
+    // The good news is at the top of the panel: bring it into sight, then the party.
+    requestAnimationFrame(() => {
+      const el = root.current;
+      if (el && el.getBoundingClientRect().top < 72) el.scrollIntoView({ block: "start" });
+      celebrate(el?.querySelector("[data-got]"));
+    });
   };
   async function buy() {
     const had = new Set(mine?.numbers);
@@ -132,33 +141,33 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
   }
 
   const frame = (children: ReactNode, cls = "") => <div ref={root} id="participar" className={`card scroll-mt-24 p-5 sm:p-6 ${cls}`}>{children}</div>;
-  if (me === undefined || (me && !mine)) return frame(<div className="space-y-4" aria-busy="true"><div className="h-5 w-1/2 animate-pulse rounded bg-slate-100" /><div className="h-12 animate-pulse rounded-xl bg-slate-100" /><div className="h-12 animate-pulse rounded-xl bg-slate-100" /></div>);
+  if (me === undefined || (me && !mine)) return frame(<div className="space-y-4" aria-busy="true"><div className="skeleton h-6 w-1/2" /><div className="skeleton h-14" /><div className="skeleton h-13" /></div>);
 
   // ---- just got them
   if (got) return frame(
     <>
-      <div className="text-center">
-        <img src="/ticket.png" alt="" width={64} height={64} className="pixel mx-auto h-16 w-16 animate-rise" />
-        <h2 className="mt-3 text-2xl font-extrabold text-slate-900">Ya estás participando</h2>
+      <div className="text-center" data-got>
+        <img src="/ticket.png" alt="" width={64} height={64} className="pixel pop-in mx-auto h-16 w-16" />
+        <h2 className="t-heading animate-rise mt-3 text-2xl text-slate-900">Ya estás participando</h2>
         <p className="mt-1.5 text-slate-600">{got.length === 1 ? `Tu ${unitName(r.kind, false)}:` : `Tus ${unitName(r.kind)}:`}</p>
         <Numbers list={got} />
-        <p className="mt-3 text-sm text-slate-500">{chance(held, sold, r.winners, bingo)}</p>
+        <p className="mt-3 text-sm text-slate-600">{chance(held, sold, r.winners, bingo)}</p>
       </div>
       {bingo && <div className="mt-5"><MyCards slug={r.slug} count={held} openByDefault={false} /></div>}
-      <div className="mt-5 space-y-3 border-t border-slate-100 pt-5">
+      <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-5">
         <NotifyMe />
         {r.closesAt && <a href={calendarHref({ title: r.title, slug: r.slug, closesAt: r.closesAt })} target="_blank" rel="noopener" className="btn btn-line w-full"><Icon name="calendar" className="h-4.5 w-4.5" /> Añadir a mi calendario</a>}
-        {max > 0 && <button type="button" onClick={() => setGot(null)} className="btn w-full text-emerald-800 hover:bg-emerald-50">{free ? "Tomar más" : "Comprar más"}</button>}
+        {max > 0 && <button type="button" onClick={() => setGot(null)} className="btn w-full">{free ? "Tomar más" : "Comprar más"}</button>}
       </div>
-      <div className="mt-5 border-t border-slate-100 pt-5"><p className="mb-3 text-sm font-bold text-slate-900">Invita a alguien a jugar contigo</p><Share path={`/sorteos/${r.slug}`} text={`Estoy participando en ${r.title}. Se sortea en vivo:`} /></div>
-    </>, "border-emerald-300",
+      <div className="mt-5 border-t border-slate-200 pt-5"><p className="mb-3 text-sm font-bold text-slate-900">Invita a alguien a jugar contigo</p><Share path={`/sorteos/${r.slug}`} text={`Estoy participando en ${r.title}. Se sortea en vivo:`} /></div>
+    </>, "shadow-[0_0_0_2px_var(--color-emerald-500),var(--shadow-card)]",
   );
 
   const holding = held > 0 && (
-    <div className="mb-5 rounded-2xl bg-emerald-50 p-4">
+    <div className="mb-5 rounded-xl bg-emerald-50 p-4">
       <p className="flex items-center gap-2 text-sm font-bold text-emerald-900"><Icon name="check-circle" className="h-4.5 w-4.5" /> Ya participas con {units(held, r.kind)}</p>
       {!bingo && <Numbers list={mine!.numbers} small />}
-      <p className="mt-2 text-xs text-emerald-900/80">{chance(held, sold, r.winners, bingo)}</p>
+      <p className="mt-2 text-xs text-emerald-900">{chance(held, sold, r.winners, bingo)}</p>
       {bingo && <div className="mt-3"><MyCards slug={r.slug} count={held} openByDefault={false} /></div>}
     </div>
   );
@@ -172,7 +181,7 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     <>
       {holding}
       <div className="text-center">
-        <h2 className="text-xl font-extrabold text-slate-900">{left <= 0 ? "Se agotaron" : "Tienes el máximo"}</h2>
+        <h2 className="t-heading text-slate-900">{left <= 0 ? "Se agotaron" : "Tienes el máximo"}</h2>
         <p className="mt-1.5 text-slate-600">{left <= 0 ? `Los ${num(r.total)} ${unitName(r.kind)} ya tienen dueño. Quédate para verlo en vivo.` : `Este sorteo permite ${units(r.maxPerUser!, r.kind)} por persona. Suerte.`}</p>
       </div>
       {/* Only those who take part are told when it starts. */}
@@ -180,79 +189,78 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     </>,
   );
 
-  if (r.paidOnly && me && !mine!.hasPaid) return waiting ? frame(<Arriving from={from!} />, "border-emerald-400 ring-4 ring-emerald-500/15") : frame(
+  if (r.paidOnly && me && !mine!.hasPaid) return waiting ? frame(<Arriving from={from!} />, "shadow-[0_0_0_2px_var(--color-emerald-500),var(--shadow-card)]") : frame(
     <div className="text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-400"><Icon name="star" className="h-7 w-7 text-slate-900" /></span>
-      <h2 className="mt-4 text-xl font-extrabold text-slate-900">Exclusivo para Suertudos</h2>
+      <span className="tag bg-gold-400 text-slate-950"><Icon name="star" className="h-3 w-3" /> Suertudos</span>
+      <h2 className="t-heading mt-3 text-slate-900">Exclusivo para Suertudos</h2>
       <p className="mt-2 text-slate-600">Participan quienes han recargado al menos una vez, desde un dólar. Con una sola recarga entras a este y a todos los sorteos exclusivos.</p>
-      <a href="/recargar" onClick={() => saveIntent({ slug: r.slug, qty: n, comment })} className="btn btn-gold mt-5 w-full">Recargar y ser Suertudo</a>
-    </div>, "border-gold-300",
+      <a href="/recargar" onClick={() => saveIntent({ slug: r.slug, qty: n, comment })} className="btn btn-lg btn-gold mt-5 w-full">Recargar y ser Suertudo</a>
+    </div>, "shadow-[0_0_0_2px_var(--color-gold-400),var(--shadow-card)]",
   );
 
   return frame(
     <>
       {holding}
-      {from && !short && me && <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-900">Todo listo. Solo falta confirmar.</p>}
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold text-slate-900">{free ? "Participa gratis" : `¿Cuánt${bingo ? "as tarjetas" : "os tickets"}?`}</h2>
-        {!free && <span className="text-sm text-slate-500"><Lingotes n={r.ticketPrice} className="font-bold text-slate-800" /> cada {bingo ? "una" : "uno"}</span>}
+      {from && !short && me && <p className="note note-ok mb-4 justify-center font-semibold">Todo listo. Solo falta confirmar.</p>}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="t-heading text-slate-900">{free ? "Participa gratis" : `¿Cuánt${bingo ? "as tarjetas" : "os tickets"}?`}</h2>
+        {!free && <span className="shrink-0 text-sm text-slate-600"><Lingotes n={r.ticketPrice} className="font-bold text-slate-900" /> cada {bingo ? "una" : "uno"}</span>}
       </div>
 
       {max > 1 && (
         <>
-          <div className="mt-4 flex items-stretch gap-2">
+          <div className="stepper mt-4">
             <Step label="Quitar" icon="minus" off={n <= 1} onClick={() => setQty(n - 1)} />
             <input
-              type="number" inputMode="numeric" min={1} max={max} value={n} aria-label={`Cantidad de ${unitName(r.kind)}`}
+              type="number" inputMode="numeric" data-big="" min={1} max={max} value={n} aria-label={`Cantidad de ${unitName(r.kind)}`}
               onChange={(e) => setQty(Math.max(1, Math.min(max, Math.floor(Number(e.target.value)) || 1)))} onFocus={(e) => e.target.select()}
-              className="field nums h-13 min-w-0 flex-1 text-center font-display text-2xl! font-extrabold"
             />
             <Step label="Agregar" icon="plus" off={n >= max} onClick={() => setQty(n + 1)} />
           </div>
-          {quick.length > 1 && <div className="mt-2.5 flex flex-wrap gap-2">{quick.map((q) => <button key={q} type="button" onClick={() => setQty(q)} aria-pressed={n === q} className={`nums min-w-11 rounded-lg px-3 py-1.5 text-sm font-bold transition ${n === q ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{q === max && q > 10 ? `Máx. ${q}` : q}</button>)}</div>}
+          {quick.length > 1 && <div className="mt-2.5 flex flex-wrap gap-2">{quick.map((q) => <button key={q} type="button" onClick={() => setQty(q)} aria-pressed={n === q} className="pick nums flex min-h-10 min-w-11 items-center justify-center px-3 text-sm font-bold text-slate-900">{q === max && q > 10 ? `Máx. ${q}` : q}</button>)}</div>}
         </>
       )}
 
-      <p className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Icon name="dice" className="h-4.5 w-4.5 shrink-0 text-emerald-700" /> {chance(held + n, sold + n, r.winners, bingo, true)}</p>
+      <p className="mt-4 flex items-start gap-2 text-sm text-slate-600"><Icon name="dice" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-emerald-700" /> {chance(held + n, sold + n, r.winners, bingo, true)}</p>
 
-      <details className="group mt-3">
-        <summary className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"><Icon name="chat" className="h-4 w-4" /> {bingo ? "Dejar un mensaje por si gano" : "Dejar un mensaje para el show"}</summary>
-        <input value={comment} onChange={(e) => setComment(e.target.value.slice(0, 140))} maxLength={140} placeholder={bingo ? "Se muestra si tu tarjeta gana" : "Se ve junto a tu ticket"} aria-label="Mensaje" className="field mt-2" />
+      <details className="group mt-2">
+        <summary className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900"><Icon name="chat" className="h-4 w-4" /> {bingo ? "Dejar un mensaje por si gano" : "Dejar un mensaje para el show"}</summary>
+        <input value={comment} onChange={(e) => setComment(e.target.value.slice(0, 140))} maxLength={140} placeholder={bingo ? "Se muestra si tu tarjeta gana" : "Se ve junto a tu ticket"} aria-label="Mensaje" className="field mt-1" />
       </details>
 
       {!free && (
-        <dl className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-[0.9375rem]">
-          {me && <div className="flex justify-between"><dt className="text-slate-500">Tu saldo</dt><dd><Lingotes n={balance} className="font-semibold text-slate-700" /></dd></div>}
-          <div className="flex items-baseline justify-between"><dt className="font-semibold text-slate-800">Total</dt><dd className="font-display text-2xl font-extrabold text-slate-900"><Lingotes n={cost} /></dd></div>
+        <dl className="mt-4 space-y-1.5 border-t border-slate-200 pt-4 text-[0.9375rem]">
+          {me && <div className="flex justify-between"><dt className="text-slate-600">Tu saldo</dt><dd><Lingotes n={balance} className="font-semibold text-slate-800" /></dd></div>}
+          <div className="flex items-baseline justify-between"><dt className="font-bold text-slate-900">Total</dt><dd className="font-display text-2xl font-extrabold text-slate-900"><Lingotes n={cost} /></dd></div>
         </dl>
       )}
 
-      {err && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{err}</p>}
+      {err && <p role="alert" className="note note-bad shake mt-4">{err}</p>}
       <div className="mt-5">
         {me === null ? (
           <>
             <a href={loginHref("/entrar", intentHref(r.slug))} onClick={() => saveIntent({ slug: r.slug, qty: n, comment })} className="btn btn-lg btn-primary w-full">{free ? "Participar gratis" : `Participar con ${units(n, r.kind)}`}</a>
-            <p className="mt-2.5 text-center text-sm text-slate-500">Te pedimos entrar con Google o tu correo y seguimos aquí.</p>
+            <p className="mt-2.5 text-center text-sm text-slate-600">Te pedimos entrar con Google o tu correo y seguimos aquí.</p>
           </>
         ) : short ? (
           waiting ? <Arriving from={from!} /> : <QuickTopup slug={r.slug} kind={r.kind} qty={n} comment={comment} need={cost - balance} />
         ) : (
-          <button type="button" onClick={buy} disabled={busy || max < 1} className="btn btn-lg btn-primary w-full">{busy ? "Un momento" : free ? `Tomar ${n === 1 ? `mi ${unitName(r.kind, false)}` : units(n, r.kind)} gratis` : `Comprar ${units(n, r.kind)}`}</button>
+          <button type="button" onClick={buy} disabled={busy || max < 1} aria-busy={busy} className="btn btn-lg btn-primary w-full">{free ? `Tomar ${n === 1 ? `mi ${unitName(r.kind, false)}` : units(n, r.kind)} gratis` : `Comprar ${units(n, r.kind)}`}</button>
         )}
       </div>
-      {!free && me && !short && <p className="mt-2.5 text-center text-sm text-slate-500">Recibes 1 lingote de regalo por cada {unitName(r.kind, false)}.</p>}
+      {!free && me && !short && <p className="mt-2.5 text-center text-sm text-slate-600">Recibes 1 lingote de regalo por cada {unitName(r.kind, false)}.</p>}
       {r.maxPerUser != null && <p className="mt-2 text-center text-xs text-slate-500">Máximo {units(r.maxPerUser, r.kind)} por persona.</p>}
     </>,
-    from ? "border-emerald-400 ring-4 ring-emerald-500/15" : "",
+    from ? "shadow-[0_0_0_2px_var(--color-emerald-500),var(--shadow-card)]" : "",
   );
 }
 
 /** Between paying and having the lingotes. Never offers to pay again by
  * mistake: the money is on its way. */
 function Arriving({ from }: { from: string }) {
-  if (from === "pago") return <p role="status" className="flex items-center justify-center gap-2.5 rounded-xl bg-gold-50 px-4 py-4 text-sm font-semibold text-gold-800"><span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" /> Esperando que se acredite tu recarga</p>;
+  if (from === "pago") return <p role="status" className="note note-wait items-center justify-center py-4 font-semibold"><span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" /> Esperando que se acredite tu recarga</p>;
   return (
-    <div role="status" className="rounded-xl bg-gold-50 px-4 py-4 text-sm leading-relaxed text-gold-800">
+    <div role="status" className="note note-wait block py-4 text-sm">
       <p className="font-semibold">{from === "revision" ? "PayPal está revisando tu pago." : "Tu pago todavía no se acredita."}</p>
       <p className="mt-1">{from === "revision" ? "En cuanto lo libere" : "Puede tardar un poco más. En cuanto llegue"} verás los lingotes en tu saldo y te avisamos por correo. ¿Pasó mucho tiempo? Escríbenos a <a href="mailto:support@qori.cc" className="font-bold underline">support@qori.cc</a>.</p>
     </div>
@@ -268,13 +276,13 @@ function chance(mine: number, total: number, winners: number, bingo: boolean, fu
 }
 
 function Step({ label, icon, off, onClick }: { label: string; icon: string; off: boolean; onClick: () => void }) {
-  return <button type="button" aria-label={label} disabled={off} onClick={onClick} className="flex w-13 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800 transition hover:bg-slate-200 disabled:opacity-40"><Icon name={icon} className="h-5 w-5" /></button>;
+  return <button type="button" aria-label={label} disabled={off} onClick={onClick}><Icon name={icon} className="h-5 w-5" /></button>;
 }
 
 function Numbers({ list, small }: { list: number[]; small?: boolean }) {
   return (
     <div className={`mt-3 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto scrollbar-thin ${small ? "" : "justify-center"}`}>
-      {list.map((x) => <span key={x} className={`nums rounded-lg font-display font-bold ${small ? "bg-white px-2 py-0.5 text-sm text-emerald-900" : "bg-emerald-50 px-3 py-1.5 text-lg text-emerald-900"}`}>#{x}</span>)}
+      {list.map((x, i) => <span key={x} style={small ? undefined : { ["--i" as string]: Math.min(i, 12) + 2 }} className={`nums rounded-md font-display font-bold ${small ? "bg-white px-2 py-0.5 text-sm text-emerald-900" : "pop-in bg-emerald-50 px-3 py-1.5 text-lg text-emerald-900"}`}>#{x}</span>)}
     </div>
   );
 }

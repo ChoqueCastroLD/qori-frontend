@@ -5,6 +5,7 @@ import { NotVerifiable, verifyRaffle, type AuditCard, type Check, type Outcome, 
 import { colsToCard, completionIndex, letterOf, type BingoCols } from "../lib/fair/bingo";
 import { GAME_LABEL, num } from "../lib/format";
 import { useMe } from "./ui/hooks";
+import { celebrate } from "../lib/toast";
 
 export interface Option { slug: string; title: string; kind: string; when: string; }
 type State = { s: "idle" } | { s: "running"; checks: Check[] } | { s: "done"; out: Outcome } | { s: "error"; text: string };
@@ -22,7 +23,7 @@ export default function Verifier({ options, initial }: { options: Option[]; init
     history.replaceState(history.state, "", `/verificar?slug=${encodeURIComponent(target)}`);
     try {
       const out = await verifyRaffle(target, (c) => { if (mine === run.current) setState((p) => (p.s === "running" ? { s: "running", checks: [...p.checks, c] } : p)); });
-      if (mine === run.current) setState({ s: "done", out });
+      if (mine === run.current) { setState({ s: "done", out }); if (out.ok) requestAnimationFrame(() => celebrate(document.querySelector("[data-verdict]"))); }
     } catch (e) {
       if (mine === run.current) setState({ s: "error", text: e instanceof NotVerifiable ? e.message : "No se pudieron cargar los datos de este sorteo. Revisa el enlace o tu conexión." });
     }
@@ -41,14 +42,14 @@ export default function Verifier({ options, initial }: { options: Option[]; init
           {!chosen && slug && <option value={slug}>{slug}</option>}
           {options.map((o) => <option key={o.slug} value={o.slug}>{o.title} ({o.when})</option>)}
         </select>
-        <button type="button" onClick={() => verify(slug)} disabled={!slug || state.s === "running"} className="btn btn-primary">{state.s === "running" ? "Comprobando" : state.s === "done" ? "Repetir" : "Comprobar"}</button>
+        <button type="button" onClick={() => verify(slug)} disabled={!slug || state.s === "running"} aria-busy={state.s === "running"} className="btn btn-primary min-h-[2.875rem] sm:min-w-32">{state.s === "done" ? "Repetir" : "Comprobar"}</button>
       </div>
 
-      {state.s === "error" && <p role="alert" className="mt-6 rounded-2xl bg-gold-50 px-5 py-4 font-medium text-gold-800">{state.text}</p>}
+      {state.s === "error" && <p role="alert" className="note note-wait mt-6">{state.text}</p>}
       {state.s === "done" && (
-        <div role="status" className={`mt-8 flex items-center gap-4 rounded-2xl px-6 py-5 ${state.out.ok ? "bg-emerald-700 text-white" : "bg-red-700 text-white"}`}>
-          <Icon name={state.out.ok ? "check-circle" : "x"} className="h-9 w-9 shrink-0" />
-          <div><p className="font-display text-xl font-extrabold">{state.out.ok ? "El sorteo es correcto" : "Algo no coincide"}</p><p className="text-white/85">{state.out.ok ? "Tu navegador lo repitió completo y llegó al mismo resultado." : "Escríbenos a support@qori.cc con una captura de esta página."}</p></div>
+        <div role="status" data-verdict className={`animate-rise mt-8 flex items-center gap-4 rounded-2xl px-5 py-5 sm:px-6 ${state.out.ok ? "bg-emerald-700 text-white" : "bg-red-700 text-white"}`}>
+          <span className="pop-in flex"><Icon name={state.out.ok ? "check-circle" : "x"} className="h-9 w-9 shrink-0" /></span>
+          <div><p className="font-display text-xl font-extrabold">{state.out.ok ? "El sorteo es correcto" : "Algo no coincide"}</p><p className="text-white/90">{state.out.ok ? "Tu navegador lo repitió completo y llegó al mismo resultado." : "Escríbenos a support@qori.cc con una captura de esta página."}</p></div>
         </div>
       )}
       {checks.length > 0 && (
@@ -93,7 +94,7 @@ function ShowDetail({ slug, result, participants }: { slug: string } & NonNullab
       {term && !shown.length
         ? <p className="mt-4 text-slate-600">No hay nadie con ese número o apodo.</p>
         : <ul className="mt-3 divide-y divide-slate-200">{(shown.length ? shown.slice(0, 60) : result.winners.map((i) => [participants[i], i] as const)).map(([p, i]) => line(p, i))}</ul>}
-      <a href={`/sorteos/${slug}/show`} className="btn btn-line mt-6"><Icon name="play" className="h-4 w-4" /> Ver la repetición del show</a>
+      <a href={`/sorteos/${slug}/show`} className="btn btn-line mt-6 max-w-full"><Icon name="play" className="h-4 w-4" /> Ver la repetición del show</a>
     </section>
   );
 }

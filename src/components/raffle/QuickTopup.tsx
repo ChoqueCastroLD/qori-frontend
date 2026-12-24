@@ -55,13 +55,12 @@ export default function QuickTopup({ slug, kind, qty, comment, need }: { slug: s
   }
 
   return (
-    <div className="rounded-2xl bg-slate-50 p-4">
+    <div className="rounded-xl bg-slate-100 p-4">
       <p className="text-sm font-semibold text-slate-800">Te faltan <Lingotes n={need} className="font-bold" /> para {qty === 1 ? `tu ${unitName(kind, false)}` : `tus ${num(qty)} ${unitName(kind)}`}. Recarga y vuelves aquí mismo.</p>
       <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Monto a recargar">
         {options.length === 0 ? [0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-200" />) : options.map((p) => {
-          const on = p === chosen;
           return (
-            <button key={p.amountUsd} type="button" role="radio" aria-checked={on} onClick={() => setSel(p.amountUsd)} className={`rounded-xl border-2 bg-white px-2 py-2.5 text-center transition ${on ? "border-emerald-600" : "border-slate-200 hover:border-slate-300"}`}>
+            <button key={p.amountUsd} type="button" role="radio" aria-checked={p === chosen} onClick={() => setSel(p.amountUsd)} className="pick px-2 py-2.5 text-center">
               <span className="block font-display text-lg font-extrabold text-slate-900">{usd(p.amountUsd)}</span>
               <Lingotes n={p.total} className="text-xs font-semibold text-emerald-800" />
             </button>
@@ -71,14 +70,14 @@ export default function QuickTopup({ slug, kind, qty, comment, need }: { slug: s
       {methods.length > 1 && (
         <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Medio de pago">
           {methods.map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={`flex items-center justify-center gap-2 rounded-xl border-2 bg-white px-2 py-2.5 text-xs font-semibold text-slate-700 transition ${method === m ? "border-emerald-600" : "border-slate-200 hover:border-slate-300"}`}>
+            <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className="pick flex min-h-11 items-center justify-center gap-2 px-2 text-xs font-semibold text-slate-800">
               <img src={METHODS[m]?.img} alt="" className="h-4.5 w-auto" /> {m === "PAYPAL" ? "o tarjeta" : "Cripto"}
             </button>
           ))}
         </div>
       )}
-      {err && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{err}</p>}
-      <button type="button" onClick={pay} disabled={busy || !chosen} className="btn btn-primary mt-3 w-full">{busy ? "Abriendo el pago" : <>Recargar {chosen ? usd(chosen.amountUsd) : ""} y participar <Icon name="arrow-right" className="h-4 w-4" /></>}</button>
+      {err && <p role="alert" className="note note-bad shake mt-3 bg-white">{err}</p>}
+      <button type="button" onClick={pay} disabled={busy || !chosen} aria-busy={busy} className="btn btn-lg btn-primary mt-3 w-full px-3">Recargar {chosen ? usd(chosen.amountUsd) : ""} y participar <Icon name="arrow-right" className="h-4 w-4" />{busy && <span className="sr-only">Abriendo el pago</span>}</button>
     </div>
   );
 }
