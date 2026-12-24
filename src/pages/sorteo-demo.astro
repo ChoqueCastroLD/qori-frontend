@@ -1,0 +1,7 @@
+---
+import Bare from "../layouts/Bare.astro";
+import { ShowDemo } from "../components/show/ShowPage.tsx";
+---
+<Bare title="Demo de un sorteo en vivo | qori" description="Así se sortea en qori: cada ticket es un personaje en el escenario, tres rondas los van sacando y queda quien gana. Pruébalo con cinco tickets, sin cuenta." image="/video/og.jpg">
+  <ShowDemo client:only="react" />
+</Bare>

@@ -2,6 +2,7 @@
 //   bun test
 import { describe, expect, test } from "bun:test";
 import { meteors, mines, partyAt, springs, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { DEMO_ME, demoShow } from "../src/components/show/demo";
 import { tell } from "../src/components/show/facts";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
 import { generateShowFor, type Show } from "../src/lib/fair/show";
@@ -127,5 +128,19 @@ describe("the narrator", () => {
   test("the pause between two rounds belongs to the one that ended", () => {
     const tl = timelineOf(SHOWS[3].stages), end = tl.stages[0].ms;
     expect(positionAt(tl, end + GAP_MS / 2)).toMatchObject({ stage: 0, step: SHOWS[3].stages[0].eliminated.length });
+  });
+});
+
+describe("the demo", () => {
+  test("a real draw where the visitor lives a bit of everything", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const d = demoShow(seed), mine = d.participants.flatMap((p, i) => (p.ownerId === DEMO_ME ? [i] : [])), final = d.show.stages.at(-1)!;
+      expect(mine).toHaveLength(5);
+      expect(mine.some((i) => final.aliveBefore.includes(i))).toBe(true);
+      expect(mine.some((i) => d.show.stages[0].eliminated.includes(i))).toBe(true);
+      expect(mine.includes(d.show.winners[0])).toBe(seed % 3 === 0);
+    }
+    expect(demoShow(4, { mine: 0 }).participants.some((p) => p.ownerId === DEMO_ME)).toBe(false);
+    expect(demoShow(4, { tickets: 1, mine: 1 }).show.winners).toEqual([0]);
   });
 });

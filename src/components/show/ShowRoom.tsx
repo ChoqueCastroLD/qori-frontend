@@ -18,7 +18,7 @@ const THROWS = 30, EVERY_MS = 10_000, NOTHING = {};
 
 /** A raffle's show: the 3D arena and everything drawn over it. It doesn't know
  * whether it's live or a replay: it just shows a Room. */
-export default function ShowRoom({ room, chat, reactions, meId, backHref }: { room: Room; chat: HallChat; reactions: Reaction[]; meId: string | null; backHref: string }) {
+export default function ShowRoom({ room, chat, reactions, meId, backHref, onReplay }: { room: Room; chat: HallChat; reactions: Reaction[]; meId: string | null; backHref: string; /** The demo: another raffle, instead of the same one again. */ onReplay?: () => void }) {
   const l = useLayout(), [prefs, setPrefs] = usePrefs(NOTHING), { participants } = room;
   const [panel, open] = useState<Panel | null>(null), [talking, talk] = useState(false), [person, pick] = useState<string | null>(null), [sound, setSound] = useState(false);
   const [text, setText] = useState(""), input = useRef<HTMLInputElement>(null), [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -57,7 +57,7 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref }: { ro
   };
   const draft = useMemo(() => ({ text, set: setText, input }), [text]);
   const talkUi: TalkUi = { chat, moments: room.facts, run: (list) => <p className="px-2.5 py-0.5 text-xs font-medium text-white/65">{list.at(-1)!.text}</p>, phrases, names, meId, myName, live: room.mode === "live", scene: arena, seated: (id) => people.has(id), bubbles: l.kind === "stack" || l.low ? 2 : 4, draft, talk, pick, mention, react, say };
-  const ui: ShowUi = { room, chat, meId, arena, flat, l, insets, prefs, setPrefs, sound, soundOn, panel, open, talking, talk, person, pick, mention, say };
+  const ui: ShowUi = { room, chat, meId, arena, flat, l, insets, prefs, setPrefs, sound, soundOn, panel, open, talking, talk, person, pick, mention, say, backHref, onReplay };
   return (
     <Ui.Provider value={ui}><Talk.Provider value={talkUi}>
       <div className="hall-ui relative h-[100dvh] w-full overflow-hidden font-sans" style={{ "--free-l": `${insets.left}px`, "--free-r": `${insets.right}px` } as CSSProperties}>

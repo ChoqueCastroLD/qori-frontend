@@ -23,6 +23,7 @@ export interface ShowUi {
   mention: (nickname: string) => void;
   /** A short notice over the show. */
   say: (text: string) => void;
+  backHref: string; /** The demo: another raffle, instead of the same one again. */ onReplay?: () => void;
 }
 export const Ui = createContext<ShowUi>(null!);
 export const useUi = (): ShowUi => useContext(Ui);
