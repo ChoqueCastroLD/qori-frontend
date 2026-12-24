@@ -2,8 +2,10 @@
 //   bun test
 import { describe, expect, test } from "bun:test";
 import { meteors, mines, partyAt, springs, wheel, type Spot } from "../src/components/show/arena/blocking";
+import { captionOf } from "../src/components/show/captions";
 import { DEMO_ME, demoShow } from "../src/components/show/demo";
 import { tell } from "../src/components/show/facts";
+import { endingOf, fatesOf } from "../src/components/show/fates";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
 import { generateShowFor, type Show } from "../src/lib/fair/show";
 
@@ -142,5 +144,49 @@ describe("the demo", () => {
     }
     expect(demoShow(4, { mine: 0 }).participants.some((p) => p.ownerId === DEMO_ME)).toBe(false);
     expect(demoShow(4, { tickets: 1, mine: 1 }).show.winners).toEqual([0]);
+  });
+});
+
+describe("the line under the action", () => {
+  const people = (s: Show) => Array.from({ length: s.ticketCount }, (_, i) => ({ number: i + 1, nickname: i % 9 ? `P${i}` : null, avatarUrl: null, comment: null }));
+  test("never tells who falls before they do", () => {
+    for (const s of [SHOWS[0], SHOWS[1], SHOWS[3], SHOWS[4], SHOWS[5]]) s.stages.forEach((stage, i) => {
+      const t = timelineOf([stage]).stages[0], fallAt = new Map<number, number>();
+      if (stage.game === "ROCKETS") rocketsPlan(stage).elims.forEach((e) => fallAt.set(e.id, rocketsPlan(stage).waves.find((w) => w.victims.includes(e.id))!.impactAt));
+      if (stage.game === "BOMBS") bombsPlan(stage).elimAt.forEach((ms, id) => fallAt.set(id, ms));
+      for (let ms = -500; ms < t.ms + 500; ms += 37) {
+        const c = captionOf(stage, i, ms, people(s));
+        if (!c) continue;
+        expect(c.title.length + c.text.length).toBeLessThan(80);
+        expect(c.text).not.toMatch(/undefined|NaN/);
+        if (/^Sale|^Salen/.test(c.text)) for (const id of c.tickets ?? []) if (fallAt.has(id)) expect(fallAt.get(id)!).toBeLessThanOrEqual(ms);
+      }
+    });
+  });
+  test("tells the cannon's shots as they happen", () => {
+    const s = SHOWS[3], i = s.stages.length - 1, stage = s.stages[i], ps = people(s);
+    for (const it of roulettePlan(stage).items) {
+      const who = ps[it.sh.aimed].nickname ?? `el ticket ${it.sh.aimed + 1}`;
+      expect(captionOf(stage, i, it.fireAt - 1, ps)).toMatchObject({ text: `Apunta a ${who}`, drum: { loaded: it.sh.bullets } });
+      expect(captionOf(stage, i, it.fireAt + 1, ps)).toMatchObject({ title: it.sh.hit ? "Pum" : "Clic", text: it.sh.hit ? `Sale ${who}` : `${who} se salva` });
+    }
+    expect(captionOf(stage, i, roulettePlan(stage).celebAt + 1, ps)).toBeNull();
+  });
+});
+
+describe("what became of each ticket", () => {
+  test("everybody gets one place, and the last to fall is right behind the winners", () => {
+    for (const s of SHOWS) {
+      const fallen = s.stages.flatMap((x) => x.eliminated), all = fatesOf(Array.from({ length: s.ticketCount }, (_, i) => i), { stages: s.stages, fallen, winners: s.winners, total: s.ticketCount });
+      expect(all.map((f) => f.place)).toEqual(Array.from({ length: s.ticketCount }, (_, i) => i + 1));
+      expect(all.slice(0, s.winnersCount).map((f) => f.index)).toEqual(s.winners);
+      for (const f of all) if (f.state === "out") expect(s.stages[f.stage].eliminated).toContain(f.index);
+      if (fallen.length) expect(endingOf([all[s.winnersCount]], { stages: s.stages, total: s.ticketCount, winners: s.winnersCount, numberOf: (i) => i + 1 })).toContain(`quedó ${s.winnersCount + 1}.º de ${s.ticketCount}`);
+    }
+  });
+  test("while it goes on, the ones still in come first and have no place", () => {
+    const s = SHOWS[3], fallen = s.stages[0].eliminated.slice(0, 5), f = fatesOf([fallen[4], s.winners[0], fallen[0]], { stages: s.stages, fallen, winners: [], total: s.ticketCount });
+    expect(f.map((x) => [x.index, x.state, x.place])).toEqual([[s.winners[0], "in", 0], [fallen[4], "out", s.ticketCount - 4], [fallen[0], "out", s.ticketCount]]);
+    expect(endingOf([], { stages: s.stages, total: 1, winners: 1, numberOf: (i) => i })).toBeNull();
   });
 });
