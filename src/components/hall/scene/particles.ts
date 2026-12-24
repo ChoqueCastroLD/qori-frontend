@@ -150,7 +150,8 @@ export class Particles {
   private born = new Float32Array(EMITTERS).fill(-100); private next = 2;
   private confetti: Points; private air: Points; private fire: Points; private balloon: Points; private sparks: Points;
 
-  constructor(shared: Shared, look: Look, private calm: boolean) {
+  /** `cues`: the five moments of the party (s) with a firework in its music. */
+  constructor(shared: Shared, look: Look, private calm: boolean, cues: number[] = CUES) {
     const make = (g: BufferGeometry, v: string, f: string, u: Record<string, IUniform>, additive: boolean, order: number): Points => {
       const p = new Points(g, shader(shared, v, f, u, additive ? { transparent: true, depthWrite: false, blending: AdditiveBlending } : {}));
       p.frustumCulled = false; p.renderOrder = order; this.list.push(p);
@@ -158,7 +159,7 @@ export class Particles {
     };
     // The volleys first in the buffer, so drawing fewer points only thins the rain.
     this.confetti = make(cloud(CANNON * 2 + RAIN, 11, look.confetti, (i) => (i < CANNON ? 0 : i < CANNON * 2 ? 1 : 2)), CONFETTI_V, CONFETTI_F, { uShot: this.shot, uRain: this.rain }, false, 0);
-    this.fire = make(cloud((CUES.length + ROCKETS) * PER_ROCKET, 23, ["#ffffff"], (i) => (i < CUES.length * PER_ROCKET ? ROCKETS + Math.floor(i / PER_ROCKET) : Math.floor(i / PER_ROCKET) - CUES.length)), FIRE_V, DOT_F, { uAmount: this.fireworks, uParty: this.partyAt, uCues: { value: CUES }, uCols: { value: Array.from({ length: 5 }, (_, i) => rgb(look.sparkColors[i % look.sparkColors.length])) } }, true, 6);
+    this.fire = make(cloud((CUES.length + ROCKETS) * PER_ROCKET, 23, ["#ffffff"], (i) => (i < CUES.length * PER_ROCKET ? ROCKETS + Math.floor(i / PER_ROCKET) : Math.floor(i / PER_ROCKET) - CUES.length)), FIRE_V, DOT_F, { uAmount: this.fireworks, uParty: this.partyAt, uCues: { value: cues }, uCols: { value: Array.from({ length: 5 }, (_, i) => rgb(look.sparkColors[i % look.sparkColors.length])) } }, true, 6);
     this.air = make(cloud(look.air.count, 37, ["#ffffff"]), AIR_V, DOT_F, { uKind: { value: ["dust", "snow", "gold", "ember"].indexOf(look.air.kind) }, uCol: { value: rgb(look.air.color) } }, true, 6);
     this.balloon = make(cloud(BALLOONS, 41, look.confetti.filter((c) => c !== "#ffffff" && c !== "#111111")), BALLOON_V, BALLOON_F, { uAmount: this.balloons }, false, 0);
     this.sparks = make(cloud(EMITTERS * PER_EMITTER, 53, ["#ffffff"], (i) => Math.floor(i / PER_EMITTER)), SPARK_V, DOT_F, { uAt: { value: this.at }, uTone: { value: this.tone } }, true, 7);

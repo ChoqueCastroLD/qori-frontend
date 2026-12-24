@@ -19,6 +19,10 @@ export class Rig {
   readonly camera = new PerspectiveCamera();
   /** Where the ball being revealed is held, and the radius that makes it the right size on screen. */
   readonly anchor = new Vector3(); anchorR = 0.4;
+  /** Added to where the camera stands, as it is: a hit shakes it now, not eased in over a second. */
+  readonly nudge = new Vector3();
+  /** How much the free area shows to each side and up and down, as tangents of half its angle. */
+  readonly view = { h: TAN_H, v: TAN_V };
   /** Device pixels a unit takes at distance 1. */
   scale = 800;
   private w = 1; private h = 1; private ratio = 1;
@@ -84,6 +88,7 @@ export class Rig {
     if (fw < 140 || fh < 140) { fw = w; fh = h; l = 0; t = 0; }
     const cx = l + fw / 2, cy = t + fh / 2, tan = Math.max(TAN_V / (fh / 2), TAN_H / (fw / 2)), k = this.fresh ? 1 : 1 - Math.exp(-dt * 7);
     this.cx += (cx - this.cx) * k; this.cy += (cy - this.cy) * k; this.tan += (tan - this.tan) * k; this.fresh = false;
+    this.view.h = (this.tan * fw) / 2; this.view.v = (this.tan * fh) / 2;
     const c = this.cur, u = this.user;
     for (const key of KEYS) c[key] = still ? want[key] : damp(c[key], want[key], 2.6, dt);
     if (!this.held) { const back = Math.exp(-dt * 1.6); u.theta *= back; u.phi *= back; u.zoom = 1 + (u.zoom - 1) * back; }
@@ -92,8 +97,8 @@ export class Rig {
     this.camera.projectionMatrix.copy(this.proj); this.camera.projectionMatrixInverse.copy(this.proj).invert();
     this.scale = this.ratio / lens;
     const phi = Math.max(0.05, Math.min(1.3, c.phi + u.phi)), theta = c.theta + u.theta, d = c.dist * u.zoom;
-    this.camera.position.set(c.x + d * Math.sin(theta) * Math.cos(phi), c.y + d * Math.sin(phi), c.z + d * Math.cos(theta) * Math.cos(phi));
-    this.camera.lookAt(c.x, c.y, c.z);
+    this.camera.position.set(c.x + d * Math.sin(theta) * Math.cos(phi), c.y + d * Math.sin(phi), c.z + d * Math.cos(theta) * Math.cos(phi)).add(this.nudge);
+    this.camera.lookAt(c.x + this.nudge.x, c.y + this.nudge.y, c.z + this.nudge.z);
     this.camera.updateMatrix(); this.camera.updateMatrixWorld(true);
 
     // The ball is held a little under the middle of the free area: the smaller the area, the more of it.

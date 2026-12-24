@@ -52,6 +52,8 @@ describe("minefield", () => {
         for (const v of ev.victims) expect(lines.has(m.slotOf(ev.epoch, v))).toBe(true);
         expect(m.cross(k, ev.detAt - 1).over).toBe(ev.target);
         expect(m.cross(k, ev.detAt - 1).settled).toBe(true);
+        // On its way it jumps from head to head: every jump runs from 0 to 1 and it ends sitting.
+        for (let ms = ev.annEnd; ms < ev.detAt; ms += 37) { const c = m.cross(k, ms); expect(c.hop).toBeGreaterThanOrEqual(0); expect(c.hop).toBeLessThanOrEqual(1); if (c.settled) expect(c.hop).toBe(1); }
       });
     }
     expect(crosses).toBeGreaterThan(5);

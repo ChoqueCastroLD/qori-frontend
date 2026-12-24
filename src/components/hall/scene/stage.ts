@@ -23,9 +23,11 @@ void main() {
   float ring = (1.0 - smoothstep(0.07, 0.07 + px, abs(r - ${(STAGE - 0.38).toFixed(2)}))) + (1.0 - smoothstep(0.035, 0.035 + px, abs(r - 2.05)));
   base = mix(base, uA * 0.55, smoothstep(${(STAGE - 0.3).toFixed(2)}, ${(STAGE - 0.1).toFixed(2)}, r));
   vec3 c = base * (0.5 + 1.1 * exp(-r * r / 22.0)) * hallLight(vW);
+  #ifndef EMPTY
   c = mix(c, uRing * (0.35 + 0.65 * uHall), min(1.0, ring) * 0.9);
   // Contact: the machine's foot darkens the floor around it.
   c *= 1.0 - 0.7 * (1.0 - smoothstep(1.45, 2.5, r));
+  #endif
   // The gloss: what a polished floor would mirror, kept soft. The sign's letters
   // become long streaks, the machine stands on its own reflection.
   vec3 v = normalize(vW - cameraPosition), rd = vec3(v.x, -v.y, v.z), refl = vec3(0.0);
@@ -35,6 +37,9 @@ void main() {
     for (int i = 0; i < 5; i++) refl += uSign[i] * (1.0 - smoothstep(0.5, 1.5, abs(h.x - (float(i) - 2.0) * ${SIGN.pitch.toFixed(2)}))) * iy * 0.7;
   }
   vec2 d = normalize(rd.xz); float tt = -dot(p, d), miss = length(p + d * tt), y = rd.y / max(1e-4, length(rd.xz)) * tt, w = prof(y);
+  #ifdef EMPTY
+  w = 0.0;
+  #endif
   if (tt > 0.0 && w > 0.0) {
     float body = 1.0 - smoothstep(w - 0.12, w + 0.05, miss);
     vec3 col = y < 0.4 ? vec3(0.0, 0.2, 0.12) : y < 1.9 ? vec3(0.0, 0.42, 0.2) : y < 2.3 ? vec3(0.9, 0.45, 0.0) : y < 4.6 ? vec3(0.1, 0.32, 0.26) : vec3(0.9, 0.45, 0.0);
@@ -128,11 +133,12 @@ export class Stage {
   private paint: ShaderMaterial; private stands: Mesh | null = null; private rows = 0;
   private beams: Mesh; private mats: ShaderMaterial[] = [];
 
-  constructor(shared: Shared, private look: Look) {
+  /** `empty`: nothing stands in the middle of the floor (the bingo has its machine there). */
+  constructor(shared: Shared, private look: Look, empty = false) {
     this.paint = solid(shared, { side: DoubleSide }); this.mats.push(this.paint);
     const world = /* glsl */ `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
-    const floor = new Mesh(new CircleGeometry(70, 72), this.keep(shader(shared, world, FLOOR_F, { uA: { value: rgb(look.floor[0]) }, uB: { value: rgb(look.floor[1]) }, uRing: { value: rgb(look.ring) }, uGlow: { value: rgb(look.curtainGlow) }, uSign: this.u.uSign, uGloss: this.u.uGloss })));
+    const floor = new Mesh(new CircleGeometry(70, 72), this.keep(shader(shared, world, FLOOR_F, { uA: { value: rgb(look.floor[0]) }, uB: { value: rgb(look.floor[1]) }, uRing: { value: rgb(look.ring) }, uGlow: { value: rgb(look.curtainGlow) }, uSign: this.u.uSign, uGloss: this.u.uGloss }, empty ? { defines: { EMPTY: 1 } } : {})));
     floor.rotation.x = -Math.PI / 2;
 
     const curtain = new Mesh(new CylinderGeometry(CURTAIN.radius, CURTAIN.radius, CURTAIN.height, 72, 1, true, Math.PI - 2.75, 5.5),

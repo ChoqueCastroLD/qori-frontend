@@ -5,10 +5,12 @@
 //
 // The floor is x (to the right) and z (towards the audience).
 import type { ShowStage } from "../../../lib/fair/show";
-import { rng } from "../shared";
+import { hash, rng as stream } from "../../hall/scene/kit";
 import { BOMBS, bombsPlan, ROCKETS, rocketsPlan, ROULETTE, roulettePlan, stagePlan, type BombEvent, type ShotPlan } from "../timeline";
 
 export interface Spot { x: number; z: number; }
+/** A repeatable stream of numbers for those inputs: the same for every viewer and every replay. */
+const rng = (...parts: number[]): (() => number) => stream(hash(parts.join(",")));
 const smooth = (p: number): number => { const t = Math.max(0, Math.min(1, p)); return t * t * (3 - 2 * t); };
 const part = (ms: number, from: number, to: number): number => Math.max(0, Math.min(1, (ms - from) / (to - from)));
 
@@ -123,8 +125,9 @@ export interface Mines {
   at: (id: number, ms: number, out: Spot) => number;
   /** What's happening: the event, which one, and whether it's still being announced. */
   event: (ms: number) => { ev: BombEvent; i: number; announcing: boolean } | null;
-  /** The cross bomb before it goes off: where, over which ticket, and whether it has settled. `beat`: 3, 2, 1. */
-  cross: (i: number, ms: number) => Spot & { over: number; settled: boolean; k: number; beat: number };
+  /** The cross bomb before it goes off: where, over which ticket, and whether it has settled. `beat`: 3, 2, 1.
+   * `hop`: how far it is through the jump it's making (0 as it takes off, 1 as it lands or sits). */
+  cross: (i: number, ms: number) => Spot & { over: number; settled: boolean; k: number; beat: number; hop: number };
   /** Tiles in the same row or column as a ticket. */
   lines: (epoch: number, id: number) => { slot: number; far: number }[];
   /** The hopping one: from which ticket to which, and how far in the jump. `left`: hops to go. */
@@ -154,11 +157,11 @@ export function mines(stage: ShowStage, stageIdx: number, turned = false): Mines
   return {
     size, tile, epochAt, slotOf, at, event,
     cross(i, ms) {
-      const ev = evs[i], way = roam[i], rel = ms - ev.annEnd, settle = (ev.detAt - ev.annEnd) * 0.8, k = part(ms, ev.annEnd, ev.detAt), out = { x: 0, z: 0, over: ev.target, settled: true, k, beat: Math.max(1, Math.min(3, Math.ceil((ev.detAt - ms) / BOMBS.COUNT_EACH))) };
+      const ev = evs[i], way = roam[i], rel = ms - ev.annEnd, settle = (ev.detAt - ev.annEnd) * 0.8, k = part(ms, ev.annEnd, ev.detAt), out = { x: 0, z: 0, over: ev.target, settled: true, k, hop: 1, beat: Math.max(1, Math.min(3, Math.ceil((ev.detAt - ms) / BOMBS.COUNT_EACH))) };
       if (rel >= settle || way.length < 2) { at(ev.target, ms, out); return out; }
       const f = (Math.max(0, rel) / settle) * (way.length - 1), a = Math.min(way.length - 2, Math.floor(f)), s = smooth(f - a), from = { x: 0, z: 0 };
       at(way[a], ms, from); at(way[a + 1], ms, out);
-      out.x = from.x + (out.x - from.x) * s; out.z = from.z + (out.z - from.z) * s; out.over = s < 0.5 ? way[a] : way[a + 1]; out.settled = false;
+      out.x = from.x + (out.x - from.x) * s; out.z = from.z + (out.z - from.z) * s; out.over = s < 0.5 ? way[a] : way[a + 1]; out.settled = false; out.hop = f - a;
       return out;
     },
     lines(e, id) {
