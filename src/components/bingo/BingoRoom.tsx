@@ -36,7 +36,7 @@ const THROWS = 30, EVERY_MS = 10_000;
  */
 export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay, backHref }: { room: Room; chat: HallChat; reactions?: Reaction[]; gate?: Gate; onReplay?: () => void; backHref: string }) {
   const l = useLayout(), [prefs, setPrefs] = usePrefs(), over = room.status === "finished";
-  const [entered, setEntered] = useState(!gate), [sound, setSound] = useState(!gate), [scrub, setScrub] = useState(room.mode === "replay");
+  const [entered, setEntered] = useState(!gate), [sound, setSound] = useState(!gate), [scrub, setScrub] = useState(false);
   const [panel, open] = useState<Panel | null>(null), [talking, talk] = useState(false), [person, pick] = useState<string | null>(null);
   const [text, setText] = useState(""), input = useRef<HTMLInputElement>(null), [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   useWakeLock(entered && !over);

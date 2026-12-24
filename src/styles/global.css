@@ -178,13 +178,15 @@ button.hall-cell:active { transform: scale(.93); }
 .hall-cell:has(.hall-ink[data-won]) { color: var(--color-slate-950); }
 .hall-circle { position: absolute; inset: 2px 14%; border: 2.5px solid #dc2626; border-radius: 50%; rotate: -7deg; animation: hall-pop .25s ease-out; pointer-events: none; }
 .hall-deck { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-block: 3px 6px; }
-.hall-pill { flex-shrink: 0; min-width: 1.875rem; height: 1.625rem; padding: 0 .5rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .8125rem; font-weight: 800; transition: background-color .2s; }
+/* The finger gets 36 x 40 px; what's drawn is smaller. */
+.hall-pill { display: flex; flex-shrink: 0; align-items: center; justify-content: center; min-width: 2.25rem; height: 2.5rem; }
+.hall-pill i { position: relative; display: flex; align-items: center; justify-content: center; min-width: 1.875rem; height: 1.625rem; padding: 0 .5rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .8125rem; font-style: normal; font-weight: 800; transition: background-color .2s; }
 /* The number that just came out is on this one. */
-.hall-pill[data-ask] { position: relative; box-shadow: 0 0 0 2px #ffd23d; }
-.hall-pill[data-ask]::after { content: ""; position: absolute; right: -2px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ffd23d; animation: qori-live 1s ease-in-out infinite; }
-.hall-pill[data-hot] { background: var(--color-gold-400); color: var(--color-slate-950); }
-.hall-pill[aria-selected="true"] { background: #fff; color: var(--color-slate-950); }
-.hall-pill[data-hot][aria-selected="true"] { background: var(--color-gold-300); box-shadow: 0 0 0 2px #fff; }
+.hall-pill[data-ask] i { box-shadow: 0 0 0 2px #ffd23d; }
+.hall-pill[data-ask] i::after { content: ""; position: absolute; right: -2px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ffd23d; animation: qori-live 1s ease-in-out infinite; }
+.hall-pill[data-hot] i { background: var(--color-gold-400); color: var(--color-slate-950); }
+.hall-pill[aria-selected="true"] i { background: #fff; color: var(--color-slate-950); }
+.hall-pill[data-hot][aria-selected="true"] i { background: var(--color-gold-300); box-shadow: 0 0 0 2px #fff; }
 
 /* --- "¿Qué letra sale?" --- */
 .hall-timer { display: block; height: 3px; margin: 0 2px 4px; border-radius: 2px; background: var(--color-gold-300); transform-origin: left; animation: hall-timer linear both; }

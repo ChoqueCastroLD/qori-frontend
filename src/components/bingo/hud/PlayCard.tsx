@@ -46,8 +46,8 @@ export default function PlayCard({ item, best, lone }: { item: Ranked; /** The c
       {/* While a number asks for its stamp, the whole header says what to do. */}
       {ask !== null ? <p key={ask} className="hall-pop mb-1 flex h-6 items-center justify-center truncate rounded-full bg-slate-900 px-2.5 text-[0.8125rem] font-bold text-gold-300">Toca el {ask} o se marca sola</p> : (
         <div className="flex h-7 items-center justify-between gap-2 px-0.5 pb-1">
-          <p className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-slate-600">Tarjeta {card.seq}{best && <span className="flex items-center gap-0.5 rounded-full bg-slate-900 px-1.5 py-px text-[0.6875rem] font-bold text-gold-300"><Icon name="star" className="h-2.5 w-2.5" />mejor</span>}</p>
-          <p className={`nums flex min-w-0 items-center gap-1 truncate font-display text-[0.9375rem] font-extrabold ${full ? "text-emerald-700" : hot ? "text-[#a04a00]" : "text-slate-800"}`}>{hot && <Icon name="fire" className="h-4 w-4 shrink-0" />}{leftText(missing, over)}</p>
+          <p className="flex min-w-0 items-center gap-1 truncate text-[0.8125rem] font-bold text-slate-600">Tarjeta {card.seq}{best && <span className="flex items-center gap-0.5 rounded-full bg-slate-900 px-1.5 py-px text-[0.6875rem] font-bold text-gold-300"><Icon name="star" className="h-2.5 w-2.5" />{!hot && "mejor"}</span>}</p>
+          <p className={`nums flex shrink-0 items-center gap-1 font-display text-[0.9375rem] font-extrabold ${full ? "text-emerald-700" : hot ? "text-[#a04a00]" : "text-slate-800"}`}>{hot && <Icon name="fire" className="h-4 w-4 shrink-0" />}{leftText(missing, over)}</p>
         </div>
       )}
       <div className="grid grid-cols-5 gap-[3px]" onKeyDown={onArrows}>

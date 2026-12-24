@@ -5,7 +5,7 @@ import { Kicker } from "./kit";
 /** What the entrance says. Without it the game starts right away (they already tapped something). */
 export interface Gate { title: string; text: string; go: string; alt?: { label: string; run: () => void }; }
 
-export const STEPS: [string, string, string][] = [
+const STEPS: [string, string, string][] = [
   ["volume", "Cantamos las bolas", "Sale una cada pocos segundos: primero la letra, después el número."],
   ["ticket", "Sella tus números", "Si la bola está en tu tarjeta, tócala. Si no la tocas, se marca sola: nunca pierdes nada."],
   ["trophy", "Gana quien llena una tarjeta", "La primera tarjeta completa se lleva el premio. Si dos se llenan con la misma bola, se reparte."],

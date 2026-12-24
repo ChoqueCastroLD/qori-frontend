@@ -15,8 +15,8 @@ function Pills({ at, go }: { at: number; go: (i: number) => void }) {
   return (
     <div className="flex h-[2.125rem] items-center gap-2 px-2.5">
       <span className="shrink-0 text-xs font-bold text-white/70">{over ? "Faltaron" : "Faltan"}</span>
-      <div role="tablist" aria-label="Mis tarjetas" className="scrollbar-none flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1">
-        {game.cards.map((x, i) => <button key={x.card.seq} type="button" role="tab" aria-selected={i === at} aria-label={`Tarjeta ${x.card.seq}, faltan ${x.missing.length}`} onClick={() => go(i)} className="hall-pill nums" data-hot={(!over && x.missing.length <= 3) || undefined} data-ask={(stamps.waiting !== null && columnsOf(x.card).some((col) => col.includes(stamps.waiting))) || undefined}>{x.missing.length}</button>)}
+      <div role="tablist" aria-label="Mis tarjetas" className="scrollbar-none -my-1 flex h-10 min-w-0 flex-1 items-center overflow-x-auto">
+        {game.cards.map((x, i) => <button key={x.card.seq} type="button" role="tab" aria-selected={i === at} aria-label={`Tarjeta ${x.card.seq}, faltan ${x.missing.length}`} onClick={() => go(i)} className="hall-pill nums" data-hot={(!over && x.missing.length <= 3) || undefined} data-ask={(stamps.waiting !== null && columnsOf(x.card).some((col) => col.includes(stamps.waiting))) || undefined}><i>{x.missing.length}</i></button>)}
       </div>
       {stamps.streak > 1 && <span key={stamps.streak} className="hall-pop flex shrink-0 items-center gap-1 rounded-full bg-gold-400 px-2 py-0.5 text-xs font-extrabold text-slate-900"><Icon name="bolt" className="h-3 w-3" />Racha {stamps.streak}</span>}
     </div>
