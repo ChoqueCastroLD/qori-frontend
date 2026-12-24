@@ -13,6 +13,10 @@ export function enterShow(slug: string, kind = "SHOW"): boolean {
   return true;
 }
 
+/** This page no longer tells the truth. ?ahora: the server's copy may be a
+ * moment old too, so have it ask again. */
+export const askAgain = (): void => location.replace(`${location.pathname}?ahora=1`);
+
 /** We're in: leave the address clean, as people will share it. */
 export function arrived(): void {
   if (justTried()) history.replaceState(history.state, "", location.pathname);

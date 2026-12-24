@@ -1,7 +1,7 @@
 // Small behaviours every page needs, without a framework. Runs once; what
 // depends on the page re-runs after each view transition (astro:page-load).
 import { api, type Raffle } from "../lib/api";
-import { enterShow, justTried } from "../lib/enter";
+import { askAgain, enterShow, justTried } from "../lib/enter";
 import { cleanRef } from "../lib/links";
 import { live } from "../lib/live";
 import { serverNow, timeLeft, localDate } from "../lib/time";
@@ -64,8 +64,7 @@ function rafflesChanged() {
     const slug = document.querySelector<HTMLElement>("[data-raffle]")?.dataset.raffle;
     const r = slug ? await api<Raffle>(`/raffles/${slug}`) : null, el = document.querySelector<HTMLElement>("[data-raffle]");
     if (!r?.ok || el?.dataset.raffle !== slug || r.data.status === "CLOSED" || r.data.status === "DRAWING") return;
-    // ?ahora: the server's own copy may be a moment old; have it ask again.
-    if (el!.dataset.state !== [r.data.status, r.data.blocked, r.data.closesAt].join()) location.replace(`${location.pathname}?ahora=1`);
+    if (el!.dataset.state !== [r.data.status, r.data.blocked, r.data.closesAt].join()) askAgain();
   }, 300 + Math.random() * 1500);
 }
 

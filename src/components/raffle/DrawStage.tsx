@@ -4,7 +4,7 @@ import Countdown from "../Countdown";
 import Icon from "../Icon";
 import { useServerNow } from "../ui/hooks";
 import { api, type Raffle } from "../../lib/api";
-import { enterShow, justTried } from "../../lib/enter";
+import { askAgain, enterShow, justTried } from "../../lib/enter";
 import { live } from "../../lib/live";
 import { localDate, syncClock } from "../../lib/time";
 
@@ -33,11 +33,15 @@ export default function DrawStage(p: Props) {
 
   useEffect(() => { if (here) document.documentElement.style.overflow = "hidden"; }, [here]);
 
-  // From the last seconds on, follow the raffle until something happens.
-  const watching = !here && (again || left < 5000 || r.status !== "OPEN");
+  // Follow the raffle until something happens: closely from the last seconds on,
+  // and now and then before that. An early draw has no countdown to warn about
+  // it, and the live channel that does may be blocked on this network.
+  const watching = again || left < 5000 || r.status !== "OPEN";
   useEffect(() => {
-    if (!watching) return;
+    if (here) return;
     let stop = false, timer = 0;
+    const next = (ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(check, ms); };
+    const calm = () => (live().up ? 30_000 : 10_000) * (0.8 + Math.random() * 0.4);
     const check = async () => {
       const sent = Date.now();
       const res = await api<Raffle & { serverNow: number }>(`/raffles/${p.slug}`);
@@ -46,15 +50,15 @@ export default function DrawStage(p: Props) {
         syncClock(res.data.serverNow, sent);
         const d = res.data;
         if (d.status === "DRAWING") { if (!enterShow(p.slug, d.kind)) setHere(true); return; }
-        if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && Date.parse(d.closesAt) > Date.parse(p.closesAt) + 1000)) { location.reload(); return; }
+        if (d.status === "CANCELLED" || d.status === "DRAWN" || d.blocked || (d.status === "OPEN" && d.closesAt && Date.parse(d.closesAt) > Date.parse(p.closesAt) + 1000)) { askAgain(); return; }
         setR({ ...p, status: d.status, round: d.fairness.drandRound, roundAt: d.fairness.drandRoundAt ?? null, root: d.fairness.ticketsRoot });
       }
-      timer = window.setTimeout(check, 1500);
+      next(watching ? 1500 : calm());
     };
-    void check();
-    const off = live().on((e) => { if ("t" in e && e.t === "raffles") { window.clearTimeout(timer); void check(); } });
+    next(watching ? 0 : calm());
+    const off = live().on((e) => { if ("t" in e && e.t === "raffles") next(watching ? 0 : Math.random() * 1500); });
     return () => { stop = true; window.clearTimeout(timer); off(); };
-  }, [watching, p]);
+  }, [watching, here, p]);
 
   // Someone in another tab should notice it's about to start.
   const calling = !here && (over || soon);
