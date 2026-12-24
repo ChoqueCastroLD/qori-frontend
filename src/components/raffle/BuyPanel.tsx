@@ -212,7 +212,7 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
             />
             <Step label="Agregar" icon="plus" off={n >= max} onClick={() => setQty(n + 1)} />
           </div>
-          {quick.length > 1 && <div className="mt-2.5 flex flex-wrap gap-2">{quick.map((q) => <button key={q} type="button" onClick={() => setQty(q)} aria-pressed={n === q} className="pick nums min-h-10 min-w-11 px-3 text-center text-sm font-bold text-slate-900">{q === max && q > 10 ? `Máx. ${q}` : q}</button>)}</div>}
+          {quick.length > 1 && <div className="mt-2.5 flex flex-wrap gap-2">{quick.map((q) => <button key={q} type="button" onClick={() => setQty(q)} aria-pressed={n === q} className="pick nums flex min-h-10 min-w-11 items-center justify-center px-3 text-sm font-bold text-slate-900">{q === max && q > 10 ? `Máx. ${q}` : q}</button>)}</div>}
         </>
       )}
 

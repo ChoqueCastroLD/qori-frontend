@@ -200,9 +200,9 @@ select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis
 /* Tabs: the mark under the current one slides (ui/Tabs.tsx moves it). */
 .tabs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--color-slate-200); }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs [role="tab"] { flex-shrink: 0; min-height: 2.75rem; padding: 0.5rem 1rem 0.875rem; font-weight: 700; color: var(--color-slate-500); white-space: nowrap; transition: color var(--t-fast); }
-.tabs [role="tab"]:hover { color: var(--color-slate-800); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--color-slate-900); }
+.tabs [role="tab"], .tabs > a { flex-shrink: 0; min-height: 2.75rem; padding: 0.5rem 1rem 0.875rem; font-weight: 700; color: var(--color-slate-500); white-space: nowrap; transition: color var(--t-fast); }
+.tabs [role="tab"]:hover, .tabs > a:hover { color: var(--color-slate-800); }
+.tabs [role="tab"][aria-selected="true"], .tabs > a[aria-current="page"] { color: var(--color-slate-900); }
 .tabs-mark { position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-emerald-600); transform-origin: left; transition: transform var(--t-base) var(--ease-move); pointer-events: none; }
 /* A label on a photo or next to a title. Square shoulders: it is a tag, not a button. */
 @utility tag { display: inline-flex; align-items: center; gap: 0.3125rem; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap; }
@@ -265,7 +265,7 @@ select.field { appearance: none; padding-right: 2.75rem; text-overflow: ellipsis
 .ball > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 74%; height: 74%; border-radius: 50%; background: #fff; color: var(--color-slate-950); font-family: var(--font-display); font-weight: 800; font-size: calc(var(--d, 3rem) * 0.34); line-height: 0.9; }
 .ball > span > small { font-size: 0.5em; font-weight: 800; color: var(--c); }
 /* A flip-clock digit pair. */
-.flip { display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0.75rem; background: var(--color-slate-900); color: #fff; font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; box-shadow: inset 0 -0.5em 0 rgb(255 255 255 / 0.05); }
+.flip { display: flex; align-items: center; justify-content: center; overflow: hidden; contain: paint; border-radius: 0.75rem; background: var(--color-slate-900); color: #fff; font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; box-shadow: inset 0 -0.5em 0 rgb(255 255 255 / 0.05); }
 .stage .flip { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
 
 /* --- motion ---
@@ -311,7 +311,9 @@ html.js [data-seen]:not(.is-seen) .seen-pop { opacity: 0; }
 html.js .stage-beams[data-seen]:not(.is-seen)::before, html.js .stage-beams[data-seen]:not(.is-seen)::after { opacity: 0; }
 
 /* Flip-clock digit of the draw countdown. */
-@keyframes qori-flip { 0% { transform: translateY(-62%) rotateX(70deg); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes qori-flip { 0% { transform: translateY(-40%) rotateX(70deg); opacity: 0; } 55% { opacity: 1; } }
+/* No fill mode: before it starts and after it ends, and in a tab that doesn't
+   animate, the digit is simply in its tile. */
 .qori-flip { display: block; animation: qori-flip 0.4s var(--ease-out); }
 /* Final seconds. */
 @keyframes qori-pop { from { transform: scale(1.35); opacity: .35; } to { transform: none; opacity: 1; } }
@@ -365,10 +367,11 @@ details > summary::-webkit-details-marker { display: none; }
 ::view-transition-new(root) { animation-duration: 0.24s; }
 .site-header { view-transition-name: cabecera; }
 .nav-mark { view-transition-name: marca; }
+.legal-mark { view-transition-name: marca-legal; }
 .tabbar { view-transition-name: barra; }
 ::view-transition-group(cabecera), ::view-transition-group(barra) { z-index: 3; animation: none; }
 ::view-transition-group(marca) { z-index: 4; }
-::view-transition-old(marca), ::view-transition-new(marca) { height: 100%; }
+::view-transition-old(marca), ::view-transition-new(marca), ::view-transition-old(marca-legal), ::view-transition-new(marca-legal) { height: 100%; }
 .photo { view-transition-class: foto; }
 ::view-transition-group(.foto) { animation-duration: 0.42s; z-index: 1; }
 ::view-transition-old(.foto), ::view-transition-new(.foto) { height: 100%; object-fit: cover; }

@@ -11,9 +11,9 @@ const options = raffles.filter((r) => r.status === "DRAWN" && !r.legacy)
 const slug = Astro.url.searchParams.get("slug");
 ---
 <Layout title="Verificar un sorteo | qori" description="Repite cualquier sorteo de qori en tu propio navegador y comprueba que el resultado es el que tenía que ser.">
-  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
-    <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Compruébalo tú mismo</h1>
-    <p class="mb-8 mt-4 max-w-xl text-lg leading-relaxed text-slate-600">Elige un sorteo y tu navegador lo repite desde cero: la semilla, la lista de participantes y el valor que drand emitió ese día. <a href="/como-funciona#transparencia" class="font-bold text-emerald-800 hover:underline">Cómo funciona</a>.</p>
-    <Verifier client:load options={options} initial={slug && /^[\w-]{1,80}$/.test(slug) ? slug : null} />
+  <div class="wrap max-w-3xl pt-7 sm:pt-12">
+    <h1 class="enter t-display text-slate-900">Compruébalo tú mismo</h1>
+    <p class="enter mb-8 mt-4 max-w-xl text-lg leading-relaxed text-slate-600" style="--i:1">Elige un sorteo y tu navegador lo repite desde cero: la semilla, la lista de participantes y el valor que drand emitió ese día. <a href="/como-funciona#transparencia" class="link">Cómo funciona</a>.</p>
+    <div class="enter" style="--i:2"><Verifier client:load options={options} initial={slug && /^[\w-]{1,80}$/.test(slug) ? slug : null} /></div>
   </div>
 </Layout>

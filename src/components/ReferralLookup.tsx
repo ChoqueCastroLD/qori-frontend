@@ -12,7 +12,7 @@ function People({ title, list }: { title: string; list: Person[] }) {
   if (!list.length) return null;
   return (
     <section><h4 className="mb-3 font-bold text-slate-900">{title} <span className="font-normal text-slate-500">({list.length})</span></h4>
-      <ul className="flex flex-wrap gap-x-5 gap-y-3">{list.slice(0, 40).map((p, i) => <li key={i} className="flex items-center gap-2 text-[0.9375rem] font-semibold text-slate-800"><Avatar src={p.avatarUrl} name={name(p)} size={30} />{p.username ? <a href={`/u/${p.username}`} className="hover:underline">{name(p)}</a> : name(p)}</li>)}{list.length > 40 && <li className="self-center text-sm text-slate-500">y {list.length - 40} más</li>}</ul>
+      <ul className="flex flex-wrap gap-x-5 gap-y-3">{list.slice(0, 40).map((p, i) => <li key={i} className="flex items-center gap-2 text-[0.9375rem] font-semibold text-slate-800"><Avatar src={p.avatarUrl} name={name(p)} size={30} />{p.username ? <a href={`/u/${p.username}`} className="underline-offset-2 hover:underline">{name(p)}</a> : name(p)}</li>)}{list.length > 40 && <li className="self-center text-sm text-slate-500">y {list.length - 40} más</li>}</ul>
     </section>
   );
 }
@@ -38,10 +38,10 @@ export default function ReferralLookup() {
   const max = Math.max(1, ...(res?.daily ?? []).map((d) => d.total));
   return (
     <div>
-      <form onSubmit={search} className="flex gap-2.5"><label htmlFor="codigo" className="sr-only">Código de invitación</label><input ref={typed} id="codigo" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Escribe un código" autoCapitalize="off" autoCorrect="off" className="field" /><button disabled={busy || !code.trim()} className="btn btn-dark shrink-0">{busy ? "Buscando" : "Buscar"}</button></form>
+      <form onSubmit={search} className="flex gap-2.5"><label htmlFor="codigo" className="sr-only">Código de invitación</label><input ref={typed} id="codigo" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Escribe un código" autoCapitalize="off" autoCorrect="off" className="field" /><button disabled={busy || !code.trim()} aria-busy={busy} className="btn btn-dark min-h-[2.875rem]">Buscar</button></form>
       {msg && <p role="status" className="mt-3 text-sm font-medium text-slate-600">{msg}</p>}
       {res && (
-        <div className="card mt-6 space-y-8 p-6">
+        <div className="card animate-rise mt-6 space-y-8 p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="flex min-w-0 flex-1 items-center gap-3.5"><Avatar src={res.owner.avatarUrl} name={res.owner.name ?? res.owner.code} size={48} gold={res.type === "affiliate"} /><div className="min-w-0"><p className="truncate text-lg font-bold text-slate-900">{res.owner.name ?? res.owner.username ?? res.owner.code}</p><p className="text-sm text-slate-500">{res.type === "affiliate" ? "Marca aliada" : "Usuario"}, código {res.owner.code}</p></div></div>
             <dl className="flex gap-7">{([["Visitas", res.visits], ["Registros", res.count], ["Compraron", res.boughtCount]] as [string, number][]).map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm text-slate-500">{k}</dt><dd className="font-display text-2xl font-extrabold text-slate-900">{num(v)}</dd></div>)}</dl>

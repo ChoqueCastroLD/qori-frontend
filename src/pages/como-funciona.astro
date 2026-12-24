@@ -17,10 +17,11 @@ const proof = [
 ---
 
 <Layout title="Cómo funciona | qori" description="Cómo funcionan los sorteos y bingos de qori: lingotes, tickets, el show en vivo y por qué cualquiera puede comprobar que el resultado es limpio.">
-  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
-    <h1 class="text-4xl font-extrabold leading-[1.05] text-slate-900 sm:text-6xl">Entrar toma un minuto. Confiar, una comprobación.</h1>
+  <div class="wrap max-w-3xl pt-7 sm:pt-12">
+    <h1 class="enter t-display text-slate-900">Cómo funciona</h1>
+    <p class="enter mt-4 text-lg leading-relaxed text-slate-600" style="--i:1">Entrar toma un minuto. Y el resultado no hay que creerlo: se comprueba.</p>
 
-    <section class="mt-14"><h2 class="text-3xl font-extrabold text-slate-900">Participar</h2>
+    <section class="enter mt-12" style="--i:2"><h2 class="t-title text-slate-900">Participar</h2>
       <div class="mt-4 space-y-4 text-[1.0625rem] leading-relaxed text-slate-600">
         <p>Crea tu cuenta con Google o con tu correo y elige un sorteo. Algunos son <strong class="text-slate-900">gratis</strong>; los demás se pagan con <strong class="text-slate-900">lingotes</strong>, tu saldo dentro de qori: 10 lingotes son 1 dólar. Se recargan con PayPal, tarjeta o cripto, y por cada ticket de un sorteo pagado te regalamos un lingote.</p>
         <p>Cada ticket lleva un número único a tu nombre. En los bingos, en vez de tickets tomas tarjetas y puedes elegir tus propios números.</p>
@@ -28,31 +29,31 @@ const proof = [
       </div>
     </section>
 
-    <section class="mt-14"><h2 class="text-3xl font-extrabold text-slate-900">El show</h2>
+    <section class="reveal mt-14"><h2 class="t-title text-slate-900">El show</h2>
       <p class="mt-4 text-[1.0625rem] leading-relaxed text-slate-600">A la hora exacta la página se convierte en un espectáculo que todos ven al mismo tiempo. Los tickets van cayendo en tres rondas:</p>
-      <ul class="mt-6 grid gap-4 sm:grid-cols-3">{["ROCKETS", "BOMBS", "ROULETTE"].map((g) => <li class="card p-5"><Icon name={GAME_ICON[g]} class="h-7 w-7 text-emerald-700" /><h3 class="mt-3 font-sans font-bold text-slate-900">{GAME_LABEL[g]}</h3><p class="mt-1 text-[0.9375rem] leading-relaxed text-slate-600">{GAME_DESC[g]}</p></li>)}</ul>
+      <ol class="rows mt-5">{["ROCKETS", "BOMBS", "ROULETTE"].map((g, i) => <li class="flex items-center gap-4 py-3.5"><span class="nums w-5 shrink-0 text-center font-display text-xl font-extrabold text-emerald-700">{i + 1}</span><div class="min-w-0 flex-1"><h3 class="font-sans font-bold text-slate-900">{GAME_LABEL[g]}</h3><p class="text-[0.9375rem] leading-relaxed text-slate-600">{GAME_DESC[g]}</p></div><Icon name={GAME_ICON[g]} class="h-6 w-6 shrink-0 text-slate-400" /></li>)}</ol>
       <p class="mt-6 text-[1.0625rem] leading-relaxed text-slate-600">El <strong class="text-slate-900">bingo</strong> tiene su propia sala en vivo: se cantan las bolas una a una, tus tarjetas se marcan solas y gana quien llene primero una completa. Abre antes del sorteo, para que busques tu asiento y converses mientras empieza.</p>
-      <a href="/bingo-demo" class="group relative mt-6 block overflow-hidden rounded-3xl bg-slate-900"><img src="/video/final.webp" alt="La sala del bingo: el público celebra y quien ganó está en el podio, con una corona" width="960" height="504" loading="lazy" class="w-full transition duration-500 group-hover:scale-[1.02]" /><span class="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-slate-950/70 to-transparent p-5"><span class="btn btn-gold"><Icon name="play" class="h-4 w-4" /> Probar una partida</span></span></a>
+      <a href="/bingo-demo" class="group relative mt-6 block overflow-hidden rounded-3xl bg-night-950"><img src="/video/final.webp" alt="La sala del bingo: el público celebra y quien ganó está en el podio, con una corona" width="960" height="504" loading="lazy" class="w-full transition-transform duration-700 group-hover:scale-[1.03]" /><span class="absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t from-night-950/80 to-transparent p-5"><span class="btn btn-gold"><Icon name="play" class="h-4 w-4" /> Probar una partida</span></span></a>
     </section>
 
-    <section class="mt-14 scroll-mt-24" id="transparencia"><h2 class="text-3xl font-extrabold text-slate-900">Por qué nadie puede hacer trampa</h2>
+    <section class="reveal mt-14 scroll-mt-24" id="transparencia"><h2 class="t-title text-slate-900">Por qué nadie puede hacer trampa</h2>
       <p class="mt-4 text-[1.0625rem] leading-relaxed text-slate-600">Ni siquiera nosotros. El resultado depende de tres cosas que quedan fijadas por separado, en este orden:</p>
-      <ol class="mt-8 space-y-8">{proof.map(([icon, t, d], i) => <li class="flex gap-5"><span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white"><Icon name={icon} class="h-6 w-6" /></span><div><h3 class="font-display text-xl font-bold text-slate-900">{i + 1}. {t}</h3><p class="mt-1.5 leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
+      <ol class="relative mt-8 space-y-8 before:absolute before:bottom-8 before:left-[1.1875rem] before:top-4 before:w-0.5 before:bg-slate-200">{proof.map(([icon, t, d]) => <li class="reveal relative flex gap-5"><span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white ring-4 ring-white"><Icon name={icon} class="h-5 w-5" /></span><div><h3 class="t-heading text-slate-900">{t}</h3><p class="mt-1.5 leading-relaxed text-slate-600">{d}</p></div></li>)}</ol>
     </section>
   </div>
 
-  {last && <section class="mt-16 bg-slate-900 text-white"><div class="mx-auto max-w-3xl px-4 py-14 sm:px-6"><h2 class="text-3xl font-extrabold">Pruébalo con el último sorteo</h2><p class="mb-8 mt-3 text-lg text-white/75">Esto corre en tu navegador, no en nuestros servidores. El valor de drand se le pide directamente a drand.</p><LiveProof client:visible slug={last.slug} title={last.title} kind={last.kind} /></div></section>}
+  {last && <section class="wrap max-w-3xl pt-14"><h2 class="reveal t-title text-slate-900">Pruébalo con el último sorteo</h2><p class="reveal mb-6 mt-3 text-lg text-slate-600">Esto corre en tu navegador, no en nuestros servidores. El valor de drand se le pide directamente a drand.</p><div class="reveal flex flex-col"><LiveProof client:visible slug={last.slug} title={last.title} kind={last.kind} /></div></section>}
 
-  <div class="mx-auto max-w-3xl px-4 pt-14 sm:px-6">
-    <details class="group rounded-2xl bg-slate-50 p-6"><summary class="flex items-center justify-between gap-4 font-bold text-slate-900">Los detalles técnicos <Icon name="chevron-down" class="h-5 w-5 text-slate-400 transition group-open:rotate-180" /></summary>
-      <div class="mt-4 space-y-3 text-[0.9375rem] leading-relaxed text-slate-600">
-        <p><code class="rounded bg-white px-1.5 py-0.5">compromiso = sha256(semilla)</code><br /><code class="rounded bg-white px-1.5 py-0.5">raíz = sha256("número:dueño|número:dueño|…")</code><br /><code class="rounded bg-white px-1.5 py-0.5">resultado = HMAC-SHA256(semilla, "ronda:valor:raíz")</code></p>
+  <div class="wrap max-w-3xl pt-12">
+    <details class="unfold group border-y border-slate-200"><summary class="flex min-h-16 items-center justify-between gap-4 font-bold text-slate-900">Los detalles técnicos <Icon name="chevron-down" class="h-5 w-5 shrink-0 text-slate-500 transition-transform duration-300 group-open:rotate-180" /></summary>
+      <div class="space-y-3 pb-6 text-[0.9375rem] leading-relaxed text-slate-600">
+        <p class="space-y-1.5"><code class="block w-fit max-w-full break-all rounded-md bg-slate-100 px-2 py-1 text-slate-800">compromiso = sha256(semilla)</code><code class="block w-fit max-w-full break-all rounded-md bg-slate-100 px-2 py-1 text-slate-800">raíz = sha256("número:dueño|número:dueño|…")</code><code class="block w-fit max-w-full break-all rounded-md bg-slate-100 px-2 py-1 text-slate-800">resultado = HMAC-SHA256(semilla, "ronda:valor:raíz")</code></p>
         <p>Ese resultado alimenta un generador determinista (sfc32) del que salen todas las eliminaciones del show o el orden de las 75 bolas. La ronda de drand es la primera que se emite después de sellar la lista (cadena <code class="break-all">8990e7a9…b2ce</code>, una cada 30 segundos).</p>
-        <p>El código es abierto: <a href="https://github.com/ChoqueCastroLD/qori-api/blob/main/docs/FAIRNESS.md" rel="noopener" target="_blank" class="font-bold text-emerald-800 hover:underline">especificación y algoritmo en GitHub</a>.</p>
+        <p>El código es abierto: <a href="https://github.com/ChoqueCastroLD/qori-api/blob/main/docs/FAIRNESS.md" rel="noopener" target="_blank" class="link">especificación y algoritmo en GitHub</a>.</p>
       </div>
     </details>
-    <h2 class="mb-6 mt-16 text-3xl font-extrabold text-slate-900">Preguntas frecuentes</h2>
-    <Faq items={FAQS} />
+    <h2 class="reveal t-title mb-5 mt-16 text-slate-900">Preguntas frecuentes</h2>
+    <div class="reveal"><Faq items={FAQS} /></div>
     <a href="/sorteos" class="btn btn-lg btn-primary mt-10">Ver sorteos abiertos</a>
   </div>
 </Layout>

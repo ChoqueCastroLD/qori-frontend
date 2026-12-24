@@ -14,12 +14,21 @@ function countUp(el: HTMLElement) {
   // Its final width from the start: nothing around it moves while it counts.
   el.style.display = "inline-block"; el.style.minWidth = `${el.getBoundingClientRect().width}px`;
   const t0 = performance.now(), ms = 900 + Math.min(600, to * 4);
+  let done = false;
+  // Whatever happens to the frames (a hidden tab, a busy phone), it ends on the
+  // number the server wrote.
+  const finish = () => { done = true; el.textContent = text; };
   const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 4)));
-    el.textContent = text.replace(m[0], k === 1 ? m[0] : fmt.format(v));
-    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+    if (done) return;
+    const k = Math.min(1, (now - t0) / ms);
+    if (k === 1 || !el.isConnected) return finish();
+    el.textContent = text.replace(m[0], fmt.format(Math.round(to * (1 - Math.pow(1 - k, 4)))));
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+  window.setTimeout(finish, ms + 250);
+  addEventListener("pagehide", finish, { once: true });
+  document.addEventListener("astro:before-swap", finish, { once: true });
 }
 
 /** Call after every page arrives. */
