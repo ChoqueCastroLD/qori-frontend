@@ -81,7 +81,7 @@ export default function Recharge() {
             {packs.length === 0 ? Array.from({ length: 7 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />) : packs.map((p) => {
               const on = sel === p.amountUsd;
               return (
-                <button key={p.amountUsd} type="button" role="radio" aria-checked={on} onClick={() => { setSel(p.amountUsd); setManual(null); }} className={`relative rounded-2xl border-2 px-4 py-4 text-left transition ${on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                <button key={p.amountUsd} type="button" role="radio" aria-checked={on} onClick={() => { setSel(p.amountUsd); setManual(null); }} className={`relative rounded-2xl border-2 px-4 py-4 text-left transition max-sm:last:odd:col-span-2 ${on ? "border-emerald-600 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
                   {promo && p.bonus > 0 && <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-700 px-2.5 py-0.5 text-[0.6875rem] font-bold text-white">El doble</span>}
                   <span className="block font-display text-2xl font-extrabold text-slate-900">{usd(p.amountUsd)}</span>
                   <Lingotes n={p.total} className="mt-1 font-semibold text-emerald-800" />
@@ -117,7 +117,7 @@ export default function Recharge() {
             <div className="relative flex h-38 flex-col justify-center px-6"><span className="perforation absolute inset-x-4 top-0" aria-hidden="true" />
               {err && <p role="alert" className="mb-2 text-sm font-medium text-red-700">{err}</p>}
               <button type="button" onClick={pay} disabled={busy || !pack || !!manual} className="btn btn-lg btn-primary w-full">{busy ? "Abriendo el pago" : `Pagar ${usd(sel)}`}</button>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500"><Icon name="lock" className="h-3.5 w-3.5 shrink-0" /> Pagas en {method === "PAYPAL" ? "PayPal" : "la pasarela cripto"}. No vemos los datos de tu tarjeta.</p>
+              <p className="mt-3 text-center text-xs text-balance text-slate-500"><Icon name="lock" className="mr-1 inline h-3.5 w-3.5 align-[-0.15em]" />{method === "PAYPAL" ? "Pagas en PayPal. No vemos los datos de tu tarjeta." : "Pagas en la pasarela cripto, desde tu billetera."}</p>
             </div>
           </div></div>
           <p className="mt-5 px-1 text-sm leading-relaxed text-slate-500">Los lingotes sirven para participar y no se retiran en efectivo. Si un sorteo se cancela, vuelven a tu saldo. {num(100)} lingotes equivalen a {lingotesToUsd(100)}.</p>

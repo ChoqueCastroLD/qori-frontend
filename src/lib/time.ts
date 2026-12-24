@@ -36,9 +36,11 @@ export function timeLeft(iso: string | null, now = serverNow()): string {
 }
 
 type When = string | number | Date;
-/** In the visitor's own time zone (client side). */
+/** In the visitor's own time zone (client side). Node and each browser put
+ * different spaces around "p. m."; ours are the same everywhere and never let
+ * a line break inside the hour. */
 export const localDate = (d: When, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }): string =>
-  new Intl.DateTimeFormat("es-PE", { hour12: true, ...opts }).format(new Date(d));
+  new Intl.DateTimeFormat("es-PE", { hour12: true, ...opts }).format(new Date(d)).replace(/\s/g, " ").replace(/ ([ap])\. ?m\./g, "\u00a0$1.\u00a0m.");
 /** In Peru time (server side, where the visitor's zone is unknown). */
 export const limaDate = (d: When, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }): string =>
   localDate(d, { timeZone: "America/Lima", ...opts });
