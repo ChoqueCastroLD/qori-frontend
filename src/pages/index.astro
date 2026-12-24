@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Icon from "../components/Icon.astro";
 import RaffleCard from "../components/RaffleCard.astro";
 import RaffleImage from "../components/RaffleImage.astro";
+import HallTeaser from "../components/HallTeaser.astro";
 import Avatar from "../components/ui/Avatar.astro";
 import Lingotes from "../components/ui/Lingotes.astro";
 import Usd from "../components/ui/Usd.astro";
@@ -41,6 +42,7 @@ const lastDraw = drawn.find((r) => !r.legacy);
 const winners = drawn.flatMap((r) => r.winners.map((w) => ({ r, w }))).slice(0, 14);
 const totals = { raffles: drawn.length, winners: drawn.reduce((s, r) => s + r.winners.length, 0), usd: drawn.reduce((s, r) => s + r.prizeValue, 0) };
 const heroHref = hero ? raffleHref(hero) : "/sorteos";
+const nextBingo = open.find((r) => r.kind === "BINGO") ?? null;
 
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "Organization", name: "qori", url: "https://qori.cc", logo: "https://qori.cc/icons/icon-512.png", email: "support@qori.cc" },
@@ -154,6 +156,8 @@ const steps = [
       </ul>
     </section>
   )}
+
+  <HallTeaser next={nextBingo} />
 
   <section class="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
     <h2 class="text-3xl font-extrabold text-slate-900">Así funciona</h2>

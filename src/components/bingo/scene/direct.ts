@@ -18,6 +18,8 @@ export interface Cue {
   focus: Vector3; lift: number; mine: boolean;
   /** 0 to 1: how close somebody is (3, 2, 1 missing). */
   tension: number;
+  /** 0 to 1: how few people there are. The camera comes closer. */
+  cosy: number;
 }
 const BASE = shot();
 
@@ -29,9 +31,11 @@ export function glance(now: Now, cue: Cue): number {
 
 export function direct(out: Shot, now: Now, cue: Cue): void {
   Object.assign(out, BASE);
+  const near = 1 - 0.1 * cue.cosy;
+  out.dist *= near;
   if (!cue.drift || now.calm) return;
   const a = now.amb;
-  if (now.stage === "lobby") { out.y = 3.1; out.dist = 13.4; out.phi = 0.19; out.theta = 0.32 * Math.sin(a * 0.08); return; }
+  if (now.stage === "lobby") { out.y = 3.1; out.dist = 13.4 * near; out.phi = 0.19; out.theta = 0.32 * Math.sin(a * 0.08); return; }
   if (now.party >= 0) {
     // Wide while the spots search, then in on the winners and a slow orbit for as long as the party lasts.
     const wide = ramp(0, 600, now.party) * (1 - cue.lift), w = cue.lift;
@@ -43,13 +47,13 @@ export function direct(out: Shot, now: Now, cue: Cue): void {
   if (now.entrance < 1) {
     // A crane shot: from high over the right wing of the crowd, round and down to the machine as the lights come on.
     const u = inOut(now.entrance / 0.84);
-    out.theta = lerp(0.85, 0, u) - Math.sin(u * Math.PI) * 0.25; out.phi = lerp(0.62, BASE.phi, u); out.dist = lerp(15.5, BASE.dist, u); out.y = lerp(2.4, BASE.y, u);
+    out.theta = lerp(0.85, 0, u) - Math.sin(u * Math.PI) * 0.25; out.phi = lerp(0.62, BASE.phi, u); out.dist = lerp(15.5, BASE.dist * near, u); out.y = lerp(2.4, BASE.y, u);
     return;
   }
   // A game in play: the faintest sway, a push in as the ball shows itself.
   const push = now.t < REVEAL.end ? ramp(300, REVEAL.letter, now.t) * (1 - ramp(REVEAL.call, REVEAL.end, now.t)) : 0, g = glance(now, cue);
   out.theta = 0.1 * Math.sin(a * 0.13); out.phi = BASE.phi + 0.014 * Math.sin(a * 0.19);
-  out.dist = BASE.dist * (1 - 0.06 * push - 0.035 * cue.tension); out.y = BASE.y + 0.15 * push;
+  out.dist = BASE.dist * near * (1 - 0.06 * push - 0.035 * cue.tension); out.y = BASE.y + 0.15 * push;
   if (g > 0 && cue.leader) {
     const L = cue.leader;
     // The camera stays on its side of the machine: it turns a little their way and the lens does the rest.

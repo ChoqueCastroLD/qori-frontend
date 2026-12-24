@@ -39,9 +39,11 @@ export function momentsOf(o: { balls: number[]; at: string; had: number; before:
   return list;
 }
 export const startMoment = (at: string, players: number, total: number): Moment => ({ id: "start", at, kind: "start", text: `Empieza el bingo: ${players} ${players === 1 ? "jugador" : "jugadores"} y ${cards(total)}` });
-export function endMoment(at: string, winners: BingoWinner[]): Moment {
-  const cents = Math.round((winners[0]?.shareUsd ?? 0) * 100), prize = cents ? ` ${winners.length > 1 ? "Se reparten" : "Se lleva"} ${usd(cents)}${winners.length > 1 ? " cada uno" : ""}.` : "";
-  return { id: "end", at, kind: "bingo", text: `Bingo de ${names(winners)}.${prize}`, userIds: winners.map((w) => w.userId).filter((x): x is string => !!x) };
+export function endMoment(at: string, winners: BingoWinner[], meId: string | null): Moment {
+  const cents = Math.round((winners[0]?.shareUsd ?? 0) * 100), tie = winners.length > 1, others = winners.filter((w) => !w.userId || w.userId !== meId), won = others.length < winners.length;
+  const prize = !cents ? "" : tie ? ` Se reparten ${usd(cents)} cada uno.` : won ? "" : ` Se lleva ${usd(cents)}.`;
+  const who = !won ? `Bingo de ${names(winners)}.` : tie ? `Bingo tuyo y de ${names(others)}.` : `Bingo. Ganaste${cents ? ` ${usd(cents)}` : ""}.`;
+  return { id: "end", at, kind: "bingo", text: who + prize, userIds: winners.map((w) => w.userId).filter((x): x is string => !!x) };
 }
 /** Somebody got in while we wait. Never how many cards: on paid ones it's not told. */
 export const joinMoment = (at: string, who: Participant[]): Moment => ({ id: `j-${who.map((p) => p.userId).join()}`.slice(0, 120), at, kind: "join", text: `${names(who)} ${who.length === 1 ? "tomó asiento" : "tomaron asiento"}`, userIds: who.map((p) => p.userId) });
@@ -61,7 +63,7 @@ export function useMoments(o: { key: string; balls: number[]; scene: Scene | nul
     }
     if (was.lobby && !o.lobby) fresh.push(startMoment(at, o.scene.players.length, o.totalCards));
     for (let i = was.balls; i < n; i++) fresh.push(...momentsOf({ balls: o.balls.slice(0, i + 1), at, had: o.had[o.balls[i]] ?? 0, before: i === was.balls ? was.scene : null, after: o.scene }));
-    if (o.winners.length && !was.ended) fresh.push(endMoment(at, o.winners));
+    if (o.winners.length && !was.ended) fresh.push(endMoment(at, o.winners, o.scene.meId));
     if (fresh.length) set((l) => [...l, ...fresh].slice(-120));
   }, [o.key, o.balls.length, o.scene?.players, o.lobby, o.winners.length]);
   return list;

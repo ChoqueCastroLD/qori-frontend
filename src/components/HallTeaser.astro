@@ -1,0 +1,43 @@
+---
+// The bingo hall on the home page: seeing it says more than any text. A silent
+// loop that is only downloaded when somebody gets here.
+import Icon from "./Icon.astro";
+interface Props { /** The next bingo open, if any. */ next?: { slug: string; title: string; ticketPrice: number } | null; }
+const { next } = Astro.props;
+---
+<section class="relative mt-20 overflow-hidden bg-[#060a1a] text-white" data-hall>
+  <div class="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[72%]">
+    <video class="aspect-video h-full w-full object-cover" width="1280" height="720" data-poster="/video/sala.webp" muted loop playsinline preload="none" aria-label="La sala del bingo: el público en las gradas, la máquina con las bolas y una bola que se revela"><source src="/video/sala.webm" type="video/webm" /><source src="/video/sala.mp4" type="video/mp4" /></video>
+    <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,#060a1a_0%,transparent_34%)] lg:bg-[linear-gradient(to_right,#060a1a_0%,rgb(6_10_26/.72)_24%,transparent_50%)]"></div>
+    <button type="button" aria-label="Pausar el video" class="absolute right-3 top-3 hidden h-11 w-11 items-center justify-center rounded-full bg-slate-950/60 text-white transition hover:bg-slate-950/85 data-on:flex lg:bottom-5 lg:right-5 lg:top-auto [&[data-paused]>:first-child]:hidden [&:not([data-paused])>:last-child]:hidden"><Icon name="pause" class="h-5 w-5" /><Icon name="play" class="h-5 w-5" /></button>
+  </div>
+  <div class="relative mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:flex lg:min-h-[35rem] lg:items-center lg:py-20">
+    <div class="-mt-6 max-w-md sm:-mt-10 lg:mt-0">
+      <h2 class="text-4xl font-extrabold leading-[1.04] sm:text-5xl">El bingo se vive en la sala</h2>
+      <p class="mt-4 text-lg leading-relaxed text-white/80">Tienes tu asiento entre todos. Cada bola se canta en voz alta, adivinas la letra que viene y lo que escribes en el chat aparece sobre tu cabeza.</p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="/bingo-demo" class="btn btn-lg btn-gold"><Icon name="play" class="h-4.5 w-4.5" /> Probar una partida</a>
+        {next && <a href={`/sorteos/${next.slug}`} class="btn btn-lg bg-white/12 text-white hover:bg-white/20">{next.ticketPrice === 0 ? "Entrar gratis al próximo" : "Ver el próximo bingo"}</a>}
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  // It plays while it's in sight, never for whoever asked for less data or less
+  // movement, and it can be stopped.
+  document.addEventListener("astro:page-load", () => {
+    for (const box of document.querySelectorAll<HTMLElement>("[data-hall]")) {
+      const video = box.querySelector("video")!, button = box.querySelector("button")!;
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator as any).connection?.saveData;
+      let stopped = calm;
+      const show = () => { button.toggleAttribute("data-paused", video.paused); button.ariaLabel = video.paused ? "Reproducir el video" : "Pausar el video"; };
+      button.toggleAttribute("data-on", true); show();
+      video.addEventListener("play", show); video.addEventListener("pause", show);
+      button.addEventListener("click", () => { stopped = !video.paused; if (stopped) video.pause(); else void video.play().catch(() => {}); });
+      // The still picture, when they are getting close.
+      const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { video.poster = video.dataset.poster!; near.disconnect(); } }, { rootMargin: "700px" });
+      near.observe(video);
+      new IntersectionObserver(([e]) => { if (!e.isIntersecting) video.pause(); else if (!stopped) void video.play().catch(() => {}); }, { threshold: 0.35 }).observe(video);
+    }
+  });
+</script>

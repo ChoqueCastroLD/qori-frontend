@@ -60,7 +60,7 @@ export function useTape(game: Game, o: TapeOptions): { room: Room; /** The momen
     const memo: Moment[][] = [], scene = (k: number) => ({ players: frame(k).players, meId: o.meId });
     return (i: number) => (memo[i] ??= momentsOf({ balls: upTo(i + 1), at: iso(out(i) + REVEAL.call * scale), had: perNumber[game.balls[i]] ?? 0, before: scene(i), after: scene(i + 1) }));
   }, [game, o.meId]);
-  const moments = useMemo(() => waiting ? [] : [startMoment(iso(before), game.players.length, game.cards.length), ...Array.from({ length: n }, (_, i) => told(i)).flat(), ...(finished ? [endMoment(iso(end), o.winners)] : [])], [told, n, finished, waiting]);
+  const moments = useMemo(() => waiting ? [] : [startMoment(iso(before), game.players.length, game.cards.length), ...Array.from({ length: n }, (_, i) => told(i)).flat(), ...(finished ? [endMoment(iso(end), o.winners, o.meId)] : [])], [told, n, finished, waiting]);
 
   const guess = useGuess({ slug: null, pulse: read, now, fake: o.votes, meId: o.meId });
   const act = (fn: () => void) => () => { fn(); redraw((x) => x + 1); };

@@ -10,8 +10,8 @@ import { RIG } from "./stage";
 import { DISPLAY, type Fonts } from "./text";
 
 const SWAGS = 8, PER_SWAG = 13, BATS = 16;
-/** Either side of the machine, at the back of the stage. */
-const SIDES: [number, number][] = [[-3.6, -2.4], [3.6, -2.4]];
+/** Either side of the machine, close behind it: further out they would hide the best seats, the visitor's among them. */
+const SIDES: [number, number][] = [[-2.3, -3.5], [2.3, -3.5]];
 
 const BULB_V = /* glsl */ `${LIGHT} attribute vec3 aCol; attribute float aSeed; varying vec3 vCol;
 void main() {
