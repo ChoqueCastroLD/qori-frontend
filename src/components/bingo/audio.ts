@@ -38,16 +38,18 @@ export function wire(ctx: BaseAudioContext): Mixer {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return { ctx, master, voice, out, music, duck, noise };
 }
+const wake = () => { const ctx = mix?.ctx as AudioContext | undefined; if (ctx && ctx.state !== "running" && !document.hidden) void ctx.resume().catch(() => {}); };
 /** Call from a tap: turns the sound on. */
 export function unlock(): void {
   try {
     if (!mix) {
       mix = wire(new (window.AudioContext ?? (window as any).webkitAudioContext)());
       // A hidden tab only wakes up once a second: enough for the voice, not for a band.
-      document.addEventListener("visibilitychange", () => setBand());
+      document.addEventListener("visibilitychange", () => { wake(); setBand(); });
+      // A phone call puts the sound to sleep, and some iPhones only wake it up on a tap.
+      document.addEventListener("pointerdown", wake);
     }
-    const ctx = mix.ctx as AudioContext;
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    wake();
     muted = false; level(); setBand();
     for (const l of ["b", "i", "n", "g", "o"]) void clip(l);
   } catch { /* no audio here */ }

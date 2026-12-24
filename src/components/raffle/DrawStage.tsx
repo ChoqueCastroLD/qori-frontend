@@ -112,7 +112,7 @@ export default function DrawStage(p: Props) {
       <Countdown to={p.closesAt} />
       <p className="mt-4 text-sm text-slate-600 first-letter:uppercase">{now ? localDate(p.closesAt) : "\u00a0"}</p>
       {left <= 300_000 && <p className="mt-3 rounded-xl bg-gold-50 px-3.5 py-2.5 text-sm font-semibold text-gold-800">Falta muy poco. Deja esta página abierta.</p>}
-      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className={`btn mt-4 w-full ${left <= 900_000 ? "btn-primary" : "btn-line"}`}><Icon name="users" className="h-4.5 w-4.5" /> {left <= 900_000 ? "Entrar a la sala" : "Ver la sala"}</a>}
+      {p.kind === "BINGO" && <a href={`/bingo/${p.slug}`} className={`btn mt-4 w-full ${left <= 900_000 ? "btn-dark" : "btn-line"}`}><Icon name="users" className="h-4.5 w-4.5" /> {left <= 900_000 ? "Entrar a la sala" : "Ver la sala"}</a>}
     </div>
   );
 }
