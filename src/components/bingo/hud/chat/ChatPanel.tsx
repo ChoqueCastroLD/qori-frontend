@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Icon from "../../../Icon";
 import { num } from "../../../../lib/format";
 import { useUi } from "../ctx";
+import { ordinal } from "../kit";
 import { placeText, Race } from "../People";
 import Feed from "./Feed";
 import Write, { Phrases, Reactions } from "./Write";
@@ -42,7 +43,7 @@ export function ChatColumn() {
   return (
     <div className="hall-panel flex min-h-0 flex-1 flex-col rounded-tl-3xl">
       <div role="tablist" className="flex shrink-0 gap-1 p-1.5">
-        {([["chat", chat.closed ? "Lo que se dijo" : "Chat en vivo"], ["players", racing ? placeText(game.place, room.players.length) : `${num(room.players.length)} en la sala`]] as const).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="nums min-h-10 flex-1 truncate rounded-full px-3 text-sm font-bold text-white/75 transition hover:text-white aria-selected:bg-white/12 aria-selected:text-white">{label}</button>)}
+        {([["chat", l.low ? "Chat" : chat.closed ? "Lo que se dijo" : "Chat en vivo"], ["players", !racing ? `${num(room.players.length)} en la sala` : l.low && game.place ? `Vas ${ordinal(game.place)}` : placeText(game.place, room.players.length)]] as const).map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="nums min-h-10 flex-1 truncate rounded-full px-3 text-sm font-bold text-white/75 transition hover:text-white aria-selected:bg-white/12 aria-selected:text-white">{label}</button>)}
       </div>
       {tab === "players" ? <Race /> : (
         <>

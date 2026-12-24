@@ -44,8 +44,9 @@ export function myEnding(o: { won: boolean; cards: number; best: number[] | null
 
 /** The big "Bingo" over the party: who won and what, once the hall has crowned them. */
 export default function Finale() {
-  const { room, game, open } = useUi(), { winners } = room, tie = winners.length > 1, cents = Math.round((winners[0]?.shareUsd ?? 0) * 100);
+  const { room, game, open, l } = useUi(), { winners } = room, tie = winners.length > 1, cents = Math.round((winners[0]?.shareUsd ?? 0) * 100);
   const mine = myEnding({ won: game.won, cards: room.cards.length, best: game.cards[0]?.missing ?? null });
+  const snug = l.low ? "px-2 text-sm" : "";
   return (
     <section aria-label="Resultado" className="hall-third px-4 pb-4 pt-3 text-center" data-won={game.won || undefined}>
       <p aria-hidden="true" className="flex justify-center gap-1.5">{LETTERS.map((L, i) => <span key={L} className="hall-letter-in" style={{ animationDelay: `${i * 90}ms` }}><Tile letter={L} size={46} /></span>)}</p>
@@ -60,8 +61,8 @@ export default function Finale() {
       </div>
       <p className="mt-2 text-sm leading-snug text-white/80">{mine ?? (game.won ? "La sala entera te está aplaudiendo." : `Con la bola ${num(room.balls.length)}, entre ${count(room.totalCards, "tarjeta")}.`)}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => open("result")} className="btn btn-gold"><Icon name="trophy" className="h-4.5 w-4.5" /> {game.won ? "Ver mi premio" : "Ver el resultado"}</button>
-        <PhotoButton className="btn border border-white/25 text-white hover:bg-white/10" />
+        <button type="button" onClick={() => open("result")} className={`btn btn-gold ${snug}`}><Icon name="trophy" className="h-4.5 w-4.5" /> {game.won ? "Ver mi premio" : "Ver el resultado"}</button>
+        <PhotoButton className={`btn border border-white/25 text-white hover:bg-white/10 ${snug}`} />
       </div>
     </section>
   );

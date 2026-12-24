@@ -32,7 +32,7 @@ function onArrows(e: KeyboardEvent<HTMLDivElement>) {
  * stamp; whoever doesn't tap loses nothing, it stamps itself with the next ball.
  */
 export default function PlayCard({ item, best, lone }: { item: Ranked; /** The closest of several. */ best?: boolean; /** Not mine to play: the card that won. */ lone?: { drawn: Set<number>; last: number | null } }) {
-  const { room, game, stamps } = useUi(), { card, missing } = item, cols = columnsOf(card);
+  const { room, game, stamps, fit } = useUi(), { card, missing } = item, cols = columnsOf(card);
   const over = room.status === "finished" || !!lone, drawn = lone?.drawn ?? game.drawn, playing = room.status === "drawing" && !lone;
   // Being shown right now, or the last one called: the one whose ink is still wet.
   const wet = lone ? lone.last : room.ball && (room.phase === "number" || room.phase === "call") ? room.ball.number : room.phase === null ? (room.balls.at(-1) ?? null) : null;
@@ -46,7 +46,7 @@ export default function PlayCard({ item, best, lone }: { item: Ranked; /** The c
       {/* While a number asks for its stamp, the whole header says what to do. */}
       {ask !== null ? <p key={ask} className="hall-pop mb-1 flex h-6 items-center justify-center truncate rounded-full bg-slate-900 px-2.5 text-[0.8125rem] font-bold text-gold-300">Toca el {ask} o se marca sola</p> : (
         <div className="flex h-7 items-center justify-between gap-2 px-0.5 pb-1">
-          <p className="flex min-w-0 items-center gap-1 truncate text-[0.8125rem] font-bold text-slate-600">Tarjeta {card.seq}{best && <span className="flex items-center gap-0.5 rounded-full bg-slate-900 px-1.5 py-px text-[0.6875rem] font-bold text-gold-300"><Icon name="star" className="h-2.5 w-2.5" />{!hot && "mejor"}</span>}</p>
+          <p className="flex min-w-0 items-center gap-1 truncate text-[0.8125rem] font-bold text-slate-600">{hot && fit.cardW < 260 ? "" : "Tarjeta "}{card.seq}{best && <span className="flex items-center gap-0.5 rounded-full bg-slate-900 px-1.5 py-px text-[0.6875rem] font-bold text-gold-300"><Icon name="star" className="h-2.5 w-2.5" />{!hot && "mejor"}</span>}</p>
           <p className={`nums flex shrink-0 items-center gap-1 font-display text-[0.9375rem] font-extrabold ${full ? "text-emerald-700" : hot ? "text-[#a04a00]" : "text-slate-800"}`}>{hot && <Icon name="fire" className="h-4 w-4 shrink-0" />}{leftText(missing, over)}</p>
         </div>
       )}

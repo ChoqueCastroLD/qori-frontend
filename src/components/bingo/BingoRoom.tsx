@@ -85,7 +85,7 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
 
   const draft = useMemo(() => ({ text, set: setText, input }), [text]);
   const ui: HallUi = { room, chat, reactions, hall, flat, l, fit, insets, prefs, setPrefs, game, stamps, myName, panel, open, talking, talk, draft, pick, mention, react, say, intro, scrub, setScrub, backHref, onReplay };
-  const vars = { "--cardw": `${fit.cardW}px`, "--ch": `${fit.cellH}px` } as CSSProperties;
+  const vars = { "--cardw": `${fit.cardW}px`, "--ch": `${fit.cellH}px`, "--free-l": `${insets.left}px`, "--free-r": `${insets.right}px` } as CSSProperties;
   const tag = over ? "Ya terminó" : room.mode === "demo" ? "Demostración" : room.mode === "replay" ? "Repetición" : room.status === "lobby" ? "Antes de empezar" : "En vivo";
 
   return (
@@ -96,7 +96,7 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
           <Bubbles />
           <div className="pointer-events-none absolute z-10" style={{ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }}>{intro && <TitleCard />}</div>
           <TopBar ref={top} sound={sound} onSound={soundOn} />
-          {toast && <p key={toast.id} role="status" className="hall-toast" style={{ top: insets.top + (l.kind === "stack" ? 40 : 4) }}>{toast.text}</p>}
+          {toast && <p key={toast.id} role="status" className="hall-toast" style={{ top: insets.top + (l.kind === "stack" && l.h >= 700 ? 40 : 4) /* short phones: over the sign, not over the ball */ }}>{toast.text}</p>}
           {l.kind === "stack" ? <Stack solid={bottom} banner={banner} unread={unread} onSound={() => setSound(true)} /> : <Sides left={left} right={right} solid={bottom} banner={banner} onSound={() => setSound(true)} />}
           <Announcer />
           <BallBoard /><PlayersSheet /><CardsSheet /><Result /><Options onSound={() => setSound(true)} />

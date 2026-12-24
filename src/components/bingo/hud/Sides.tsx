@@ -28,9 +28,11 @@ export default function Sides({ left, right, solid, banner, onSound }: { left: R
       )}
       <aside ref={right} aria-label="Chat y jugadores" className="absolute bottom-0 right-0 z-20 flex flex-col pr-[env(safe-area-inset-right)]" style={{ top: insets.top + (l.low ? 0 : 8), width: fit.right * z }}><div className="flex min-h-0 flex-1 flex-col" style={{ zoom: z }}><ChatColumn /></div></aside>
       <div className="pointer-events-none absolute bottom-0 z-20 flex flex-col items-center px-3" style={{ left: cards ? fit.left * z : 0, right: fit.right * z }}>
-        {!big && !intro && <div className="pointer-events-auto mb-2 w-full max-w-[30rem] empty:hidden" style={{ zoom: z }}><LowerThird /></div>}
+        {!l.low && !big && !intro && <div className="pointer-events-auto mb-2 w-full max-w-[30rem] empty:hidden" style={{ zoom: z }}><LowerThird /></div>}
         <div ref={solid} style={{ zoom: z }} className="pointer-events-auto flex w-full max-w-[30rem] flex-col gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {big}
+          {/* Lying down there's so little height that the show has to be framed over this too. Always the same place, so the camera stays put. */}
+          {l.low && !big && !intro && room.status === "drawing" && <div className="flex min-h-[4.75rem] flex-col justify-end"><LowerThird /></div>}
           {!cards && room.status === "drawing" && !l.low && <p className="mx-auto flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1.5 text-sm font-semibold text-white/85"><Icon name="eye" className="h-4 w-4" />Miras sin tarjeta. Entre {count(room.totalCards, "tarjeta")}, gana la primera que se llene.</p>}
           {room.tape && <TapeBar />}
         </div>
