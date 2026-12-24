@@ -26,7 +26,7 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall {
     setInsets: () => {}, say: () => {}, react: () => {}, wave: () => {}, cheer: () => {},
     highlight: (id) => s.setHighlight(id),
     follow: (id, el) => { pins.set(el, id); return () => { pins.delete(el); }; },
-    setDrift: (on) => s.setAutoCamera(on),
+    setDrift: (on) => s.setAutoCamera(on), photo: async () => null,
     dispose: () => { cancelAnimationFrame(raf); s.dispose(); },
   };
 }
