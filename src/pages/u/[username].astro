@@ -9,7 +9,7 @@ import { num, units } from "../../lib/format";
 import { ago, limaDate } from "../../lib/time";
 import { img } from "../../lib/img";
 
-interface Item { type: string; at: string; quantity?: number; data?: { from?: string | null; to?: string }; raffle?: { slug: string; title: string; image: string | null; kind: string }; }
+interface Item { type: string; at: string; quantity?: number | null; data?: { from?: string | null; to?: string }; raffle?: { slug: string; title: string; image: string | null; kind: string }; }
 interface Data { profile: { username: string; nickname: string | null; avatarUrl: string | null; country: string | null; createdAt: string; ticketsTotal: number; winsCount: number; suertudo: boolean }; feed: Item[]; }
 const { data, down } = await ssr<Data>(`/u/${encodeURIComponent(Astro.params.username ?? "")}`);
 if (!data) Astro.response.status = down ? 503 : 404;
@@ -36,7 +36,7 @@ const feed = (data?.feed ?? []).filter((f) => f.raffle);
       {feed.length === 0 ? <p class="mt-4 text-slate-600">Todavía no participa en ningún sorteo.</p> : (
         <ul class="mt-4 divide-y divide-slate-200">{feed.map((f) => (
           <li class="flex items-center gap-4 py-3.5"><img src={img(f.raffle!.image, 160)} alt="" width="72" height="48" loading="lazy" class="h-12 w-18 shrink-0 rounded-lg object-cover" />
-            <p class="min-w-0 flex-1 leading-snug text-slate-600">{f.type === "win" ? <strong class="text-gold-800">Ganó</strong> : `Tomó ${units(f.quantity!, f.raffle!.kind)} de`} <a href={`/sorteos/${f.raffle!.slug}`} class="font-bold text-slate-900 hover:underline">{f.raffle!.title}</a></p>
+            <p class="min-w-0 flex-1 leading-snug text-slate-600">{f.type === "win" ? <strong class="text-gold-800">Ganó</strong> : f.quantity == null ? "Participa en" : `Tomó ${units(f.quantity, f.raffle!.kind)} de`} <a href={`/sorteos/${f.raffle!.slug}`} class="font-bold text-slate-900 hover:underline">{f.raffle!.title}</a></p>
             {f.type === "win" && <Icon name="trophy" class="h-6 w-6 shrink-0 text-gold-500" />}<time datetime={f.at} class="shrink-0 text-sm text-slate-500">{ago(f.at)}</time></li>
         ))}</ul>
       )}

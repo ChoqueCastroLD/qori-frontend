@@ -12,14 +12,13 @@ for (const [mine, theirs] of [["src/lib/fair/show.ts", "src/show.ts"], ["src/lib
   report(readFileSync(mine, "utf8").endsWith(readFileSync(`${api}/${theirs}`, "utf8")), `${mine} <-> ${theirs}`);
 }
 
-const { generateShowV2, generateShowV3 } = await import(`${api}/src/show.ts`);
+const { generateShowFor } = await import(`${api}/src/show.ts`);
 const { stageMs, showDurationMs } = await import(`${api}/src/lib/showTiming.ts`);
 const { stagePlan, timelineOf } = await import(resolve("src/components/show/timeline.ts"));
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 let shows = 0, off = 0;
-for (const N of [1, 2, 3, 5, 9, 16, 20, 33, 77, 250, 900]) for (const W of [1, 3, 12]) for (const gen of [generateShowV2, generateShowV3]) for (let k = 0; k < 4; k++) {
-  if (gen === generateShowV2 && N < 20) continue;
-  const show = gen({ digest: await hex(`${N}/${W}/${k}`), ticketCount: N, winnersCount: W, games: ["ROCKETS", "BOMBS", "ROULETTE"], finale: "ROULETTE" });
+for (const N of [1, 2, 3, 5, 9, 16, 19, 20, 33, 77, 250, 900]) for (const W of [1, 3, 12]) for (const version of [1, 2, 3]) for (let k = 0; k < 4; k++) {
+  const show = generateShowFor(version, { digest: await hex(`${N}/${W}/${k}`), ticketCount: N, winnersCount: W, games: ["ROCKETS", "BOMBS", "ROULETTE"], finale: "ROULETTE" });
   shows++;
   if (show.stages.some((s) => Math.abs(stagePlan(s).ms - stageMs(s)) > 0.001 || stagePlan(s).elims.length !== s.eliminated.length)) off++;
   else if (Math.abs(showDurationMs(show) - 1500 - timelineOf(show.stages).ms) > 0.001) off++;

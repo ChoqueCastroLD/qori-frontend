@@ -141,7 +141,7 @@ function Wallet({ me }: { me: Me }) {
   if (wallet.state === "loading" || topups.state === "loading") return <Wait />;
   if (wallet.state === "error" || topups.state === "error" || !wallet.data || !topups.data) return <Failed retry={() => { wallet.reload(); topups.reload(); }} />;
   // Checkouts that never finished are noise unless they are recent.
-  const tops = topups.data.topups.filter((t) => t.status === "PAID" || t.status === "REFUNDED" || Date.now() - new Date(t.createdAt).getTime() < 7 * 86_400_000);
+  const tops = topups.data.topups.filter((t) => t.status !== "FAILED" || Date.now() - new Date(t.createdAt).getTime() < 7 * 86_400_000);
   return (
     <div className="space-y-11">
       <section><h2 className="mb-3 text-xl font-bold text-slate-900">Movimientos</h2>

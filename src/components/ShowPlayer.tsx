@@ -78,7 +78,11 @@ function Player({ data }: { data: Data }) {
         if (ahead > cued.current && ahead - cued.current < 1500 && head.speed <= 2) for (const c of cues) if (c.t > cued.current && c.t <= ahead) audio.play(c.s, (c.t - ms) / 1000 / head.speed);
         cued.current = ahead;
       }
-      if (ms >= tl.ms) { if (head.live) { head.seek(tl.ms); refreshMe(); } else if (head.playing) head.pause(); }
+      if (ms >= tl.ms) {
+        // The server counts the prize once the result screen is up, a bit later.
+        if (head.live) { head.seek(tl.ms); window.setTimeout(refreshMe, 2500 + Math.random() * 1500); }
+        else if (head.playing) head.pause();
+      }
     };
     tick();
     const id = window.setInterval(tick, 80);
