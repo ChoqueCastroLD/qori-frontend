@@ -22,7 +22,7 @@ const VERT = /* glsl */ `
 ${LIGHT}
 attribute vec2 aP; attribute vec4 aSeat; attribute vec4 aWho; attribute vec4 aGame; attribute vec4 aAct; attribute vec3 aShirt;
 uniform vec2 uWave[2]; uniform float uParty; uniform vec2 uRoar; uniform vec2 uHi; uniform float uSigns; uniform float uTense; uniform float uMove; uniform float uGrid; uniform vec2 uTagGrid;
-varying vec3 vN; varying vec3 vCol; varying vec3 vLight; varying vec2 vUv; varying vec2 vTex; varying vec4 vInfo; varying float vPart;
+varying vec3 vN; varying vec3 vCol; varying vec3 vLight; varying vec2 vUv; varying vec2 vTex; varying vec4 vInfo; varying float vPart; varying vec3 vEye;
 const float PI = 3.14159265;
 float bump(float age, float len) { return age > 0.0 && age < len ? sin(age / len * PI) : 0.0; }
 vec2 cellUv(vec2 cell, vec2 off, vec2 grid) { vec2 q = (cell + 0.5 + vec2(off.x, -off.y)) / grid; return vec2(q.x, 1.0 - q.y); }
@@ -40,7 +40,7 @@ void main() {
   float roar = bump(t - uRoar.x - ph * 0.3, 0.6) * uRoar.y;
   float party = uParty * (0.55 + 0.45 * sin(t * 0.7 + ang * 2.0)) * abs(sin(t * 5.0 + ph * 6.283));
   float idle = sin(t * (1.5 + ph) + ph * 40.0) * 0.012 + ex * abs(sin(t * (2.6 + 2.4 * ex) + ph * 9.0)) * 0.085;
-  float jump = (hop * 0.42 + cheer * abs(sin(chA * 8.5)) * 0.3 + say * 0.12 + hit * 0.2 + wave * 0.55 + roar * 0.34 + party * 0.3 + star * abs(sin(t * 3.2)) * 0.1) * uMove + idle * uMove;
+  float jump = (hop * 0.42 + cheer * abs(sin(chA * 8.5)) * 0.3 + say * 0.12 + hit * 0.2 + wave * 0.55 + roar * 0.34 + party * 0.3 * (1.0 - star) + star * abs(sin(t * 3.2)) * 0.1) * uMove + idle * uMove;
   float arms = clamp(max(max(cheer, wave), max(max(party * 1.2, hop), max(roar * 1.5, star))), 0.0, 1.0);
   float sway = (sin(t * (0.7 + ph * 0.5) + ph * 17.0) * 0.05 + say * sin(t * 14.0) * 0.12) * uMove;
   vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])), toCam = normalize(vec3(cameraPosition.x - seat.x, 0.0, cameraPosition.z - seat.z));
@@ -74,36 +74,38 @@ void main() {
   } else if (part < 5.5) { // the sign: 3, 2 or 1 to go
     float show = miss > 0.5 && miss < 3.5 ? uSigns * (1.0 - star) : 0.0;
     float beat = 1.0 + (miss < 1.5 ? 0.14 : 0.05) * sin(t * (miss < 1.5 ? 6.0 : 3.0) + ph * 6.0) * uMove;
-    w = headC + camUp * (1.0 + 0.03 * sin(t * 2.0 + ph * 9.0)) * size + (camRight * position.x + camUp * position.y) * 0.3 * size * show * beat;
+    w = headC + camUp * ((miss < 1.5 ? 1.2 : miss < 2.5 ? 1.1 : 1.03) + 0.03 * sin(t * 2.0 + ph * 9.0)) * size + (camRight * position.x + camUp * position.y) * (miss < 1.5 ? 0.5 : miss < 2.5 ? 0.4 : 0.33) * size * show * beat;
     vTex = cellUv(vec2(miss - 1.0, ${DIGITS_ROW}.0), position.xy * 0.62, vec2(uTagGrid.x * 4.0, uTagGrid.y));
   } else { // the soft shadow they sit on
     float s = size * (1.0 - 0.3 * clamp(jump * 2.0, 0.0, 1.0)) * (1.0 - star);
-    w = seat + vec3(position.x * 0.5 * s, 0.015, position.y * 0.5 * s);
+    w = seat + vec3(position.x * 0.62 * s, 0.015, position.y * 0.62 * s);
   }
   // Lit where they sit, so a whole person is under the spot or out of it.
   vec3 light = hallLight(seat + vec3(0.0, 0.5, 0.0));
   light += vec3(1.0, 0.72, 0.35) * ex * ex * uTense * (0.55 + 0.25 * sin(t * 3.0 + ph * 6.0));
-  light += vec3(1.0, 0.85, 0.5) * (max(cheer, hop) * 0.5 + star * 0.9 + bump(t - aGame.z, 1.8) * 0.9);
+  light += vec3(1.0, 0.85, 0.5) * (max(cheer, hop) * 0.5 + star * 0.35 + bump(t - aGame.z, 1.8) * 0.9);
   float dim = uHi.y * (abs(float(gl_InstanceID) - uHi.x) < 0.5 ? -0.5 : 0.62);
   vLight = light * (1.0 - dim);
   vCol = part < 0.5 ? aShirt : mix(aShirt, vec3(1.0, 0.9, 0.8), 0.7);
   vInfo = vec4(isMe + lucky * 2.0 + won * 4.0, aGame.y, miss, side);
-  vPart = part;
+  vPart = part; vEye = cameraPosition - w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 
 const FRAG = /* glsl */ `
 ${LIGHT}
 uniform sampler2D uFaces; uniform sampler2D uTags; uniform vec3 uLetters[5];
-varying vec3 vN; varying vec3 vCol; varying vec3 vLight; varying vec2 vUv; varying vec2 vTex; varying vec4 vInfo; varying float vPart;
+varying vec3 vN; varying vec3 vCol; varying vec3 vLight; varying vec2 vUv; varying vec2 vTex; varying vec4 vInfo; varying float vPart; varying vec3 vEye;
 const vec3 GREEN = vec3(0.012, 0.52, 0.27), GOLD = vec3(1.0, 0.63, 0.01);
 void main() {
   vec3 c; float a = 1.0;
   float isMe = mod(vInfo.x, 2.0), lucky = mod(floor(vInfo.x / 2.0), 2.0), won = mod(floor(vInfo.x / 4.0), 2.0);
   if (vPart < 1.5) {
     vec3 n = normalize(vN);
-    float lit = 0.5 + 0.5 * smoothstep(-0.3, 0.4, dot(n, KEY));
-    c = vCol * (lit + pow(1.0 - abs(n.z), 2.0) * 0.12) * vLight;
+    // Two tones, darker towards the seat, and a rim of light that lifts them off the step.
+    float lit = (0.42 + 0.58 * smoothstep(-0.25, 0.35, dot(n, KEY))) * (vPart < 0.5 ? 0.62 + 0.6 * vUv.y : 1.0);
+    float rim = pow(1.0 - max(dot(n, normalize(vEye)), 0.0), 2.5) * smoothstep(-0.2, 0.5, n.y + 0.3);
+    c = (vCol * lit + (vCol * 0.5 + 0.25) * rim * 0.7) * min(vLight, vec3(1.35));
   } else if (vPart < 2.5) {
     float r = length(vUv), px = fwidth(r);
     // From the centre out: photo, white rim, then the rings: green is you, gold a Suertudo.
@@ -132,7 +134,7 @@ void main() {
     c = mix(r < 0.82 ? col * 1.25 : vec3(1.0), vec3(1.0), d);
   } else {
     float r = length(vUv);
-    a = 0.62 * (1.0 - smoothstep(0.35, 1.0, r)); c = vec3(0.0);
+    a = 0.8 * (1.0 - smoothstep(0.3, 1.0, r)); c = vec3(0.0);
   }
   if (a < 0.04) discard;
   gl_FragColor = vec4(c, a);
@@ -247,6 +249,8 @@ export class Crowd {
   get size(): number { return this.ids.size; }
   /** Where person `i` sits. */
   seatOf(i: number): Seat | null { return this.people[i]?.seat ?? null; }
+  /** Somebody's seat, any: the `k`-th person going round. Null in an empty hall. */
+  anySeat(k: number): Seat | null { const n = this.people.length; for (let j = 0; j < n; j++) { const p = this.people[(k + j) % n]; if (p) return p.seat; } return null; }
   /** Ids of those marked as winners, the visitor first. */
   winners(out: number[]): number[] { out.length = 0; this.people.forEach((p, i) => { if (p?.won) { if (p.me) out.unshift(i); else out.push(i); } }); return out; }
   isMe(i: number): boolean { return !!this.people[i]?.me; }

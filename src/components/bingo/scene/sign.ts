@@ -57,7 +57,10 @@ export class Sign {
     g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute("aI", new BufferAttribute(new Float32Array(idx), 1));
     this.group.add(new Mesh(g, this.keep(shader(shared, /* glsl */ `attribute float aI; uniform float uGlow[5]; varying vec2 vUv; varying float vG;
 void main() { vUv = uv; vG = uGlow[int(aI)]; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`, /* glsl */ `uniform sampler2D uMap; varying vec2 vUv; varying float vG;
-void main() { vec3 c = texture2D(uMap, vUv).rgb; float hot = max(0.0, vG - 1.0); gl_FragColor = vec4(c * (0.16 + 0.9 * min(vG, 1.0)) + (c * 0.6 + 0.2) * hot, 1.0); }`, { uMap: { value: this.tex }, uGlow: this.glow }))));
+void main() { vec3 c = texture2D(uMap, vUv).rgb; float hot = max(0.0, vG - 1.0), white = min(c.r, min(c.g, c.b));
+  // Blazing is more colour, not more white: the tile saturates and only the letter stays white.
+  vec3 rich = mix(c * c * 1.6, c, smoothstep(0.55, 0.9, white));
+  gl_FragColor = vec4(mix(c, rich, min(hot, 1.0)) * (0.16 + 0.9 * min(vG, 1.0) + 0.25 * hot), 1.0); }`, { uMap: { value: this.tex }, uGlow: this.glow }))));
 
     const b = new BufferGeometry();
     b.setAttribute("position", new BufferAttribute(new Float32Array(bulbs), 3)); b.setAttribute("aB", new BufferAttribute(new Float32Array(bulbTag), 2));

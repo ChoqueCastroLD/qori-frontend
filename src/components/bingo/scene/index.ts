@@ -169,6 +169,25 @@ export function createHall(canvas: HTMLCanvasElement, o: HallOptions): Hall & { 
     highlight: (userId) => { pointed = userId; crowd.highlight(userId); },
     follow(userId, el) { pins.set(el, userId); return () => { pins.delete(el); }; },
     setDrift: (on) => { cue.drift = on; },
+    photo(w, h) {
+      return new Promise((resolve) => {
+        if (lost || gone || w < 1 || h < 1) return resolve(null);
+        try {
+          // All in one task: the picture is drawn at its own size, taken, and the hall is back before the screen is painted.
+          const winners = finale.count > 0 && finale.lift > 0.9;
+          Object.assign(want, shot(), winners ? { x: finale.focus.x, y: 2, z: finale.focus.z, dist: 11.5 } : { y: 2.4 });
+          const back = rig.pose(want, w, h);
+          renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+          shared.uScale.value = rig.scale; stage.u.uCenter.value.set(rig.center.x, rig.center.y); stage.resize(w, h);
+          renderer.render(scene, rig.camera);
+          canvas.toBlob(resolve, "image/jpeg", 0.9);
+          back();
+          renderer.setPixelRatio(ratio); renderer.setSize(width, height, false);
+          shared.uScale.value = rig.scale; stage.u.uCenter.value.set(rig.center.x, rig.center.y); stage.resize(width, height);
+          renderer.render(scene, rig.camera);
+        } catch { resolve(null); }
+      });
+    },
     dispose() {
       gone = true;
       cancelAnimationFrame(raf); window.clearTimeout(lostTimer);

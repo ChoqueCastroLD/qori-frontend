@@ -59,8 +59,9 @@ export class Rig {
     }
     if (!this.down.moved && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 7) return;
     this.down.moved = true; this.touched = this.amb;
-    this.user.theta = Math.max(-2.7, Math.min(2.7, this.user.theta - dx * 0.006));
-    this.user.phi = Math.max(-0.5, Math.min(1.1, this.user.phi + dy * 0.004));
+    // Never round the back: the hall is a set, built to be seen from the open side.
+    this.user.theta = Math.max(-0.8, Math.min(0.8, this.user.theta - dx * 0.006));
+    this.user.phi = Math.max(-0.3, Math.min(0.9, this.user.phi + dy * 0.004));
   };
   private onUp = (e: PointerEvent): void => {
     if (!this.pointers.delete(e.pointerId)) return;
@@ -100,6 +101,17 @@ export class Rig {
     const half = (fh / 2) * lens * ARM, share = fh < 430 ? 0.37 : 0.3;
     this.anchorR = Math.min(share * half, 0.42 * (fw / 2) * lens * ARM);
     this.anchor.set(0, -0.14 * half, -ARM).applyMatrix4(this.camera.matrixWorld);
+  }
+
+  /** Frames `want` for a picture of `w` x `h` px with nothing covered. Returns how to put everything back. */
+  pose(want: Shot, w: number, h: number): () => void {
+    const keep = { w: this.w, h: this.h, ratio: this.ratio, insets: this.insets, cx: this.cx, cy: this.cy, tan: this.tan, cur: { ...this.cur }, user: { ...this.user } };
+    this.w = w; this.h = h; this.ratio = 1; this.insets = { top: 0, right: 0, bottom: 0, left: 0 }; this.fresh = true; this.user = { theta: 0, phi: 0, zoom: 1 };
+    this.update(want, this.amb, 0, true);
+    return () => {
+      this.w = keep.w; this.h = keep.h; this.ratio = keep.ratio; this.insets = keep.insets; this.cx = keep.cx; this.cy = keep.cy; this.tan = keep.tan; this.user = keep.user;
+      this.update(keep.cur, this.amb, 0, true);
+    };
   }
 
   /** Canvas px of a point of the hall. False when it's behind the camera. */

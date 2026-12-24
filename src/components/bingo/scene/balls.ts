@@ -16,8 +16,8 @@ export function ballSheet(fonts: Fonts): CanvasTexture {
       const x = (i % COLS) * CELL + CELL / 2, y = Math.floor(i / COLS) * CELL + CELL / 2, letter = i < 75 ? letterOf(i + 1) : LETTERS[i - 75];
       c.fillStyle = "#0b1f1a";
       if (i < 75) {
-        fitText(c, String(i + 1), x, y + 13, 800, 74, DISPLAY, 92);
-        fitText(c, letter, x, y - 38, 800, 30, DISPLAY, 40);
+        fitText(c, String(i + 1), x, y + 16, 800, 70, DISPLAY, 90);
+        fitText(c, letter, x, y - 34, 800, 34, DISPLAY, 40);
       } else fitText(c, letter, x, y, 800, 98, DISPLAY, 96);
     }
     tex.needsUpdate = true;
@@ -58,7 +58,8 @@ void main() {
   float disc = 1.0 - smoothstep(1.0 - px, 1.0, r), ring = smoothstep(1.0, 1.0 + px, r) * (1.0 - smoothstep(1.1, 1.1 + px, r));
   vec3 c = mix(mix(base, base * 0.55, ring), label, disc);
   float lit = 0.5 + 0.5 * smoothstep(-0.25, 0.35, dot(n, KEY));
-  float glint = smoothstep(0.93, 0.975, dot(reflect(-KEY, n), v)) * 0.75 + pow(1.0 - max(dot(n, v), 0.0), 3.5) * 0.4;
+  // The glint stays off the label: nothing may sit on the letter or the number.
+  float glint = smoothstep(0.93, 0.975, dot(reflect(-KEY, n), v)) * 0.7 * (1.0 - disc) + pow(1.0 - max(dot(n, v), 0.0), 3.5) * 0.4;
   // The ball in the spotlight keeps its own light when the hall goes dark.
   vec3 light = mix(hallLight(vW), vec3(1.12), uOwn.x);
   gl_FragColor = vec4((c * lit + glint) * light + uOwn.y, 1.0);

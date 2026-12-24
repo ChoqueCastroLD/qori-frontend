@@ -15,8 +15,10 @@ export const OUTLET = new Vector3(0, 5.0, 0);
 const RAIL = { radius: 2.7, y: 0.84, r: 0.34, slots: 6, step: (15 * Math.PI) / 180 };
 /** Where the balls on the rail look: at the usual place of the camera. */
 const AUDIENCE = new Vector3(0, 5, 14);
-/** How long the ball takes to climb to the outlet, of the flight beat. */
-const CLIMB = 400;
+/** The flight beat follows the sound: air and rattle while the ball is sucked up through the pile (CLIMB),
+ * then the pop as it leaves the machine, at 80% of the beat, and a short dash to the camera. */
+const CLIMB = 1000;
+export const POP = 1080;
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 
 /** What the reveal needs from the camera: where it holds the ball up, and how. */
@@ -221,14 +223,14 @@ export class Machine {
 
     // The air: before a draw, while the ball climbs, a lazy puff now and then, and a dance at the party.
     const due = now.stage === "playing" && !now.over && Number.isFinite(now.left) ? ramp(1700, 500, now.left) : 0;
-    const blow = revealing ? 1 - ramp(250, 1300, t) : 0, puff = Math.max(0, Math.sin(now.amb * 0.7)) ** 24 * 0.5, dance = now.party > 4600 ? 0.42 + 0.2 * Math.sin(now.amb * 1.3) : 0;
+    const blow = revealing ? 1 - ramp(POP, POP + 350, t) : 0, puff = Math.max(0, Math.sin(now.amb * 0.7)) ** 24 * 0.5, dance = now.party > 1700 ? 0.42 + 0.2 * Math.sin(now.amb * 1.3) : 0;
     this.air = Math.max(due, blow, now.calm ? 0 : puff, now.calm ? 0 : dance);
     this.back.value = this.air;
     const h = Math.min(now.dt, 1 / 30) / 2;
     if (h > 0) for (let s = 0; s < 2; s++) this.step(h, this.air, now.amb);
 
     // The machine itself: it breathes, crouches before the shot and stretches with it.
-    const crouch = revealing ? ramp(120, CLIMB - 40, t) * (1 - ramp(CLIMB - 20, CLIMB + 60, t)) : 0, shot = revealing ? ramp(CLIMB - 20, CLIMB + 50, t) * (1 - ramp(CLIMB + 60, CLIMB + 420, t)) : 0;
+    const crouch = revealing ? ramp(500, CLIMB, t) * (1 - ramp(POP - 30, POP + 30, t)) : 0, shot = revealing ? ramp(POP - 30, POP + 30, t) * (1 - ramp(POP + 40, POP + 380, t)) : 0;
     const sy = 1 + (now.calm ? 0 : Math.sin(now.amb * 1.6) * 0.004 + this.air * Math.sin(now.amb * 31) * 0.004) - crouch * 0.045 + shot * 0.05;
     this.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
     this.lid.position.y = OUTLET.y + shot * 0.55; this.lid.rotation.z = shot * 0.7;
@@ -259,24 +261,26 @@ export class Machine {
   private reveal(now: Now, lens: Lens, ball: number): void {
     const t = now.t, { pos, quat } = this, R = lens.anchorR, u = this.heroMesh.material.uniforms;
     let r = R, turn = 0, spin = 0;
-    if (t < CLIMB) {
-      // Sucked up through the pile to the outlet.
-      const k = t / CLIMB;
-      pos.lerpVectors(this.from, this.a.set(OUTLET.x, OUTLET.y - 0.5, OUTLET.z), k * k);
-      r = BR; spin = -k * 6;
+    if (t < POP) {
+      // Caught by the air: it circles up the inside of the globe and into the neck.
+      const k = t / CLIMB, up = sat(k) * sat(k), wide = Math.sin(sat(k) * Math.PI) * 0.62, turn = k * 9, neck = sat((t - CLIMB) / (POP - CLIMB));
+      pos.lerpVectors(this.from, this.a.set(CX, CY + GLOBE - 0.42, 0), up);
+      pos.x += Math.cos(turn) * wide * (1 - up * 0.5); pos.z += Math.sin(turn) * wide * (1 - up * 0.5);
+      pos.y += neck * (OUTLET.y - CY - GLOBE + 0.42);
+      r = BR; spin = -k * 12;
     } else if (t < REVEAL.letter) {
-      // Shot out, up and over to the camera.
-      const k = (t - CLIMB) / (REVEAL.letter - CLIMB), e = outCubic(k);
-      this.a.copy(OUTLET); this.c.copy(lens.anchor); this.b.lerpVectors(this.a, this.c, 0.3); this.b.y = Math.max(this.a.y, this.c.y) + 3.4;
+      // Popped out: a short dash up and over to the camera.
+      const k = (t - POP) / (REVEAL.letter - POP), e = outCubic(k);
+      this.a.copy(OUTLET); this.c.copy(lens.anchor); this.b.lerpVectors(this.a, this.c, 0.35); this.b.y = Math.max(this.a.y, this.c.y) + 2.2;
       const i = 1 - e;
       pos.set(i * i * this.a.x + 2 * i * e * this.b.x + e * e * this.c.x, i * i * this.a.y + 2 * i * e * this.b.y + e * e * this.c.y, i * i * this.a.z + 2 * i * e * this.b.z + e * e * this.c.z);
-      r = lerp(BR, R, e * e); spin = -(1 - e) * (1 - e) * 15;
+      r = lerp(BR, R, e * e); spin = -(1 - e) * (1 - e) * 9;
     } else if (t < REVEAL.call + 250) {
       // Held up: the letter, then a turn to the number.
-      const land = (t - REVEAL.letter) / 1000, turned = outBack((t - REVEAL.number) / 430, 1.4);
+      const land = (t - REVEAL.letter) / 1000, turned = outBack((t - REVEAL.number) / 340, 1.4);
       pos.copy(lens.anchor);
       if (!now.calm) pos.y += Math.sin(now.amb * 2.2) * R * 0.03;
-      r = R * (1 + 0.16 * Math.exp(-land * 7) * Math.cos(land * 15) + 0.1 * Math.sin(sat((t - REVEAL.number - 150) / 420) * Math.PI) + 0.06 * Math.sin(sat((t - REVEAL.call) / 250) * Math.PI));
+      r = R * (1 + 0.16 * Math.exp(-land * 7) * Math.cos(land * 15) + 0.1 * Math.sin(sat((t - REVEAL.number) / 420) * Math.PI) + 0.06 * Math.sin(sat((t - REVEAL.call) / 250) * Math.PI));
       turn = t < REVEAL.number ? 0 : turned * Math.PI;
     } else {
       // Off to the rail.
@@ -291,7 +295,7 @@ export class Machine {
     this.heroMesh.position.copy(pos); this.heroMesh.quaternion.copy(quat); this.heroMesh.scale.setScalar(r);
     u.uBall.value = ball;
     // The hit of light as the number shows: one soft swell, never a strobe.
-    u.uOwn.value.y = (now.calm ? 0.05 : 0.16) * Math.sin(sat((t - REVEAL.number - 120) / 380) * Math.PI) ** 2;
+    u.uOwn.value.y = (now.calm ? 0.04 : 0.1) * Math.sin(sat((t - REVEAL.number) / 380) * Math.PI) ** 2;
     this.hero.pos.copy(pos); this.hero.r = r;
   }
 

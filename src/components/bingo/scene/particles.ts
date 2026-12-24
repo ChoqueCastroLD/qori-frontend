@@ -7,6 +7,8 @@ import { LIGHT, rgb, rng, shader, type Shared } from "./kit";
 import type { Look } from "./look";
 
 const EMITTERS = 8, PER_EMITTER = 40, ROCKETS = 6, PER_ROCKET = 64;
+/** Seconds into the party at which the music has a firework: ours go off with them. */
+const CUES = [1.7, 2.6, 3.1, 4.3, 5.2];
 const CANNON = 170, RAIN = 240, BALLOONS = 36;
 
 /** `n` points with random numbers to tell them apart, and a colour from `palette`. */
@@ -60,19 +62,24 @@ void main() {
 }`;
 
 const FIRE_V = /* glsl */ `${LIGHT} ${ATTRS}
-uniform float uAmount; uniform vec3 uCols[5];
+uniform float uAmount; uniform float uParty; uniform float uCues[5]; uniform vec3 uCols[5];
 varying vec3 vCol;
 void main() {
   // Each rocket goes off on its own clock; where and in which colour changes every time.
   float j = aTag, T = 2.3 + hash1(j) * 1.6, at = uTime / T + hash1(j + 9.0), n = floor(at), age = fract(at) * T;
-  float h1 = hash1(n * 7.3 + j), h2 = hash1(n * 3.1 + j * 5.0), h3 = hash1(n + j * 11.0);
+  float h1 = hash1(n * 7.3 + j), h2 = hash1(n * 3.1 + j * 5.0), h3 = hash1(n + j * 11.0), amount = uAmount;
+  if (j >= ${ROCKETS}.0) {
+    // The party's own: one for each firework in the music, spread over the middle of the sky.
+    float c = j - ${ROCKETS}.0; age = uParty - uCues[int(c)]; n = c;
+    h1 = 0.5 + (mod(c * 2.0, 5.0) - 2.0) * 0.1; h2 = 0.35 + 0.1 * c; h3 = 0.25 + 0.12 * mod(c, 3.0); amount = age > 0.0 && uParty >= 0.0 ? 1.0 : 0.0;
+  }
   float a = (h1 - 0.5) * 4.2, r = 13.0 + h2 * 9.0;
   vec3 o = vec3(sin(a) * r, 9.0 + h3 * 5.5, -cos(a) * r);
   float th = position.x * 6.2832, z = position.y * 2.0 - 1.0, s = sqrt(1.0 - z * z);
   vec3 dir = vec3(s * cos(th), z, s * sin(th));
   float sp = (2.2 + h2 * 2.2) * (0.75 + 0.25 * aS.x);
   vec3 p = o + dir * sp * (1.0 - exp(-2.6 * age)) / 2.6 * 2.4; p.y -= 0.35 * age * age;
-  float life = 1.0 - smoothstep(0.7, 1.7, age), on = step(h3, uAmount);
+  float life = 1.0 - smoothstep(0.7, 1.7, age), on = step(h3, amount);
   float tw = 0.6 + 0.4 * sin(uTime * 22.0 * (0.4 + aS.y) + aS.z * 40.0);
   vCol = mix(uCols[int(mod(n + j, 5.0))], vec3(1.0), smoothstep(0.25, 0.0, age) * 0.8) * life * on * mix(1.0, tw, smoothstep(0.4, 1.0, age));
   vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -137,7 +144,7 @@ export class Particles {
   readonly list: Points[] = [];
   /** Confetti: seconds since each volley (negative: not yet) and how thick the rain is. */
   readonly shot: IUniform<Vector2> = { value: new Vector2(-1, -1) }; readonly rain: IUniform<number> = { value: 0 };
-  readonly fireworks: IUniform<number> = { value: 0 }; readonly balloons: IUniform<number> = { value: 0 };
+  readonly fireworks: IUniform<number> = { value: 0 }; /** Seconds of party, for the fireworks that go with the music. */ readonly partyAt: IUniform<number> = { value: -1 }; readonly balloons: IUniform<number> = { value: 0 };
   private at: Vector4[] = Array.from({ length: EMITTERS }, () => new Vector4(0, 0, 0, -1));
   private tone: Vector4[] = Array.from({ length: EMITTERS }, () => new Vector4(1, 1, 1, 1));
   private born = new Float32Array(EMITTERS).fill(-100); private next = 2;
@@ -151,7 +158,7 @@ export class Particles {
     };
     // The volleys first in the buffer, so drawing fewer points only thins the rain.
     this.confetti = make(cloud(CANNON * 2 + RAIN, 11, look.confetti, (i) => (i < CANNON ? 0 : i < CANNON * 2 ? 1 : 2)), CONFETTI_V, CONFETTI_F, { uShot: this.shot, uRain: this.rain }, false, 0);
-    this.fire = make(cloud(ROCKETS * PER_ROCKET, 23, ["#ffffff"], (i) => Math.floor(i / PER_ROCKET)), FIRE_V, DOT_F, { uAmount: this.fireworks, uCols: { value: Array.from({ length: 5 }, (_, i) => rgb(look.sparkColors[i % look.sparkColors.length])) } }, true, 6);
+    this.fire = make(cloud((CUES.length + ROCKETS) * PER_ROCKET, 23, ["#ffffff"], (i) => (i < CUES.length * PER_ROCKET ? ROCKETS + Math.floor(i / PER_ROCKET) : Math.floor(i / PER_ROCKET) - CUES.length)), FIRE_V, DOT_F, { uAmount: this.fireworks, uParty: this.partyAt, uCues: { value: CUES }, uCols: { value: Array.from({ length: 5 }, (_, i) => rgb(look.sparkColors[i % look.sparkColors.length])) } }, true, 6);
     this.air = make(cloud(look.air.count, 37, ["#ffffff"]), AIR_V, DOT_F, { uKind: { value: ["dust", "snow", "gold", "ember"].indexOf(look.air.kind) }, uCol: { value: rgb(look.air.color) } }, true, 6);
     this.balloon = make(cloud(BALLOONS, 41, look.confetti.filter((c) => c !== "#ffffff" && c !== "#111111")), BALLOON_V, BALLOON_F, { uAmount: this.balloons }, false, 0);
     this.sparks = make(cloud(EMITTERS * PER_EMITTER, 53, ["#ffffff"], (i) => Math.floor(i / PER_EMITTER)), SPARK_V, DOT_F, { uAt: { value: this.at }, uTone: { value: this.tone } }, true, 7);
@@ -170,7 +177,7 @@ export class Particles {
   setLevel(level: number): void {
     const k = this.calm ? 0.3 : level >= 2 ? 1 : level === 1 ? 0.6 : 0.35, cut = (p: Points, keep: number) => p.geometry.setDrawRange(0, Math.floor(keep));
     cut(this.confetti, CANNON * 2 + RAIN * k); cut(this.air, (this.air.geometry.getAttribute("position").count) * k);
-    cut(this.fire, Math.max(2, Math.round(ROCKETS * k)) * PER_ROCKET); cut(this.balloon, BALLOONS * Math.max(0.5, k));
+    cut(this.fire, (CUES.length + Math.max(2, Math.round(ROCKETS * k))) * PER_ROCKET); cut(this.balloon, BALLOONS * Math.max(0.5, k));
     this.sparks.visible = !this.calm || level > 0;
   }
   dispose(): void { for (const p of this.list) { p.geometry.dispose(); (p.material as ShaderMaterial).dispose(); } }

@@ -95,12 +95,12 @@ void main() {
   if (i < ${SPOTS}.0) {
     // A follow spot: it comes from the front of the rig and lands where it's told.
     int n = int(i);
-    o = vec3((i - 1.5) * 4.4, ${RIG.y.toFixed(1)}, 7.4); target = uSpotPos[n].xyz; col = uSpotCol[n].rgb * 0.45; amount = min(1.0, dot(col, vec3(1.0))); wide = uSpotPos[n].w * 0.55;
+    o = vec3((i - 1.5) * 4.4, ${RIG.y.toFixed(1)}, 7.4); target = uSpotPos[n].xyz; col = uSpotCol[n].rgb * 1.1; amount = min(1.0, dot(col, vec3(1.0))); wide = uSpotPos[n].w * 0.55;
   } else {
     // A free beam: it hangs from the ring and sweeps the hall on its own.
     float j = i - ${SPOTS}.0, a = j / ${FREE_BEAMS}.0 * 6.2832 + 0.4, h = hash1(j + 3.0);
     o = vec3(sin(a) * ${RIG.radius.toFixed(1)}, ${RIG.y.toFixed(1)}, cos(a) * ${RIG.radius.toFixed(1)});
-    float sw = uPhase * (0.5 + h * 0.5) + h * 6.2832, rr = 3.5 + 3.5 * sin(sw * 0.63 + j);
+    float sw = uPhase * (0.5 + h * 0.5) + h * 6.2832, rr = 7.5 + 2.8 * sin(sw * 0.63 + j);
     target = vec3(sin(a + 3.1416 + sin(sw) * 0.9) * rr, 0.0, cos(a + 3.1416 + sin(sw) * 0.9) * rr);
     col = uCols[int(mod(j, 4.0))];
     amount = smoothstep(j / ${FREE_BEAMS}.0, j / ${FREE_BEAMS}.0 + 0.12, uOn * 1.12) * (0.75 + 0.25 * sin(uTime * 0.9 + j * 2.0)); wide = uWide;
@@ -115,7 +115,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const BEAM_F = /* glsl */ `varying float vL; varying vec3 vRad; varying vec3 vView; varying vec3 vCol;
-void main() { float edge = abs(dot(normalize(vRad), normalize(vView))), a = pow(edge, 2.2) * pow(1.0 - vL, 1.6) * smoothstep(0.0, 0.03, vL); gl_FragColor = vec4(vCol * a * 0.16, 1.0); }`;
+void main() { float edge = abs(dot(normalize(vRad), normalize(vView))), a = pow(edge, 2.2) * pow(1.0 - vL, 1.6) * smoothstep(0.0, 0.03, vL); gl_FragColor = vec4(vCol * a * 0.1, 1.0); }`;
 
 export interface StageUniforms {
   uSign: IUniform<Color[]>; uGloss: IUniform<number>;
@@ -198,7 +198,7 @@ export class Stage {
       const wall = k === rows, rin = rowRadius(k) - STEP.lip, rout = rin + STEP.depth, y1 = wall ? rowHeight(k - 1) + 1.1 : rowHeight(k), y0 = k ? rowHeight(k - 1) : 0;
       for (let s = 0; s < SEG; s++) {
         const a0 = -ARC + (2 * ARC * s) / SEG, a1 = -ARC + (2 * ARC * (s + 1)) / SEG, am = (a0 + a1) / 2, n = [-Math.sin(am), 0, Math.cos(am)];
-        if (wall) { quad([P(rin, a0, y0), P(rin, a1, y0), P(rin, a1, y1), P(rin, a0, y1)], n, riser); quad([P(rin, a0, y1), P(rin, a1, y1), P(rin + 0.3, a1, y1), P(rin + 0.3, a0, y1)], [0, 1, 0], strip, 0.35); continue; }
+        if (wall) { quad([P(rin, a0, y0), P(rin, a1, y0), P(rin, a1, y1), P(rin, a0, y1)], n, riser); quad([P(rin, a0, y1), P(rin, a1, y1), P(rin + 0.3, a1, y1), P(rin + 0.3, a0, y1)], [0, 1, 0], riser); quad([P(rin + 0.3, a0, y1), P(rin + 0.3, a1, y1), P(rin + 0.3, a1, 0), P(rin + 0.3, a0, 0)], [-n[0], 0, -n[2]], riser); continue; }
         quad([P(rin, a0, y0), P(rin, a1, y0), P(rin, a1, y1 - 0.1), P(rin, a0, y1 - 0.1)], n, riser);
         quad([P(rin, a0, y1 - 0.1), P(rin, a1, y1 - 0.1), P(rin, a1, y1 - 0.035), P(rin, a0, y1 - 0.035)], n, strip, 1);
         quad([P(rin, a0, y1 - 0.035), P(rin, a1, y1 - 0.035), P(rin, a1, y1), P(rin, a0, y1)], n, riser);

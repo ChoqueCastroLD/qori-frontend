@@ -35,15 +35,15 @@ export function direct(out: Shot, now: Now, cue: Cue): void {
   if (now.party >= 0) {
     // Wide while the spots search, then in on the winners and a slow orbit for as long as the party lasts.
     const wide = ramp(0, 600, now.party) * (1 - cue.lift), w = cue.lift;
-    out.y = lerp(lerp(BASE.y, 3.5, wide), cue.focus.y + 0.3, w); out.z = lerp(lerp(0, -1.5, wide), cue.focus.z - 1.2, w);
-    out.dist = lerp(lerp(BASE.dist, 14.6, wide), cue.mine ? 10 : 11, w); out.phi = lerp(BASE.phi, 0.15, wide);
-    out.theta = 0.3 * Math.sin(a * 0.1) * ramp(PARTY.crown, PARTY.crown + 4000, now.party);
+    out.x = cue.focus.x * w; out.y = lerp(lerp(BASE.y, 3.5, wide), cue.focus.y, w); out.z = lerp(lerp(0, -1.5, wide), cue.focus.z, w);
+    out.dist = lerp(lerp(BASE.dist, 14.6, wide), cue.mine ? 11 : 12, w); out.phi = lerp(BASE.phi, 0.15, wide);
+    out.theta = 0.22 * Math.sin(a * 0.1) * ramp(PARTY.crown, PARTY.crown + 4000, now.party);
     return;
   }
   if (now.entrance < 1) {
-    // In over the crowd from behind the right wing, round and down to the machine as the lights come on.
+    // A crane shot: from high over the right wing of the crowd, round and down to the machine as the lights come on.
     const u = inOut(now.entrance / 0.84);
-    out.theta = lerp(2.3, 0, u); out.phi = lerp(0.6, BASE.phi, u); out.dist = lerp(16.5, BASE.dist, u) + Math.sin(u * Math.PI) * 1.5; out.y = lerp(2.2, BASE.y, u);
+    out.theta = lerp(0.85, 0, u) - Math.sin(u * Math.PI) * 0.25; out.phi = lerp(0.62, BASE.phi, u); out.dist = lerp(15.5, BASE.dist, u); out.y = lerp(2.4, BASE.y, u);
     return;
   }
   // A game in play: the faintest sway, a push in as the ball shows itself.

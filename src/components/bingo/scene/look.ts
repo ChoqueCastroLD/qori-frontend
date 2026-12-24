@@ -27,8 +27,8 @@ const PARTY = ["#f5b301", "#10b981", "#3b82f6", "#ef4444", "#8b5cf6", "#ffffff",
 
 export const LOOKS: Record<Theme, Look> = {
   clasico: {
-    sky: ["#020a08", "#06251c", "#0d5a44"], curtain: "#0a6a4c", curtainGlow: "#19d79a", trim: GOLD,
-    floor: ["#0a2e24", "#0d3d2f"], ring: GOLD, step: "#11483a", riser: "#0a2c24", strip: "#ffc93c",
+    sky: ["#02040f", "#081a3a", "#14406a"], curtain: "#1a2a86", curtainGlow: "#2fd3c8", trim: GOLD,
+    floor: ["#082a30", "#0c3a40"], ring: GOLD, step: "#163a5c", riser: "#0b1c33", strip: "#ffc93c",
     beams: ["#2ff0a8", "#ffc93c", "#38c6f4", "#ff7ab8"], hall: "#fff1d6",
     air: { kind: "dust", color: "#ffe9a8", count: 90 }, sparks: 0, sparkColors: ["#ffd166", "#34e3a2", "#7cc4ff", "#ff8fc7"], confetti: PARTY,
   },
@@ -39,8 +39,8 @@ export const LOOKS: Record<Theme, Look> = {
     air: { kind: "snow", color: "#ffffff", count: 260 }, sparks: 0, sparkColors: ["#ff6b6b", "#3fe08f", "#ffd76a", "#ffffff"], confetti: ["#e11d2f", "#10b981", "#f5b301", "#ffffff", "#0a7f5a"],
   },
   "ano-nuevo": {
-    sky: ["#03030f", "#0c0f38", "#2a1c66"], curtain: "#141a5c", curtainGlow: "#f7c948", trim: "#ffd76a",
-    floor: ["#0b1030", "#141a48"], ring: "#ffd76a", step: "#1a2162", riser: "#0c0f33", strip: "#ffd76a",
+    sky: ["#04020c", "#120a36", "#34186a"], curtain: "#1c0e52", curtainGlow: "#f7c948", trim: "#ffd76a",
+    floor: ["#0d0a2c", "#181242"], ring: "#ffd76a", step: "#231660", riser: "#0e0930", strip: "#ffd76a",
     beams: ["#ffd76a", "#fff2c2", "#8f7bff", "#2ff0a8"], hall: "#fff2d0",
     air: { kind: "gold", color: "#ffdc7a", count: 200 }, sparks: 0.6, sparkColors: ["#ffd76a", "#fff2c2", "#ff8fc7", "#8fb6ff", "#5cf0b8"], confetti: ["#f5b301", "#ffe08a", "#ffffff", "#10b981", "#c9a227", "#fff2c2"],
   },

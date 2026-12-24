@@ -139,6 +139,8 @@ export interface Hall {
   follow: (userId: string, el: HTMLElement) => () => void;
   /** The camera moves by itself. */
   setDrift: (on: boolean) => void;
+  /** A picture of the hall right now, framed for `w` x `h` px (the winner once there is one), panels not included. Null if it can't be taken. */
+  photo: (w: number, h: number) => Promise<Blob | null>;
   dispose: () => void;
 }
 
