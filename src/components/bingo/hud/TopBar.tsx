@@ -19,7 +19,7 @@ export function Badge() {
 export default function TopBar({ ref, sound, onSound }: { ref: Ref<HTMLElement>; /** The sound is on (they tapped). */ sound: boolean; onSound: () => void }) {
   const { room, l, open, backHref, scrub, intro, fit } = useUi(), sides = l.kind === "sides", playing = room.status === "drawing", lobby = room.status === "lobby", cents = Math.round(room.prizeUsd * 100);
   // A phone has one line for everything: once the balls roll, the title gives them its place.
-  const brief = !sides && !lobby;
+  const brief = !lobby && (!sides || l.low);
   const what = (
     <div className={`flex items-center gap-2 ${brief ? "shrink-0" : "min-w-0"}`}>
       <a href={backHref} aria-label={room.mode === "demo" ? "Volver al inicio" : "Salir de la sala"} className={ROUND}><Icon name="chevron-left" className="h-5 w-5" /></a>
@@ -36,7 +36,7 @@ export default function TopBar({ ref, sound, onSound }: { ref: Ref<HTMLElement>;
   const balls = !lobby && <div className="flex min-w-0 flex-1 items-center gap-1.5"><CalledStrip />{playing && <NextBall />}</div>;
   return (
     <header ref={ref} style={{ zoom: fit.zoom }} className="hall-shade-top absolute inset-x-0 top-0 z-20 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]">
-      {sides ? <div className="grid grid-cols-[1fr_minmax(0,30rem)_1fr] items-center gap-3"><div className="min-w-0">{what}</div><div className="flex min-w-0">{balls}</div><div className="flex items-center justify-end gap-2">{l.low && <RaceLine />}<Badge />{unmute}{gear}</div></div>
+      {sides ? <div className="grid grid-cols-[1fr_minmax(0,30rem)_1fr] items-center gap-3"><div className="min-w-0">{what}</div><div className="flex min-w-0">{balls}</div><div className="flex items-center justify-end gap-2"><Badge />{unmute}{gear}</div></div>
         : <><div className="flex items-center gap-1.5">{what}{balls || <span className="flex-1" />}{gear}</div>{fit.second && <div className="mt-1 flex h-7 items-center justify-between gap-2"><Badge />{!intro && <RaceLine />}</div>}{room.tape && scrub && <div className="mt-1.5"><TapeBar /></div>}{unmute && <div className="mt-1.5 flex justify-end">{unmute}</div>}</>}
     </header>
   );

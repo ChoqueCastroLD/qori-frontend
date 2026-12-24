@@ -10,10 +10,7 @@ const TINTS = ["text-emerald-300", "text-sky-300", "text-amber-300", "text-rose-
 export const nameTint = (id: string | null): string => TINTS[[...(id ?? "?")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
 /** "(tú)" next to my name, unless that's already what I'm called. */
 export const isYou = (nickname: string, me: boolean): boolean => me && nickname.trim().toLowerCase() !== "tú";
-export const firstName = (s: string): string => s.trim().split(/\s+/)[0];
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-/** "el 3", "el 3 y el 45", "el 3, el 45 y el 60". */
-export const theNumbers = (ns: number[], or = false): string => { const t = ns.map((n) => `el ${n}`); return t.length < 2 ? (t[0] ?? "") : `${t.slice(0, -1).join(", ")} ${or ? "o" : "y"} ${t.at(-1)}`; };
 /** 1 -> "1.º" */
 export const ordinal = (n: number): string => `${n}.º`;
 
