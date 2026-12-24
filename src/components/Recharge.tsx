@@ -119,7 +119,7 @@ export default function Recharge() {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="ticket-edge"><div className="ticket [--cut:9.5rem]">
+          <div className="ticket-edge"><div className="ticket">
             <div className="p-6">
               <p className="text-sm font-semibold text-slate-500">Recibes</p>
               <p className="mt-1 font-display text-4xl font-extrabold text-slate-900"><Lingotes n={pack?.total ?? 0} /></p>

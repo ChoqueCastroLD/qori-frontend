@@ -82,8 +82,8 @@ const steps = [
         </div>
 
         <a href={heroHref} class="ticket-edge group order-1 block lg:order-2" aria-hidden="true" tabindex="-1">
-          <div class="ticket [--cut:5.25rem]">
-            <RaffleImage src={hero.images[0]} alt={hero.title} eager sizes="(min-width:1024px) 540px, 94vw" class="aspect-[16/10]" />
+          <div class="ticket">
+            <RaffleImage of={hero.slug} src={hero.images[0]} alt={hero.title} eager sizes="(min-width:1024px) 540px, 94vw" />
             <div class="relative flex h-21 items-center gap-5 px-6 text-slate-700">
               <span class="perforation absolute inset-x-4 top-0" aria-hidden="true"></span>
               <div class="min-w-0 flex-1">
@@ -110,9 +110,9 @@ const steps = [
         </div>
         {lastDraw && (
           <a href={lastDraw.kind === "BINGO" ? `/bingo/${lastDraw.slug}` : `/sorteos/${lastDraw.slug}/show`} class="ticket-edge group block">
-            <div class="ticket [--cut:5.5rem]">
+            <div class="ticket">
               <div class="relative">
-                <RaffleImage src={lastDraw.images[0]} alt="" eager sizes="(min-width:1024px) 500px, 94vw" class="aspect-[16/10]" />
+                <RaffleImage of={lastDraw.slug} src={lastDraw.images[0]} alt="" eager sizes="(min-width:1024px) 500px, 94vw" />
                 <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25 transition group-hover:bg-slate-950/10"><span class="flex h-18 w-18 items-center justify-center rounded-full bg-white text-emerald-800 shadow-lift transition group-hover:scale-110"><Icon name="play" class="h-8 w-8 translate-x-0.5" /></span></span>
               </div>
               <div class="relative flex h-22 items-center gap-3.5 px-6">

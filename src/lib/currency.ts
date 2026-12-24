@@ -20,5 +20,5 @@ export function currencyOf(country: string | null): Currency | null {
 /** " (aprox. S/ 87)", or nothing. */
 export function approx(cents: number, c: Currency | null): string {
   const v = c ? (cents / 100) * c.rate : 0;
-  return v > 0 ? ` (aprox. ${c!.symbol} ${new Intl.NumberFormat("es-PE", { maximumFractionDigits: v < 20 ? 1 : 0 }).format(v)})` : "";
+  return v > 0 ? ` (aprox. ${c!.symbol}\u00a0${new Intl.NumberFormat("es-PE", { maximumFractionDigits: v < 20 ? 1 : 0 }).format(v)})` : "";
 }

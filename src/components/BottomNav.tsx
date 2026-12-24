@@ -24,9 +24,9 @@ export default function BottomNav({ guest }: { guest: boolean }) {
   const tabs = [
     { href: "/sorteos", label: "Sorteos", icon: "ticket", dot: on },
     { href: "/ganadores", label: "Ganadores", icon: "trophy" },
-    { href: "/recargar", label: "Recargar", icon: "plus", main: true },
+    { href: "/recargar", label: "Recargar", icon: "wallet" },
     me ? { href: "/cuenta", label: "Cuenta", icon: "user", dot: me.unclaimedPrizes > 0 } : { href: loginHref("/entrar", path), label: "Entrar", icon: "user" },
-  ] as { href: string; label: string; icon: string; main?: boolean; dot?: boolean }[];
+  ] as { href: string; label: string; icon: string; dot?: boolean }[];
   const active = (href: string) => { const p = href.split("?")[0]; return path === p || path.startsWith(`${p}/`) || (p === "/cuenta" && path.startsWith("/u/")); };
   const link = (href: string, icon: string, label: string) => (
     <a key={href} href={href} className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-slate-800 hover:bg-slate-50"><Icon name={icon} className="h-5 w-5 text-slate-400" /> {label}</a>
@@ -37,10 +37,8 @@ export default function BottomNav({ guest }: { guest: boolean }) {
       <nav aria-label="Accesos" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         <div className="mx-auto grid h-16 max-w-md grid-cols-5">
           {tabs.map((t) => (
-            <a key={t.label} href={t.href} aria-current={active(t.href) ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold ${active(t.href) || t.main ? "text-emerald-800" : "text-slate-500"}`}>
-              {t.main
-                ? <span className="flex h-6 w-10 items-center justify-center rounded-lg bg-emerald-700 text-white"><Icon name={t.icon} className="h-4.5 w-4.5" /></span>
-                : <Icon name={t.icon} className="h-6 w-6" />}
+            <a key={t.label} href={t.href} aria-current={active(t.href) ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold transition-colors ${active(t.href) ? "text-emerald-800" : "text-slate-500"}`}>
+              <Icon name={t.icon} className={`h-6 w-6 transition-transform duration-300 ${active(t.href) ? "-translate-y-0.5 scale-110" : ""}`} />
               {t.dot && <span className="absolute left-[calc(50%+0.5rem)] top-2.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-600" />}
               {t.label}
             </a>

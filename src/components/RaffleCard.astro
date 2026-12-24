@@ -22,7 +22,7 @@ const label = r.blocked ? "No disponible" : live ? "En vivo" : drawn ? "Finaliza
 <a href={href} class={`ticket-edge group block hover:-translate-y-1 ${drawn || cancelled ? "" : "hover:drop-shadow-lg"}`}>
   <div class="ticket flex h-full flex-col">
     <div class="relative">
-      <RaffleImage src={r.images[0]} alt={r.title} eager={eager} sizes="(min-width:1024px) 360px, (min-width:640px) 46vw, 92vw" />
+      <RaffleImage of={r.slug} src={r.images[0]} alt={r.title} eager={eager} sizes="(min-width:1024px) 360px, (min-width:640px) 46vw, 92vw" />
       <div class="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5 text-xs font-bold">
         {label && <span class={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${live ? "bg-red-600 text-white" : r.blocked ? "bg-gold-400 text-slate-900" : "bg-slate-900/85 text-white"}`}>{live && <span class="live-dot" />}{label}</span>}
         {open && r.ticketPrice === 0 && <span class="rounded-full bg-emerald-700 px-2.5 py-1 text-white">Gratis</span>}
