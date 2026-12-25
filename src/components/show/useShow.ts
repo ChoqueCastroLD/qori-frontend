@@ -1,6 +1,6 @@
 // The show of a raffle, live or played back, as plain facts: which stage, who's
 // still in, what just happened. It draws nothing.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, refreshMe, type Me } from "../../lib/api";
 import type { Show, ShowStage } from "../../lib/fair/show";
 import { live } from "../../lib/live";
@@ -20,17 +20,24 @@ export interface ShowData { raffle: { slug: string; title: string; winnersCount:
 /** The party goes on for a while after the last ticket falls; a replay starts with everybody warming up. */
 export const PARTY_MS = 45_000, WARM_MS = 3200;
 
+/** The show, asked for until it arrives: everybody asks in the same second, and the raffle says it's being drawn a
+ * moment before its show is written. `problem`: it's taking long, and whether it's the show or the connection. */
 export function useShowData(slug: string): { data: ShowData | null; problem: "" | "none" | "network"; retry: () => void } {
-  const [data, setData] = useState<ShowData | null>(null), [problem, setProblem] = useState<"" | "none" | "network">("");
-  const load = useCallback(async () => {
+  const [data, setData] = useState<ShowData | null>(null), [problem, setProblem] = useState<"" | "none" | "network">(""), [round, setRound] = useState(0);
+  useEffect(() => {
+    let gone = false, timer = 0, misses = 0;
+    const ask = async () => {
+      const sent = Date.now(), r = await api<ShowData>(`/raffles/${slug}/show`);
+      if (gone) return;
+      if (r.ok) { syncClock(r.data.serverNow, sent); return setData(r.data); }
+      if (++misses > 2) setProblem(r.status === 404 ? "none" : "network");
+      timer = window.setTimeout(ask, Math.min(8000, 500 * 2 ** misses) * (0.8 + Math.random() * 0.4));
+    };
     setProblem("");
-    const sent = Date.now(), r = await api<ShowData>(`/raffles/${slug}/show`);
-    if (!r.ok) return setProblem(r.status === 404 ? "none" : "network");
-    syncClock(r.data.serverNow, sent);
-    setData(r.data);
-  }, [slug]);
-  useEffect(() => { void load(); }, [load]);
-  return { data, problem, retry: load };
+    void ask();
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [slug, round]);
+  return { data, problem, retry: () => setRound((n) => n + 1) };
 }
 
 /** Controls of a replay. */

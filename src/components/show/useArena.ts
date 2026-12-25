@@ -22,7 +22,7 @@ export function useArena(o: { room: ShowRoom; messages: ChatMessage[]; reactions
       if (gone || !canvas.current) return;
       if (!m.webglAvailable()) return setFlat(true);
       const { room, insets, drift } = latest.current;
-      a = m.createArena(canvas.current, { read: () => latest.current.room.read(), participants: room.participants, stages: room.stages, winners: room.results, mine: room.mine, theme: room.theme, year: room.year, calm: calmMotion(), onPick: (i) => latest.current.onPick(i), onLost: () => { setArena(null); setFlat(true); } });
+      a = m.createArena(canvas.current, { read: () => latest.current.room.read(), participants: room.participants, stages: room.stages, winners: room.results, mine: room.mine, theme: room.theme, year: room.year, calm: calmMotion(), onPick: (i) => latest.current.onPick(i), onLost: () => { a?.dispose(); a = null; setArena(null); setFlat(true); } });
       a.setInsets(insets); a.setDrift(drift);
       setArena(a);
     }).catch((e) => { console.error("raffle arena", e); setFlat(true); });

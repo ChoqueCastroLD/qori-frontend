@@ -16,13 +16,14 @@ export const TAGS = TAG_COLS * (TAG_ROWS - 1);
 export const DIGITS_ROW = TAG_ROWS - 1;
 export const TAG_GRID = [TAG_COLS, TAG_ROWS] as const;
 const LOADS = 6;
+/** Cells per side of the faces sheet: a small one is enough until the hall fills up. The big one has a face for every seat (362). */
+const SMALL = 9, BIG = 20;
 
 export interface Face { nickname: string; userId: string; avatarUrl: string | null; }
 export type TagKind = "plain" | "me" | "won";
 
 export class Faces {
-  /** Cells per side of the faces sheet: 9 on a small one, 18 once the hall fills up. */
-  grid = 9;
+  grid = SMALL;
   faces: { c: CanvasRenderingContext2D; tex: CanvasTexture };
   readonly tags = canvasTexture(TAG_W * TAG_COLS, TAG_H * TAG_ROWS);
   private who = new Map<number, Face>();
@@ -39,8 +40,8 @@ export class Faces {
 
   /** Paints the face of person `i`. */
   set(i: number, f: Face): void {
-    if (i >= this.grid * this.grid && this.grid < 18) {
-      this.grid = 18;
+    if (i >= this.grid * this.grid && this.grid < BIG) {
+      this.grid = BIG;
       this.faces.tex.dispose(); this.faces = canvasTexture(2048, 2048);
       this.who.set(i, f);
       for (const k of this.who.keys()) this.draw(k);

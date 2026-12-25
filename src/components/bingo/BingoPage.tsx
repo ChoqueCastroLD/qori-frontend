@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "../ui/hooks";
 import { api } from "../../lib/api";
-import { arrived } from "../../lib/enter";
+import { arrived, wayOut } from "../../lib/enter";
 import { useChat, type ChatMessage } from "../../lib/useChat";
 import { live } from "../../lib/live";
 import { colsToCard, completionIndex, type BingoCols } from "../../lib/fair/bingo";
@@ -28,18 +28,17 @@ export default function BingoPage({ slug }: { slug: string }) {
 const Loading = ({ text }: { text: string }) => <div className="flex h-[100dvh] flex-col items-center justify-center gap-5 bg-night-950 px-4 text-center text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" className="pixel h-16 w-16 animate-bounce" /><p>{text}</p></div>;
 
 function Live({ slug, onReplay }: { slug: string; onReplay: () => void }) {
-  const { room, state, late } = useLive(slug), reactions = useReactions(slug), back = `/sorteos/${slug}`;
+  const { room, state, late } = useLive(slug), reactions = useReactions(slug);
   const talk = useChat(slug), me = useMe();
-  // Cancelled at the last moment, or gone. ?ahora: the page it goes back to may
-  // still have a copy from before, which would send them here again.
-  useEffect(() => { if (state === "missing") location.replace(`${back}?ahora=1`); }, [state]);
+  // Cancelled or paused at the last moment, or gone: its own page tells why.
+  useEffect(() => { if (state === "missing") location.replace(wayOut(slug, false)); }, [state]);
   useEffect(() => { if (room) document.title = `${room.status === "finished" ? "Bingo" : room.status === "lobby" ? "Sala abierta" : "En vivo"}: ${room.title} | qori`; }, [room?.title, room?.status]);
   if (!room) return <Loading text={state === "loading" ? "Abriendo la sala" : "Un momento"} />;
   const chat: HallChat = { ...talk, me, react: me ? (emoji, to) => live().react(emoji, to) : undefined };
   const gate: Gate = late ? { title: "Este bingo ya terminó", text: "Mira quién ganó o vívelo de nuevo desde la primera bola.", go: "Ver el resultado", alt: { label: "Ver la repetición", run: onReplay } }
     : room.status === "lobby" ? { title: "La sala está abierta", text: room.cards.length ? "Busca tu asiento, saluda y espera la primera bola con todos." : "Mira quién va llegando y conversa mientras empieza.", go: "Entrar a la sala" }
       : { title: "El bingo está en vivo", text: room.cards.length ? "Tus tarjetas se marcan solas. Sube el volumen: vamos a cantar cada bola." : "Pasa a verlo. Sube el volumen: vamos a cantar cada bola.", go: "Entrar a la sala" };
-  return <BingoRoom room={room} reactions={reactions} backHref={back} chat={chat} gate={gate} onReplay={room.status === "finished" ? onReplay : undefined} />;
+  return <BingoRoom room={room} reactions={reactions} backHref={wayOut(slug, room.status === "drawing" || room.lobby?.open === false)} chat={chat} gate={gate} onReplay={room.status === "finished" ? onReplay : undefined} />;
 }
 
 interface Audit { raffle: { title: string; prizeUsd: number; intervalSec: number; startsAt?: string | null }; balls: number[]; players: GamePlayer[]; cards: { seq: number; ownerId: string; cols: BingoCols }[]; winners: { userId: string | null; nickname: string | null; avatarUrl: string | null; shareUsd?: number }[]; }
@@ -62,6 +61,7 @@ function Tape({ slug, a, me }: { slug: string; a: Audit; me: HallChat["me"] }) {
  * with half a minute in the lobby, ?semilla=8 another game, ?tema=navidad. */
 export function BingoDemo() {
   const q = useMemo(() => new URLSearchParams(location.search), []), [seed, setSeed] = useState(Number(q.get("semilla")) || 20260905);
+  useEffect(arrived, []);
   return <DemoGame key={seed} seed={seed} q={q} again={() => setSeed((s) => (s * 7 + 11) % 4294967296)} />;
 }
 function DemoGame({ seed, q, again }: { seed: number; q: URLSearchParams; again: () => void }) {

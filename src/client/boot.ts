@@ -2,7 +2,7 @@
 // depends on the page re-runs after each view transition (astro:page-load).
 import { api, type Raffle } from "../lib/api";
 import { askAgain, enterShow, justTried } from "../lib/enter";
-import { cleanRef } from "../lib/links";
+import { captureRef } from "../lib/links";
 import { live } from "../lib/live";
 import { serverNow, timeLeft, localDate } from "../lib/time";
 import { rafflesStore } from "../lib/rafflesStore";
@@ -11,21 +11,6 @@ import { holdStill } from "./steady";
 import { watchMotion } from "./motion";
 
 const all = <T extends HTMLElement>(sel: string) => document.querySelectorAll<T>(sel);
-
-// --- invitations: remember ?ref=CODE for 30 days, whatever page they land on.
-// The cookie is what credits Google sign-ups, which never see localStorage.
-function captureRef() {
-  const code = cleanRef(new URLSearchParams(location.search).get("ref"));
-  if (!code) return;
-  document.cookie = `qori_ref=${code};path=/;max-age=2592000;samesite=lax${location.protocol === "https:" ? ";secure" : ""}`;
-  try {
-    localStorage.setItem("qori_ref", JSON.stringify({ code, ts: Date.now() }));
-    const seen = `qref_v_${code.toLowerCase()}`; // one visit per browser and code
-    if (localStorage.getItem(seen)) return;
-    localStorage.setItem(seen, "1");
-  } catch { /* private mode: the cookie is enough */ }
-  void fetch("/api/public/ref-visit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }), keepalive: true }).catch(() => {});
-}
 
 // --- [data-closes-at]: time left, in step with the server.
 function tick() {
@@ -79,8 +64,8 @@ function reach(yes: boolean) {
 }
 
 function eachPage() {
-  if (new URLSearchParams(location.search).has("ahora")) history.replaceState(history.state, "", location.pathname);
   captureRef();
+  if (new URLSearchParams(location.search).has("ahora")) history.replaceState(history.state, "", location.pathname);
   tick();
   localizeDates();
   watchMotion();

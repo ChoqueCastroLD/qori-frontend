@@ -25,6 +25,8 @@ void main() {
 void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(mix(vCol, vec3(1.0), smoothstep(0.62, 0.7, r) * 0.8), 1.0); }`, { uSize: this.size }));
     this.points.frustumCulled = false;
   }
+  /** Another cast took the stage: its dots are written somewhere else. */
+  follow(spots: Float32Array): void { this.at.array = spots; }
   /** `size`: how big people are on stage right now. */
   update(size: number): void { this.size.value = size * 0.55; this.at.needsUpdate = true; }
   dispose(): void { this.points.geometry.dispose(); this.points.material.dispose(); }

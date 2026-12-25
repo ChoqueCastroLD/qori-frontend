@@ -73,8 +73,10 @@ const soon = await ssrGet<{ raffles: RaffleLite[] }>("/raffles/active", { raffle
         e.preventDefault(); e.stopImmediatePropagation(); f.setAttribute("data-held", "");
       }, true);
       // What waits to be seen before it plays (styles/global.css, "motion") only
-      // waits where there is JavaScript to tell it. Each new page loses the mark.
+      // waits where there is JavaScript to tell it, and not for long if it
+      // doesn't arrive. Each new page loses the mark.
       document.documentElement.classList.add("js");
+      setTimeout(function () { if (!window.__qoriBoot) document.documentElement.classList.remove("js"); }, 5000);
       document.addEventListener("astro:after-swap", function () { document.documentElement.classList.add("js"); });
     </script>
     <ClientRouter />

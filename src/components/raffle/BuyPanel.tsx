@@ -29,6 +29,7 @@ const BUY_ERROR: Record<string, string> = {
   raffle_blocked: "Este sorteo está en pausa por el momento.",
   raffle_not_open: "La venta de este sorteo ya cerró.",
   too_fast: "Vas muy rápido. Espera unos segundos.",
+  unauthenticated: "Tu sesión se cerró. Entra otra vez y sigues donde estabas.",
 };
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 
@@ -57,7 +58,7 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     if (m?.ok && here.current) setMine(m.data);
     return m?.ok ? m.data : null;
   }, [r.slug]);
-  useEffect(() => { if (me) void loadMine(); }, [me, loadMine]);
+  useEffect(() => { if (me) void loadMine(); else if (me === null) setMine(null); }, [me, loadMine]);
 
   useEffect(() => live().on((e) => { if ("sold" in e && e.slug === r.slug) setSold(e.sold); }), [r.slug]);
 
@@ -130,6 +131,8 @@ export default function BuyPanel({ raffle: r, guest, draft }: { raffle: PanelRaf
     if (answered) {
       // "Too fast" is said before looking at the purchase: it may have gone in.
       if (res!.status !== 429) order.current = "";
+      // Signed out in another tab: the panel becomes a visitor's, which signs them in and brings them back.
+      if (res!.status === 401) refreshMe();
       setErr(BUY_ERROR[res!.error!] ?? "No se pudo completar. Intenta de nuevo.");
       void loadMine();
       return setBusy(false);

@@ -14,6 +14,7 @@ import RaffleChat from "../../components/RaffleChat.tsx";
 import Share from "../../components/ui/Share.tsx";
 import { pageName, ssr, ssrGet, type Raffle } from "../../lib/api";
 import { GAME_DESC, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
+import { withRef } from "../../lib/links";
 import { limaDate, limaDay, timeLeft } from "../../lib/time";
 import { img } from "../../lib/img";
 
@@ -37,7 +38,7 @@ if (Astro.url.searchParams.has("vivo") && r.status !== "DRAWING" && r.status !==
 
 const bingo = r.kind === "BINGO";
 // While it's being drawn, everybody belongs in the show.
-if (r.status === "DRAWING") return Astro.redirect(bingo ? `/bingo/${slug}?vivo=1` : `/sorteos/${slug}/show?vivo=1`);
+if (r.status === "DRAWING") return Astro.redirect(withRef(bingo ? `/bingo/${slug}?vivo=1` : `/sorteos/${slug}/show?vivo=1`, Astro.url));
 const open = r.status === "OPEN" && !r.blocked, closing = r.status === "CLOSED" && !r.blocked;
 const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED", draft = r.status === "DRAFT";
 const free = r.ticketPrice === 0;

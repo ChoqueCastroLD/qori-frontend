@@ -65,7 +65,7 @@ export class Cast {
     this.shown.forEach((id, j) => {
       const p = this.ps[id], owner = p.ownerId ?? `t${id}`, me = this.mine.has(id);
       let cell = cells.get(owner);
-      if (cell === undefined) { cell = cells.size % 324; cells.set(owner, cell); this.faces.set(cell, { nickname: p.nickname ?? "?", userId: owner, avatarUrl: p.avatarUrl }); }
+      if (cell === undefined) { cell = cells.size; cells.set(owner, cell); this.faces.set(cell, { nickname: p.nickname ?? "?", userId: owner, avatarUrl: p.avatarUrl }); }
       const tag = tags.indexOf(id);
       if (tag >= 0) this.faces.name(tag, p.nickname ?? "Anónimo", me ? "me" : "plain");
       people.cast(j, { face: cell, tag, me, lucky: !!p.suertudo, phase: (hash(`${owner}${id}`) % 1000) / 1000, label: String(p.number), shirt: me ? MINE : shirtOf(owner) });

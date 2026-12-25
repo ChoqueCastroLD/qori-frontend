@@ -167,6 +167,7 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
     setMine(next) {
       if (next.size === mine.size && [...next].every((i) => mine.has(i))) return;
       mine = next; cast = new Cast(o.participants, stages, winners, mine, clock.tl, plays, faces, people, capacity);
+      extras?.follow(cast.dots);
     },
     say: (userId) => people.say(who(userId), now.amb),
     react(emoji, sender, target) {

@@ -25,7 +25,7 @@ export function useHall(o: { room: Room; messages: ChatMessage[]; reactions: Rea
       if (gone || !canvas.current) return;
       if (!m.webglAvailable()) return setFlat(true);
       const { room, insets, drift } = latest.current;
-      h = m.createHall(canvas.current, { read: () => latest.current.room.pulse(), theme: room.theme, year: room.year, calm: calmMotion(), onPick: (id) => latest.current.onPick(id), onLost: () => { setHall(null); setFlat(true); } });
+      h = m.createHall(canvas.current, { read: () => latest.current.room.pulse(), theme: room.theme, year: room.year, calm: calmMotion(), onPick: (id) => latest.current.onPick(id), onLost: () => { h?.dispose(); h = null; setHall(null); setFlat(true); } });
       h.setInsets(insets); h.setDrift(drift); h.setPlayers(room.players, room.meId);
       setHall(h);
     }).catch((e) => { console.error("bingo hall", e); setFlat(true); });

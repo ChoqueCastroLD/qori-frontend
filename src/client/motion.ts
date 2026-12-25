@@ -7,9 +7,9 @@ let seen: IntersectionObserver | null = null, near: IntersectionObserver | null 
 
 /** 0 to the number the server wrote, keeping whatever is around the digits ("$", "%"). */
 function countUp(el: HTMLElement) {
-  const text = el.textContent ?? "", m = text.match(/\d[\d.,]*/);
-  if (!m || calmMotion()) return;
-  const to = Number(m[0].replace(/[.,]/g, "")), fmt = new Intl.NumberFormat("es-PE");
+  const text = el.textContent ?? "", m = text.match(/\d[\d,]*(\.\d+)?/);
+  if (!m || m[1] || calmMotion()) return;
+  const to = Number(m[0].replace(/,/g, "")), fmt = new Intl.NumberFormat("es-PE");
   if (!(to > 0)) return;
   // Its final width from the start: nothing around it moves while it counts.
   el.style.display = "inline-block"; el.style.minWidth = `${el.getBoundingClientRect().width}px`;
@@ -20,7 +20,7 @@ function countUp(el: HTMLElement) {
   const finish = () => { done = true; el.textContent = text; };
   const step = (now: number) => {
     if (done) return;
-    const k = Math.min(1, (now - t0) / ms);
+    const k = Math.max(0, Math.min(1, (now - t0) / ms)); // a frame may carry a time from before t0
     if (k === 1 || !el.isConnected) return finish();
     el.textContent = text.replace(m[0], fmt.format(Math.round(to * (1 - Math.pow(1 - k, 4)))));
     requestAnimationFrame(step);

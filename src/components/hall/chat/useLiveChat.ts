@@ -8,7 +8,7 @@ import type { Reaction } from "../types";
 /** What's being thrown in this raffle, the latest at the end. */
 export function useReactions(slug: string): Reaction[] {
   const [list, setList] = useState<Reaction[]>([]), id = useRef(1);
-  useEffect(() => live().on((e) => { if ("t" in e && e.t === "react" && e.slug === slug) setList((l) => [...l.slice(-40), { id: id.current++, emoji: e.emoji, from: e.userId, to: e.to ?? null }]); }), [slug]);
+  useEffect(() => live().on((e) => { if ("t" in e && e.t === "reacts" && e.slug === slug) { const more = e.list.map((r) => ({ id: id.current++, emoji: r.emoji, from: r.userId, to: r.to })); setList((l) => [...l.slice(-40), ...more]); } }), [slug]);
   return list;
 }
 /** A replay is lived again with its chat: each message shows up when it was said. Null: all of them. */

@@ -15,7 +15,7 @@ import { useGuess, type GuessState } from "./useGuess";
 interface Reply {
   status: "waiting" | "drawing" | "finished"; serverNow: number; drawnBalls: number[]; nextBallInMs: number; /** When the last ball came out; before the first, when the game started. */ lastBallAt?: number;
   prize: { title: string; valueUsd: number };
-  meta: { intervalSec: number; closesAt: string | null; raffleStatus: string; ticketPrice: number; totalCards: number; soldCards: number };
+  meta: { intervalSec: number; closesAt: string | null; raffleStatus: string; blocked: boolean; ticketPrice: number; totalCards: number; soldCards: number };
   participants: Frame["players"]; lettersDone: Frame["lettersDone"]; totalCards: number; cardsPerNumber: Record<number, number>;
   viewers: number; viewersTotal: number; winners?: Room["winners"]; guess?: GuessState | null;
   me: { userId: string; cards: Room["cards"]; win: MyWin | null } | null;
@@ -49,7 +49,7 @@ export function useLive(slug: string): { room: Room | null; state: "loading" | "
         const x = r.data, gap = x.meta.intervalSec * 1000, was = game.current;
         syncClock(x.serverNow, sent);
         if (x.status === "waiting") {
-          if (x.meta.raffleStatus === "CANCELLED") return setState("missing"); // its own page tells why
+          if (x.meta.raffleStatus === "CANCELLED" || x.meta.blocked) return setState("missing");
           const startsAt = ["OPEN", "DRAFT"].includes(x.meta.raffleStatus) && x.meta.closesAt ? Date.parse(x.meta.closesAt) : null, left = startsAt ? startsAt - x.serverNow : 0;
           lobby.current = { gap, startsAt };
           late.current = false;

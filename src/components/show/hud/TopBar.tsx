@@ -10,7 +10,7 @@ const PILL = "flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs f
 /** Live and how many are watching or, when it isn't, what this is: on phones that one brings out the replay's controls. */
 export function Badge() {
   const { room, l, scrub, setScrub } = useUi(), over = room.status === "finished";
-  if (room.mode === "live") return <p title={over ? "Personas que lo vieron" : "Personas viendo ahora"} className={`${PILL} ${over ? "bg-black/50" : "bg-red-600"}`}>{over ? <Icon name="eye" className="h-4 w-4" /> : <span className="live-dot" />}{over ? null : <span>En vivo</span>}{room.viewers > 0 && <span className="nums font-semibold">{num(room.viewers)}</span>}<span className="sr-only">{over ? "lo vieron" : "personas viendo"}</span></p>;
+  if (room.mode === "live") return <p title={over ? "Personas que lo vieron" : "Personas viendo ahora"} className={`${PILL} ${over ? "bg-black/50" : "bg-red-600"}`}>{over ? <Icon name="eye" className="h-4 w-4" /> : <span className="live-dot" />}{over ? null : <span>En vivo</span>}{room.viewers > 0 && <span className="nums font-semibold">{num(room.viewers)}</span>}<span className="sr-only">{over ? "lo vieron" : room.viewers === 1 ? "persona viendo" : "personas viendo"}</span></p>;
   const name = room.mode === "demo" ? "Demo" : "Repetición";
   return room.tape && l.kind === "stack" ? <button type="button" onClick={() => setScrub(!scrub)} aria-expanded={scrub} aria-label={`${name}: ${scrub ? "ocultar" : "mostrar"} los controles`} className={`${PILL} hall-hit bg-black/50 aria-expanded:bg-white aria-expanded:text-slate-900`}><Icon name={room.tape.playing ? "play" : "pause"} className="h-3.5 w-3.5" />{name}</button> : <p className={`${PILL} bg-black/50`}>{name}</p>;
 }

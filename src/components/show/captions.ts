@@ -35,6 +35,7 @@ export function captionOf(stage: ShowStage, stageIdx: number, at: number, partic
 }
 function lineOf(stage: ShowStage, stageIdx: number, at: number, participants: Participant[], mine?: ReadonlySet<number>): Caption | null {
   const name = (id: number) => (mine?.has(id) ? `tu ticket ${participants[id]?.number ?? id + 1}` : participants[id]?.nickname || `el ticket ${participants[id]?.number ?? id + 1}`);
+  const to = (id: number) => `a ${name(id)}`.replace(/^a el /, "al ");
   if (at < 0) return null;
   if (stage.game === "ROCKETS") {
     const { waves } = rocketsPlan(stage), hit = waves.findLastIndex((w) => at >= w.impactAt), last = waves[hit];
@@ -56,10 +57,10 @@ function lineOf(stage: ShowStage, stageIdx: number, at: number, participants: Pa
     if (ev.type === "pine") {
       const title = "Piñata", landed = at >= ev.annEnd + BOMBS.DROP;
       if (at >= ev.detAt) return { key: `b${i}x`, title, text: `Se salva ${name(ev.host)}. Sus vecinos, no`, tickets: out, hot: true };
-      return landed ? { key: `b${i}f`, title, text: `Le cayó a ${name(ev.host)}: se salva, sus vecinos no`, tickets: [ev.host], hot: true } : { key: `b${i}`, title, text: "Quien la recibe se salva, sus vecinos no" };
+      return landed ? { key: `b${i}f`, title, text: `Le cayó ${to(ev.host)}: se salva, sus vecinos no`, tickets: [ev.host], hot: true } : { key: `b${i}`, title, text: "Quien la recibe se salva, sus vecinos no" };
     }
     const title = "Papa caliente", h = m.hop(i, at);
-    if (at >= ev.detAt) return { key: `b${i}x`, title, text: `Le reventó a ${name(ev.victims[0])}`, tickets: out, hot: true };
+    if (at >= ev.detAt) return { key: `b${i}x`, title, text: `Le reventó ${to(ev.victims[0])}`, tickets: out, hot: true };
     return announcing || !h.landed ? { key: `b${i}`, title, text: "Sale quien la tenga cuando reviente" } : { key: `b${i}h${h.left}`, title, text: `La tiene ${name(h.from)}`, tickets: [h.from], hot: h.left === 0 };
   }
   if (stage.game === "ROULETTE") {
@@ -71,10 +72,10 @@ function lineOf(stage: ShowStage, stageIdx: number, at: number, participants: Pa
     const drum = { loaded, seen };
     if (part === "close" || part === "whirl") return { key: `${key}g`, title: "Gira el tambor", text: `${many(loaded, "1 cámara cargada", "% cámaras cargadas")}, nadie sabe cuál${loaded === 1 ? "" : "es"}`, drum };
     if (part === "turn") return { key: `${key}t${nth}`, title: `Tiro ${nth + 1} de 6`, text: "La rueda elige", drum };
-    if (part === "aim") return { key: `${key}p${nth}`, title: `Tiro ${nth + 1} de 6`, text: `Apunta a ${who}`, tickets: [aimed], hot: true, drum };
+    if (part === "aim") return { key: `${key}p${nth}`, title: `Tiro ${nth + 1} de 6`, text: `Apunta ${to(aimed)}`, tickets: [aimed], hot: true, drum };
     return { key: `${key}r${nth}`, title: hit ? "Pum" : "Clic", text: hit ? `Sale ${who}` : `${who} se salva`, tickets: [aimed], hot: hit, drum };
   }
   const falls = stagePlan(stage).elims, i = falls.findLastIndex((t) => at >= t), aim = of(stage, () => springs(stage, stageIdx)).aim(at);
-  if (aim?.settled) return { key: `r${i + 1}f`, title: "La luz se detiene", text: `Le toca a ${name(aim.id)}`, tickets: [aim.id], hot: true };
+  if (aim?.settled) return { key: `r${i + 1}f`, title: "La luz se detiene", text: `Le toca ${to(aim.id)}`, tickets: [aim.id], hot: true };
   return i >= 0 ? { key: `r${i}x`, title: "La luz elige", text: `Sale ${name(stage.eliminated[i])}`, tickets: [stage.eliminated[i]] } : { key: "r", title: "La luz elige", text: "Uno por uno" };
 }

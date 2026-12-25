@@ -23,7 +23,7 @@ const [{ data: raffles }, top] = await Promise.all([
 ]);
 // Better to say we'll be back than "nobody has won yet".
 if (!raffles) return Astro.rewrite("/500");
-const now = Date.now();
+const now = Date.now(), guest = !Astro.cookies.has("qori_session");
 const live = raffles.filter((r) => (r.status === "DRAWING" || r.status === "CLOSED") && !r.blocked);
 // Soonest first: the next draw is the most interesting thing on the site.
 const open = raffles
@@ -50,8 +50,8 @@ const jsonLd = [
 ];
 // One card per raffle already drawn: who won, what, and its replay.
 const stories = drawn.filter((r) => r.winners.length).slice(0, 10).map((r) => {
-  const w = r.winners[0];
-  return { r, w, prize: w.shareUsd != null ? usd(w.shareUsd * 100) : r.prizeValue > 0 ? usd(r.prizeValue) : null, replay: r.legacy ? null : r.kind === "BINGO" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}/show` };
+  const w = r.winners[0], more = r.winners.length - 1;
+  return { r, w, more, prize: r.prizeValue > 0 ? usd(r.prizeValue) : null, replay: r.legacy ? null : r.kind === "BINGO" ? `/bingo/${r.slug}` : `/sorteos/${r.slug}/show` };
 });
 const last = stories.find((s) => s.replay) ?? null;
 const long = (hero?.title.length ?? 0) > 30;
@@ -97,7 +97,7 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
       {last && (
         <a href={last.replay} class="third enter group mt-5 flex items-center gap-3.5 p-3 pr-3.5" style="--i:2">
           <Avatar src={last.w.avatarUrl} name={last.w.nickname} size={48} />
-          <span class="min-w-0 flex-1"><span class="t-label block text-gold-300">Último ganador</span><strong class="mt-0.5 block truncate text-white">{last.w.nickname ?? "Ganador"}{last.prize && <> ganó {last.prize}</>}</strong><span class="block truncate text-sm text-white/70">{last.r.title}</span></span>
+          <span class="min-w-0 flex-1"><span class="t-label block text-gold-300">{last.more > 0 ? "Últimos ganadores" : "Último ganador"}</span><strong class="mt-0.5 block truncate text-white">{last.w.nickname ?? "Ganador"}{last.more > 0 ? ` y ${last.more} más` : last.prize && <> ganó {last.prize}</>}</strong><span class="block truncate text-sm text-white/70">{last.r.title}</span></span>
           <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110 group-active:scale-90"><Icon name="play" class="h-5 w-5 translate-x-px" /><span class="sr-only">Ver la repetición</span></span>
         </a>
       )}
@@ -105,7 +105,7 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
         <a href="/bingo-demo" class="btn btn-lg btn-gold"><Icon name="play" class="h-4.5 w-4.5" /> Probar una partida</a>
         <NotifyMe client:idle label="Avísame del próximo" className="btn btn-lg btn-dim" done="Te avisaremos del próximo" tone="dark" />
       </div>
-      <p class="enter mt-4 text-sm text-white/70" style="--i:4">¿Prefieres un sorteo? <a href="/sorteo-demo" class="font-bold text-white underline underline-offset-2">Vive uno de prueba</a>. Y con tu cuenta lista entras en segundos al próximo: <a href="/registro" class="font-bold text-white underline underline-offset-2">créala gratis</a>.</p>
+      <p class="enter mt-4 text-sm text-white/70" style="--i:4">¿Prefieres un sorteo? <a href="/sorteo-demo" class="font-bold text-white underline underline-offset-2">Vive uno de prueba</a>.{guest && <> Y con tu cuenta lista entras en segundos al próximo: <a href="/registro" class="font-bold text-white underline underline-offset-2">créala gratis</a>.</>}</p>
     </HallTeaser>
   )}
 
@@ -125,7 +125,7 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
         </dl>
       </div>
       <ul class="scroll-x mt-8 scroll-px-4 gap-4 px-4 pb-2 sm:scroll-px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] sm:gap-5 sm:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
-        {stories.map(({ r, w, prize, replay }, i) => (
+        {stories.map(({ r, w, more, prize, replay }, i) => (
           <li class="reveal w-[17rem] sm:w-[19rem]" style={`--i:${Math.min(i, 4)}`}>
             <a href={replay ?? `/sorteos/${r.slug}`} class="group relative block overflow-hidden rounded-2xl">
               <span class="sr-only">{replay ? `Ver la repetición de ${r.title}` : r.title}</span>
@@ -136,7 +136,7 @@ const BALLS = [["B", 7, "#3b82f6"], ["I", 22, "#ef4444"], ["N", 41, "#8b5cf6"], 
             </a>
             <a href={`/sorteos/${r.slug}`} class="mt-3 flex items-center gap-3">
               <Avatar src={w.avatarUrl} name={w.nickname} size={44} />
-              <span class="min-w-0"><strong class="block truncate text-slate-900">{w.nickname ?? "Ganador"}{r.winners.length > 1 && <span class="font-medium text-slate-500"> y {r.winners.length - 1} más</span>}</strong><span class="block truncate text-sm text-slate-600">{r.title}, <span data-when={r.drawnAt} data-when-style="day">{limaDate(r.drawnAt!, { day: "numeric", month: "short", year: "numeric" })}</span></span></span>
+              <span class="min-w-0"><strong class="block truncate text-slate-900">{w.nickname ?? "Ganador"}{more > 0 && <span class="font-medium text-slate-500"> y {more} más</span>}</strong><span class="block truncate text-sm text-slate-600">{r.title}, <span data-when={r.drawnAt} data-when-style="day">{limaDate(r.drawnAt!, { day: "numeric", month: "short", year: "numeric" })}</span></span></span>
             </a>
           </li>
         ))}

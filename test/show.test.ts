@@ -215,7 +215,7 @@ describe("the line under the action", () => {
     const s = SHOWS[3], i = s.stages.length - 1, stage = s.stages[i], ps = people(s);
     for (const it of roulettePlan(stage).items) {
       const who = ps[it.sh.aimed].nickname ?? `el ticket ${it.sh.aimed + 1}`;
-      expect(captionOf(stage, i, it.fireAt - 1, ps)).toMatchObject({ text: `Apunta a ${who}`, drum: { loaded: it.sh.bullets } });
+      expect(captionOf(stage, i, it.fireAt - 1, ps)).toMatchObject({ text: `Apunta a ${who}`.replace("a el ", "al "), drum: { loaded: it.sh.bullets } });
       expect(captionOf(stage, i, it.fireAt + 1, ps)).toMatchObject({ title: it.sh.hit ? "Pum" : "Clic", text: it.sh.hit ? `Sale ${who}` : `${who} se salva` });
     }
     expect(captionOf(stage, i, roulettePlan(stage).celebAt + 1, ps)).toBeNull();
