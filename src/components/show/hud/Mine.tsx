@@ -12,11 +12,11 @@ export function Chip({ f, onTap, big }: { f: Fate; onTap?: (index: number) => vo
   const { room, danger, pointed, luck, point } = useUi(), p = room.participants[f.index], hot = f.state === "in" && danger.has(f.index);
   const o = { stages: room.stages, total: room.participants.length, winners: room.results.length }, felt = luck?.tickets.includes(f.index) ? (luck.tone === "final" || luck.tone === "safe" ? "cheer" : "fell") : undefined;
   return (
-    <button type="button" onClick={() => (onTap ?? point)(f.index)} aria-pressed={pointed === f.index} aria-label={`Ticket ${p.number}: ${hot ? "en peligro" : fateOf(f, o)}. Señalarlo en el escenario`}
+    <button type="button" onClick={() => (onTap ?? point)(f.index)} aria-pressed={pointed === f.index} aria-label={big ? undefined : `Ticket ${p.number}: ${hot ? "en peligro" : fateOf(f, o)}. Señalarlo en el escenario`}
       className="show-tk nums" data-s={f.state} data-hot={hot || undefined} data-felt={felt} data-big={big || undefined}>
       {f.state === "won" && <Icon name="trophy" className="h-3.5 w-3.5" />}
-      <b>{p.number}</b>
-      {big && <small>{hot ? "En peligro" : whereOf(f, o)}</small>}
+      <b>{big && <span className="sr-only">Ticket </span>}{p.number}</b>
+      {big && <small>{hot ? "En peligro" : whereOf(f, o)}<span className="sr-only">. Señalarlo en el escenario</span></small>}
     </button>
   );
 }
