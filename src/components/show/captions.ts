@@ -4,7 +4,7 @@
 import type { ShowStage } from "../../lib/fair/show";
 import { meteors, mines, springs, wheel, type Meteors, type Mines, type Springs, type Wheel } from "./arena/blocking";
 import type { Participant } from "./shared";
-import { BOMBS, bombsPlan, rocketsPlan, stagePlan } from "./timeline";
+import { BOMBS, rocketsPlan, stagePlan } from "./timeline";
 
 export interface Caption {
   /** Changes when the line does: something to animate by. */
@@ -26,9 +26,15 @@ const many = (n: number, one: string, more: string) => (n === 1 ? one : more.rep
 /** How long the news of a hit stays. */
 const NEWS_MS = 1500;
 
-/** `at`: ms into the stage. Null when there is nothing to say (a pause, the party). */
-export function captionOf(stage: ShowStage, stageIdx: number, at: number, participants: Participant[]): Caption | null {
-  const name = (id: number) => participants[id]?.nickname || `el ticket ${participants[id]?.number ?? id + 1}`;
+/** `at`: ms into the stage. Null when there is nothing to say (a pause, the party). `mine`: tickets of whoever
+ * is looking, called "tu ticket 45" instead of by their own name. */
+export function captionOf(stage: ShowStage, stageIdx: number, at: number, participants: Participant[], mine?: ReadonlySet<number>): Caption | null {
+  const c = lineOf(stage, stageIdx, at, participants, mine);
+  if (c) c.text = c.text[0].toUpperCase() + c.text.slice(1);
+  return c;
+}
+function lineOf(stage: ShowStage, stageIdx: number, at: number, participants: Participant[], mine?: ReadonlySet<number>): Caption | null {
+  const name = (id: number) => (mine?.has(id) ? `tu ticket ${participants[id]?.number ?? id + 1}` : participants[id]?.nickname || `el ticket ${participants[id]?.number ?? id + 1}`);
   if (at < 0) return null;
   if (stage.game === "ROCKETS") {
     const { waves } = rocketsPlan(stage), hit = waves.findLastIndex((w) => at >= w.impactAt), last = waves[hit];

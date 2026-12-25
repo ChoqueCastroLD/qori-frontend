@@ -8,6 +8,8 @@ import { captionOf } from "../src/components/show/captions";
 import { DEMO_ME, demoShow } from "../src/components/show/demo";
 import { tell } from "../src/components/show/facts";
 import { endingOf, fatesOf } from "../src/components/show/fates";
+import { wallFit } from "../src/components/show/hud/wall";
+import { byeLine, clockOf, fateOf, finalLine, roundOf, ruleOf, safeLine, savedIn, tally, whereOf } from "../src/components/show/hud/words";
 import { bombsPlan, GAP_MS, positionAt, rocketsPlan, roulettePlan, timelineOf } from "../src/components/show/timeline";
 import { generateShowFor, type Show } from "../src/lib/fair/show";
 
@@ -234,5 +236,55 @@ describe("what became of each ticket", () => {
     const s = SHOWS[3], fallen = s.stages[0].eliminated.slice(0, 5), f = fatesOf([fallen[4], s.winners[0], fallen[0]], { stages: s.stages, fallen, winners: [], total: s.ticketCount });
     expect(f.map((x) => [x.index, x.state, x.place])).toEqual([[s.winners[0], "in", 0], [fallen[4], "out", s.ticketCount - 4], [fallen[0], "out", s.ticketCount]]);
     expect(endingOf([], { stages: s.stages, total: 1, winners: 1, numberOf: (i) => i })).toBeNull();
+  });
+});
+
+describe("what the panels say", () => {
+  const people = (s: Show) => Array.from({ length: s.ticketCount }, (_, i) => ({ number: i + 1, nickname: `P${i}`, avatarUrl: null, comment: null }));
+  test("my tickets are called mine in the line under the action, and it always starts with a capital", () => {
+    const s = SHOWS[3], i = s.stages.length - 1, stage = s.stages[i], ps = people(s);
+    for (const it of roulettePlan(stage).items) {
+      const mine = new Set([it.sh.aimed]), n = it.sh.aimed + 1;
+      expect(captionOf(stage, i, it.fireAt - 1, ps, mine)!.text).toBe(`Apunta a tu ticket ${n}`);
+      expect(captionOf(stage, i, it.fireAt + 1, ps, mine)!.text).toBe(it.sh.hit ? `Sale tu ticket ${n}` : `Tu ticket ${n} se salva`);
+      expect(captionOf(stage, i, it.fireAt + 1, ps, new Set())!.text).toContain(`P${it.sh.aimed}`);
+      // Getting away with it is told as such, and only then.
+      expect(savedIn(captionOf(stage, i, it.fireAt + 1, ps, mine)!)).toBe(!it.sh.hit);
+      expect(savedIn(captionOf(stage, i, it.fireAt - 1, ps, mine)!)).toBe(false);
+    }
+    for (const sh of SHOWS.slice(0, 5)) sh.stages.forEach((st, k) => { for (let ms = 0; ms < timelineOf([st]).ms; ms += 211) { const c = captionOf(st, k, ms, people(sh), new Set(st.aliveBefore)); if (c) expect(c.text[0]).toBe(c.text[0].toUpperCase()); } });
+  });
+  test("a round is named whole and explained in a line that fits a small phone", () => {
+    const stages = SHOWS[3].stages;
+    expect(roundOf(stages, 0)).toBe(`Ronda 1 de ${stages.length}`);
+    expect(roundOf(stages, stages.length - 1)).toBe("La final");
+    for (const g of ["ROCKETS", "BOMBS", "ROULETTE", "ELIMINATION", "SQUID", "otro"]) { expect(ruleOf(g).length).toBeLessThanOrEqual(42); expect(ruleOf(g)).toMatch(/^[A-ZÁÉÍÓÚ].*\.$/); }
+    expect([clockOf(0), clockOf(83_400), clockOf(-5)]).toEqual(["0:00", "1:23", "0:00"]);
+  });
+  test("a ticket's fate in words: in, fallen where and in which place, or winner", () => {
+    const s = SHOWS[1], fallen = s.stages.flatMap((x) => x.eliminated), o = { stages: s.stages, total: s.ticketCount, winners: s.winnersCount };
+    const all = fatesOf(Array.from({ length: s.ticketCount }, (_, i) => i), { stages: s.stages, fallen, winners: s.winners, total: s.ticketCount }), first = all.at(-1)!, last = all[s.winnersCount];
+    expect(fateOf(all[1], o)).toBe("Ganó, puesto 2");
+    expect(fateOf(first, o)).toBe(`Cayó en la ronda 1, quedó ${s.ticketCount}.º de ${s.ticketCount}`);
+    expect(fateOf(last, o)).toBe(`Cayó en la final, quedó ${s.winnersCount + 1}.º de ${s.ticketCount}`);
+    expect([whereOf(first, o), whereOf(last, o), whereOf(all[0], o)]).toEqual([`Ronda 1, ${s.ticketCount}.º`, `Final, ${s.winnersCount + 1}.º`, "Puesto 1"]);
+    const live = fatesOf([fallen[0], s.winners[0], fallen[1]], { stages: s.stages, fallen: fallen.slice(0, 1), winners: [], total: s.ticketCount });
+    expect(fateOf(live[0], o)).toBe("En juego");
+    expect([tally(live), tally(live.slice(2)), tally(live.slice(0, 1)), tally(all.slice(-2))]).toEqual(["2 de 3 en juego", "ya está en la tribuna", "en juego", "todos en la tribuna"]);
+  });
+  test("the goodbye says where it got and invites to stay; the final is celebrated", () => {
+    expect(byeLine({ number: 45, lone: true, place: 12, total: 60 })).toBe("Tu ticket 45 ya está en la tribuna: quedó 12.º de 60. Quédate a ver quién gana.");
+    expect(byeLine({ number: 45, lone: false, place: 12, total: 60 })).toStartWith("Tu último ticket, el 45,");
+    expect([safeLine([17]), safeLine([17, 33])]).toEqual(["Uf. Tu ticket 17 se salvó", "Uf. Se salvaron 2 de tus tickets"]);
+    expect([finalLine([17]), finalLine([17, 33])]).toEqual(["Tu ticket 17 está en la final", "Tienes 2 tickets en la final"]);
+  });
+  test("without 3D everybody fits on the wall, from one ticket to thousands", () => {
+    for (const [n, w, h] of [[1, 300, 240], [60, 300, 240], [300, 340, 300], [3000, 300, 200], [3000, 900, 600], [20000, 300, 180]]) {
+      const f = wallFit(n, w, h), rows = Math.ceil(n / f.cols);
+      expect(f.cols * (f.cell + f.gap) - f.gap).toBeLessThanOrEqual(w);
+      if (f.cell > 4) expect(rows * (f.cell + f.gap) - f.gap).toBeLessThanOrEqual(h);
+    }
+    expect(wallFit(60, 300, 240).cell).toBeGreaterThanOrEqual(24);
+    expect(wallFit(1, 300, 240).cell).toBe(64);
   });
 });

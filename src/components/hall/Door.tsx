@@ -23,8 +23,8 @@ export default function Door({ gate, tag, auto, help, helpKey, onEnter }: { gate
     return () => window.clearTimeout(id);
   }, [auto, left]);
   return (
-    <div className="absolute inset-0 z-50 flex items-end justify-center overflow-y-auto bg-[#03060c]/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center">
-      <div role="dialog" aria-modal="true" aria-labelledby="hall-door" className="hall-door hall-rise w-full max-w-sm p-6 text-center">
+    <div className="absolute inset-0 z-50 flex justify-center overflow-y-auto bg-[#03060c]/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div role="dialog" aria-modal="true" aria-labelledby="hall-door" className="hall-door hall-rise mt-auto h-fit w-full max-w-sm p-6 text-center sm:my-auto">
         <img src="/logo.png" alt="" width="56" height="56" className="pixel mx-auto h-14 w-14" />
         <Kicker className="mt-3 justify-center">{tag}</Kicker>
         <h2 id="hall-door" className="mt-1 text-[1.75rem] font-extrabold leading-tight text-white">{gate.title}</h2>
