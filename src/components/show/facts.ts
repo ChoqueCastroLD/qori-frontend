@@ -9,7 +9,7 @@ import type { Timeline } from "./timeline";
 export interface Fact extends Moment { /** Tickets it's about. */ tickets?: number[]; }
 const who = (p?: Participant) => p?.nickname || "Anónimo";
 /** "Ana", "Ana y Luis", "Ana, Luis y 3 más". */
-const names = (list: string[]) => { const n = [...new Set(list)]; return n.length < 3 ? n.join(" y ") : n.length === 3 ? `${n[0]}, ${n[1]} y ${n[2]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`; };
+export const names = (list: string[]) => { const n = [...new Set(list)]; return n.length < 3 ? n.join(" y ") : n.length === 3 ? `${n[0]}, ${n[1]} y ${n[2]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`; };
 /** Falls closer than this are one piece of news. */
 const TOGETHER_MS = 700;
 
