@@ -96,7 +96,7 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref, onRepl
     window.setTimeout(() => input.current?.focus(), 80);
   };
   const draft = useMemo(() => ({ text, set: setText, input }), [text]);
-  const talkUi: TalkUi = { chat, moments: room.facts, run: (list) => <Falls list={list} />, phrases, names, meId, myName, live: room.mode === "live", scene: arena, seated: (id) => people.has(id), bubbles: fit.bubbles, draft, talk, pick, mention, react, say };
+  const talkUi: TalkUi = { chat, moments: room.facts, run: (list) => <Falls list={list} />, hushed: true, phrases, names, meId, myName, live: room.mode === "live", scene: arena, seated: (id) => people.has(id), bubbles: fit.bubbles, draft, talk, pick, mention, react, say };
   const ui: ShowUi = { room, chat, meId, arena, flat, l, fit, insets, prefs, setPrefs, sound: sound || !entered /* the door turns it on */, soundOn, panel, open, shut, talking, talk, pick, mention, say, fates, caption, danger, luck, pointed, point, intro, banner, scrub, setScrub, backHref, onReplay };
   return (
     <Ui.Provider value={ui}><Talk.Provider value={talkUi}>

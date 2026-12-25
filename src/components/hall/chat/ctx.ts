@@ -9,6 +9,8 @@ export interface TalkUi {
   chat: HallChat;
   /** What happened in the game, told among the messages, and how to tell several small things at once. */
   moments: Moment[]; run: (list: Moment[]) => ReactNode;
+  /** The panels already tell what happens in the game: over the show only what people say floats. */
+  hushed?: boolean;
   /** Things to say with one tap, by how it's going. */
   phrases: string[];
   /** Everybody's names, to recognise who's being called. */

@@ -11,8 +11,8 @@ const lineOf = (i: FeedItem): Line | null => i.type === "message" ? { key: i.key
 
 /** The last things said, for a while each: what a live stream shows over the picture. */
 function useLines(max: number): Line[] {
-  const { chat, moments } = useTalk(), [list, setList] = useState<Line[]>([]), seen = useRef<Set<string> | null>(null), timers = useRef(new Set<number>());
-  const all = useMemo(() => feedOf(chat.messages, moments).map(lineOf).filter((x): x is Line => !!x), [chat.messages, moments]);
+  const { chat, moments, hushed } = useTalk(), [list, setList] = useState<Line[]>([]), seen = useRef<Set<string> | null>(null), timers = useRef(new Set<number>());
+  const all = useMemo(() => feedOf(chat.messages, hushed ? [] : moments).map(lineOf).filter((x): x is Line => !!x), [chat.messages, hushed || moments]);
   useEffect(() => {
     const was = seen.current;
     seen.current = new Set(all.map((l) => l.key));

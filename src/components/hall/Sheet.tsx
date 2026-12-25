@@ -15,7 +15,7 @@ export default function Sheet({ open, onClose, title, children, wide, bare }: { 
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} aria-label={title}
+    <dialog ref={ref} onClose={() => { if (open) onClose(); /* not when it was us: another window may be opening in its place */ }} onClick={(e) => { if (e.target === ref.current) onClose(); }} aria-label={title}
       className={`hall-sheet m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-3xl p-0 text-white backdrop:bg-black/60 sm:m-auto sm:rounded-3xl ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}>
       {open && (
         <div className="flex max-h-[90dvh] flex-col">

@@ -5,7 +5,7 @@
 //
 // The floor is x (to the right) and z (towards the audience).
 import type { ShowStage } from "../../../lib/fair/show";
-import { hash, rng as stream } from "../../hall/scene/kit";
+import { hash, rng as stream } from "../../hall/scene/maths";
 import { BOMBS, bombsPlan, ROCKETS, rocketsPlan, ROULETTE, roulettePlan, stagePlan, type BombEvent, type ShotPlan } from "../timeline";
 
 export interface Spot { x: number; z: number; }

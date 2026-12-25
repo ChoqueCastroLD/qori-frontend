@@ -12,7 +12,7 @@ const sameSet = (a: ReadonlySet<number>, b: number[]) => a.size === b.length && 
 
 export function useNow(room: ShowRoom): Now {
   // The same reading of the rounds the arena acts out. Only worth it for whoever has tickets.
-  const plays = useMemo(() => (room.mine.size ? makePlays(room.stages, false) : null), [room.stages, room.mine.size > 0]);
+  const plays = useMemo(() => (room.mine.size ? makePlays(room.stages, 1) : null), [room.stages, room.mine.size > 0]);
   const latest = useRef(room), [now, set] = useState<Now>(CALM);
   latest.current = room;
   useEffect(() => {

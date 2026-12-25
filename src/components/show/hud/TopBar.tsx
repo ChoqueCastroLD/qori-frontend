@@ -46,12 +46,15 @@ function Left() {
 /** What's at stake, live or not, the round and how many are left: always on top, over a shade instead of a box. */
 export default function TopBar({ ref }: { ref: Ref<HTMLElement> }) {
   const { room, l, fit, open, sound, soundOn, backHref } = useUi(), sides = l.kind === "sides", cents = Math.round(room.prizeUsd * 100);
+  // A phone has one line for everything: once the show starts, the title gives way instead of ending in dots.
+  const brief = !sides && room.status !== "waiting";
   const what = (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <a href={backHref} aria-label={room.mode === "demo" ? "Volver al inicio" : "Salir del show"} className={ROUND}><Icon name="chevron-left" className="h-5 w-5" /></a>
       <div className="min-w-0">
-        <p className="nums flex items-baseline gap-1.5 whitespace-nowrap font-display text-xl font-extrabold leading-tight text-gold-300">{cents > 0 ? usd(cents) : "Sorteo"}{cents > 0 && <span className="font-sans text-xs font-semibold text-white/80">en juego</span>}</p>
-        <h1 className="truncate font-sans text-[0.8125rem] font-semibold leading-tight tracking-normal text-white/85">{room.title}</h1>
+        <p className="nums flex items-baseline gap-1.5 whitespace-nowrap font-display text-xl font-extrabold leading-tight text-gold-300">{cents > 0 ? usd(cents) : "Sorteo"}{cents > 0 && !brief && <span className="font-sans text-xs font-semibold text-white/80">en juego</span>}</p>
+        {brief ? <h1 className="sr-only">{room.title}</h1> : <h1 className={`font-sans font-semibold leading-tight tracking-normal text-white/85 ${sides ? "truncate text-[0.8125rem]" : "line-clamp-2 text-xs"}`}>{room.title}</h1>}
+        {brief && cents > 0 && <p className="-mt-0.5 text-[0.6875rem] font-semibold leading-none text-white/80">en juego</p>}
       </div>
     </div>
   );
