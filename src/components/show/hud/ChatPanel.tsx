@@ -23,7 +23,7 @@ export function Falls({ list }: { list: Moment[] }) {
 /** How many are here: live, who's watching; later, who took part. */
 function Crowd() {
   const { room, open } = useUi(), live = room.mode === "live" && room.viewers > 0;
-  return <button type="button" onClick={() => open("people")} className="nums flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs font-bold text-white hover:bg-white/15"><Icon name={live ? "eye" : "users"} className="h-3.5 w-3.5" />{num(live ? room.viewers : room.participants.length)}<span className="sr-only">{live ? "viendo" : "tickets"}. Ver a todos</span></button>;
+  return <button type="button" onClick={() => open("people")} className="nums hall-hit flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs font-bold text-white hover:bg-white/15"><Icon name={live ? "eye" : "users"} className="h-3.5 w-3.5" />{num(live ? room.viewers : room.participants.length)}<span className="sr-only">{live ? "viendo" : "tickets"}. Ver a todos</span></button>;
 }
 
 /** Phones: the whole chat, over my tickets. The show stays in sight above it. */
@@ -31,7 +31,7 @@ export function ChatSheet({ height }: { height: number }) {
   const { chat, talk, l } = useUi();
   useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === "Escape") talk(false); }; window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on); }, []);
   return (
-    <section role="dialog" aria-label={chat.closed ? "Lo que se dijo" : "Chat en vivo"} className="hall-panel hall-rise mx-auto flex max-w-2xl flex-col rounded-t-3xl" style={{ height }}>
+    <section role="dialog" aria-label={chat.closed ? "Lo que se dijo" : "Chat en vivo"} className="hall-panel hall-rise mx-auto flex max-w-xl flex-col rounded-t-3xl" style={{ height }}>
       <header className="flex shrink-0 items-center gap-2 py-1 pl-4 pr-1.5">
         {chat.closed ? <Icon name="chat" className="h-4 w-4 text-white/70" /> : <span className="live-dot text-emerald-400" />}
         <h2 className="flex-1 font-sans text-[0.9375rem] font-bold tracking-normal text-white">{chat.closed ? "Lo que se dijo esa noche" : "Chat en vivo"}</h2>

@@ -68,8 +68,8 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref, onRepl
   const { canvas, arena, flat } = useArena({ room, messages: chat.messages, reactions, insets, drift: prefs.drift, emojis: prefs.emojis, onPick: (i) => pick(participants[i]?.ownerId ?? null) });
 
   // --- how it's going for me
-  const fates = useMemo(() => fatesOf(room.mine, { stages: room.stages, fallen: room.fallen, winners: room.winners, total: participants.length }), [room.mine, room.stages, room.fallen, room.winners]);
-  const { caption, danger } = useNow(room), luck = useLuck(room, fates), intro = room.status === "playing" && !!room.next;
+  const fates = useMemo(() => fatesOf(room.mine, { stages: room.stages, fallen: room.fallen, winners: room.winners, total: participants.length }), [room.mine, room.stages, room.fallen, room.winners.length]);
+  const { caption, danger } = useNow(room), luck = useLuck(room, fates, caption), intro = room.status === "playing" && !!room.next;
   const point = (index: number) => { setPointed(index); arena?.highlight(index); talk(false); };
   useEffect(() => { if (pointed === null) return; const id = window.setTimeout(() => { setPointed(null); arena?.highlight(null); }, POINTED_MS); return () => window.clearTimeout(id); }, [pointed]);
   const banner = useFinale(room, entered, () => open("result"));
@@ -97,7 +97,7 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref, onRepl
   };
   const draft = useMemo(() => ({ text, set: setText, input }), [text]);
   const talkUi: TalkUi = { chat, moments: room.facts, run: (list) => <Falls list={list} />, phrases, names, meId, myName, live: room.mode === "live", scene: arena, seated: (id) => people.has(id), bubbles: fit.bubbles, draft, talk, pick, mention, react, say };
-  const ui: ShowUi = { room, chat, meId, arena, flat, l, fit, insets, prefs, setPrefs, sound, soundOn, panel, open, shut, talking, talk, pick, mention, say, fates, caption, danger, luck, pointed, point, intro, banner, scrub, setScrub, backHref, onReplay };
+  const ui: ShowUi = { room, chat, meId, arena, flat, l, fit, insets, prefs, setPrefs, sound: sound || !entered /* the door turns it on */, soundOn, panel, open, shut, talking, talk, pick, mention, say, fates, caption, danger, luck, pointed, point, intro, banner, scrub, setScrub, backHref, onReplay };
   return (
     <Ui.Provider value={ui}><Talk.Provider value={talkUi}>
       <div className="hall-ui relative h-[100dvh] w-full overflow-hidden font-sans" style={{ "--free-l": `${insets.left}px`, "--free-r": `${insets.right}px` } as CSSProperties}>
@@ -111,7 +111,7 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref, onRepl
           <TicketsSheet /><PeopleSheet /><Result /><Options />
           <PersonCard userId={person} onClose={() => pick(null)} />
         </div>
-        {!entered && gate && <Door gate={gate} tag={room.mode === "demo" ? "Demostración" : "Repetición"} auto={false} help={l.h >= (gate.alt ? 780 : 700) ? <Steps small /> : undefined} helpKey="qori_show_help" onEnter={enter} />}
+        {!entered && gate && <Door gate={gate} tag={room.mode === "demo" ? "Demostración" : "Repetición"} auto={false} help={l.h >= (gate.alt ? 820 : 740) ? <Steps small /> : undefined} helpKey="qori_show_help" onEnter={enter} />}
       </div>
     </Talk.Provider></Ui.Provider>
   );

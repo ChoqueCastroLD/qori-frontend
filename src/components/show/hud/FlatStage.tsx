@@ -24,7 +24,7 @@ export default function FlatStage() {
   const { room, insets, l, fit: f, caption, pointed, pick, point } = useUi(), ps = room.participants, over = room.status === "finished";
   // Phones: the last things said float over the foot of the show. The wall stays above them.
   const foot = f.lines * 28, w = l.w - insets.left - insets.right - 20, h = l.h - insets.top - insets.bottom - 20 - foot, fit = useMemo(() => wallFit(ps.length, Math.max(120, w), Math.max(100, h)), [ps.length, w, h]);
-  const hot = useMemo(() => new Set([...(caption?.hot ? (caption.tickets ?? []) : []), ...(pointed === null ? [] : [pointed])]), [caption, pointed]), won = useMemo(() => new Set(room.winners), [room.winners]);
+  const hot = useMemo(() => new Set([...(caption?.hot ? (caption.tickets ?? []) : []), ...(pointed === null ? [] : [pointed])]), [caption, pointed]), won = useMemo(() => new Set(room.winners), [room.winners.length]);
   const onPick = useMemo(() => (i: number) => (ps[i].ownerId ? pick(ps[i].ownerId!) : point(i)), [ps]);
   return (
     <>

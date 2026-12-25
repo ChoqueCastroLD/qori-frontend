@@ -23,7 +23,7 @@ export default function Stack({ solid, unread }: { /** What really covers the ar
         {!typing && big && <div className="mx-auto max-w-xl px-2.5 pb-1.5">{big}</div>}
         {/* Its place is kept while the show is on: the arena frames the action above it, and nothing jumps when the words change. */}
         {!typing && !big && !over && <div className="mx-auto flex max-w-xl flex-col justify-end px-2.5 pb-1.5" style={{ height: fit.slot }}>{intro ? <TitleCard stage={room.stage + 1} /> : <LowerThird />}</div>}
-        <div className="hall-shade-bottom pb-[env(safe-area-inset-bottom)]">
+        <div className="show-bottom pb-[env(safe-area-inset-bottom)]">
           {!typing && !waiting && <div className="mx-auto max-w-xl"><MineStrip /></div>}
           {!typing && room.tape && scrub && <div className="mx-auto max-w-xl px-2.5 pb-1"><TapeBar /></div>}
           <Dock unread={unread} typing={typing} />

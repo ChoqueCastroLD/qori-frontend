@@ -46,7 +46,7 @@ npm run check:mirror         # el algoritmo y los tiempos del show siguen iguale
 - **El servidor no escribe nada personal en las páginas.** El nombre, el saldo y los tickets los pone el navegador. Por eso `lib/sharedPage.ts` puede servir la misma copia a todos durante un segundo, que es lo que aguanta el momento en que arranca un sorteo. Una página que dependa de quién la pide tiene que marcarse `cache-control: private, no-store`.
 - **Que no haya respuesta no es una respuesta.** `need()` insiste hasta tenerla; nadie queda como "sin sesión" ni compra dos veces por un corte. Lo que gasta lingotes lleva un `requestId`.
 - Lo que no es imprescindible (el tipo de cambio) se pide por detrás con `background()`: ninguna página lo espera.
-- Sin emojis en la interfaz (iconos en `lib/icons.ts`); la única excepción son las reacciones del bingo.
+- Sin emojis en la interfaz (iconos en `lib/icons.ts`); la única excepción son las reacciones del bingo y del show.
 - **En el bingo y en el show todo sale de un solo reloj** (`Pulse`, `Instant`): la escena y los paneles lo leen, nunca llevan su propia cuenta. Por eso una repetición se pausa, se acelera y salta sin casos especiales.
 - Las escenas 3D cumplen un contrato (`Hall` en `bingo/types.ts`, `Arena` en `show/arena/types.ts`) y no saben nada de React. Lo que se dice y se lanza en el chat les llega por `hall/useActing.ts`.
 - El escenario del show **nunca insinúa quién gana**: solo actúa lo que ya pasó o está pasando.

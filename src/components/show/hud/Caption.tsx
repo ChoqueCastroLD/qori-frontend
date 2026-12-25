@@ -3,7 +3,7 @@ import Icon from "../../Icon";
 import { GAME_ICON } from "../../../lib/format";
 import { names } from "../facts";
 import { useUi } from "./ctx";
-import { gameName, roundOf, ruleOf } from "./words";
+import { gameName, roundOf, ruleOf, savedIn } from "./words";
 
 /** Said to whoever doesn't see the screen: each round, what happens to mine, the end. Never every fall. */
 export function Announcer() {
@@ -34,8 +34,8 @@ export function TitleCard({ stage }: { stage: number }) {
 export default function LowerThird() {
   const { room, caption: c, danger } = useUi();
   if (!c) return null;
-  const mine = !!c.tickets?.some((t) => room.mine.has(t)), shot = c.title === "Clic" || c.title === "Pum", big = !!c.hot && (mine || shot || c.count !== undefined || danger.size > 0);
-  const tone = mine || danger.size ? (c.title === "Clic" || /se salva/i.test(c.text) ? "safe" : "mine") : c.hot ? "hot" : "calm";
+  const mine = !!c.tickets?.some((t) => room.mine.has(t)), shot = c.title === "Clic" || c.title === "Pum", safe = mine && savedIn(c);
+  const big = safe || (!!c.hot && (mine || shot || c.count !== undefined || danger.size > 0)), tone = safe ? "safe" : mine || danger.size ? "mine" : c.hot ? "hot" : "calm";
   return (
     <div aria-hidden="true" className="show-card show-cap flex items-center gap-3 py-2 pl-2.5 pr-3" data-big={big || undefined} data-tone={tone}>
       <span key={c.count ?? c.key} className="show-cap-disc hall-pop nums">{c.count ?? <Icon name={shot ? (c.hot ? "bolt" : "check") : (GAME_ICON[room.stages[room.stage]?.game] ?? "bolt")} className="h-5 w-5" />}</span>

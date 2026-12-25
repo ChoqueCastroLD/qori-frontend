@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { playSfx } from "../../hall/sound/desk";
 import type { Fate } from "../fates";
 import type { ShowRoom } from "../useShow";
-import { byeLine, finalLine } from "./words";
+import type { Caption } from "../captions";
+import { byeLine, finalLine, safeLine, savedIn } from "./words";
 
-export interface Luck { key: string; tone: "fall" | "bye" | "final"; text: string; /** Tickets it's about. */ tickets: number[]; }
-const SHOWN_MS = { fall: 5200, bye: 9000, final: 5200 };
+export interface Luck { key: string; tone: "fall" | "bye" | "final" | "safe"; text: string; /** Tickets it's about. */ tickets: number[]; }
+const SHOWN_MS = { fall: 5200, bye: 9000, final: 5200, safe: 4200 };
 const buzz = (pattern: number[]) => { try { navigator.vibrate?.(pattern); } catch { /* not here */ } };
 
-export function useLuck(room: ShowRoom, fates: Fate[]): Luck | null {
+export function useLuck(room: ShowRoom, fates: Fate[], caption: Caption | null): Luck | null {
   const [luck, set] = useState<Luck | null>(null), seen = useRef<Set<string> | null>(null), stage = useRef(room.stage);
   const ps = room.participants, mine = room.facts.filter((f) => f.kind === "mine");
   useEffect(() => {
@@ -33,6 +34,13 @@ export function useLuck(room: ShowRoom, fates: Fate[]): Luck | null {
     set({ key: `final${room.stage}`, tone: "final", text: finalLine(room.alive.map((i) => ps[i].number)), tickets: room.alive });
     buzz([40, 40, 40, 40, 120]); playSfx("right");
   }, [room.stage]);
+  // The best moment of the show: it was aimed at one of mine, and it clicked.
+  useEffect(() => {
+    const saved = caption && savedIn(caption) ? (caption.tickets ?? []).filter((t) => room.mine.has(t) && !room.out.has(t)) : [];
+    if (!saved.length) return;
+    set({ key: `safe${caption!.key}`, tone: "safe", text: safeLine(saved.map((i) => ps[i].number)), tickets: saved });
+    buzz([30, 60, 30]); playSfx("right");
+  }, [caption?.key]);
   useEffect(() => { if (!luck) return; const id = window.setTimeout(() => set(null), SHOWN_MS[luck.tone]); return () => window.clearTimeout(id); }, [luck]);
   // Going back in a replay: what was said no longer holds.
   useEffect(() => { if (room.status !== "playing") set(null); }, [room.status]);

@@ -10,7 +10,7 @@ export default function Dock({ unread, typing }: { unread: number; typing: boole
   // Tall phones always have a row of phrases; the smile swaps it for the reactions. Short ones open it over my tickets.
   const [row, setRow] = useState<"say" | "throw" | null>(null), shown = row ?? (fit.quick || typing ? "say" : null);
   return (
-    <div className="relative mx-auto max-w-2xl px-2.5 pb-1.5 pt-1">
+    <div className="relative mx-auto max-w-xl px-2.5 pb-1.5 pt-1">
       {on && shown && <div className={fit.quick || typing ? "pb-1.5" : "hall-panel absolute inset-x-2 bottom-full mb-1 rounded-2xl p-1.5"}>{shown === "say" ? <Phrases /> : <Reactions className="h-9" />}</div>}
       <div className="flex items-end gap-1.5">
         <button type="button" onClick={() => talk(true)} aria-label={`Abrir el chat${unread ? `: ${unread} sin leer` : ""}`} className={`${ROUND} relative`}><Icon name="chat" className="h-5 w-5" />{unread > 0 && <span className="nums absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[0.6875rem] font-extrabold text-white">{unread > 99 ? "99+" : unread}</span>}</button>

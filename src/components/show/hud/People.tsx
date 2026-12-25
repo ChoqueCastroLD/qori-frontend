@@ -15,7 +15,7 @@ type Item = { head: string; n: number } | Fate;
 /** Every ticket: who's in, then who fell, the latest first, round by round. */
 function useEverybody(): Fate[] {
   const { room } = useUi(), n = room.participants.length;
-  return useMemo(() => fatesOf(Array.from({ length: n }, (_, i) => i), { stages: room.stages, fallen: room.fallen, winners: room.winners, total: n }), [n, room.stages, room.fallen, room.winners]);
+  return useMemo(() => fatesOf(Array.from({ length: n }, (_, i) => i), { stages: room.stages, fallen: room.fallen, winners: room.winners, total: n }), [n, room.stages, room.fallen, room.winners.length]);
 }
 
 function Row({ f }: { f: Fate }) {
@@ -67,7 +67,7 @@ export function PeopleSheet() {
 /** Somebody, up close: their tickets and how each is doing, what they wrote for the show, and two things to do about it. */
 export function PersonCard({ userId, onClose }: { userId: string | null; onClose: () => void }) {
   const { room, chat, meId, mention, point } = useUi(), ps = room.participants, n = ps.length;
-  const theirs = useMemo(() => (userId ? fatesOf(ps.flatMap((p, i) => (p.ownerId === userId ? [i] : [])), { stages: room.stages, fallen: room.fallen, winners: room.winners, total: n }) : []), [userId, ps, room.fallen, room.winners]);
+  const theirs = useMemo(() => (userId ? fatesOf(ps.flatMap((p, i) => (p.ownerId === userId ? [i] : [])), { stages: room.stages, fallen: room.fallen, winners: room.winners, total: n }) : []), [userId, ps, room.fallen, room.winners.length]);
   const p = theirs.length ? ps[theirs[0].index] : null, said = userId && !p ? chat.messages.findLast((m) => m.userId === userId) : null, name = p?.nickname ?? said?.nickname ?? (p ? "Anónimo" : ""), me = !!userId && userId === meId;
   const on = theirs.filter((f) => f.state !== "out").length, note = theirs.map((f) => ps[f.index].comment).find(Boolean), playing = room.status !== "finished";
   return (

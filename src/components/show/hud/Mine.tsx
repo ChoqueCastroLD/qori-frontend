@@ -5,18 +5,18 @@ import { count } from "../../hall/kit";
 import Sheet from "../../hall/Sheet";
 import type { Fate } from "../fates";
 import { useUi } from "./ctx";
-import { fateOf, tagOf, tally } from "./words";
+import { fateOf, tally, whereOf } from "./words";
 
 /** One ticket, as the arena wears it: its number on a green pill while it's in, red under the light, dim in the stands, gold if it won. */
 export function Chip({ f, onTap, big }: { f: Fate; onTap?: (index: number) => void; /** With what became of it written under the number. */ big?: boolean }) {
-  const { room, danger, pointed, luck, point } = useUi(), p = room.participants[f.index], tag = tagOf(f, room.stages), hot = f.state === "in" && danger.has(f.index);
-  const o = { stages: room.stages, total: room.participants.length, winners: room.results.length }, fell = luck?.tone !== "final" && luck?.tickets.includes(f.index);
+  const { room, danger, pointed, luck, point } = useUi(), p = room.participants[f.index], hot = f.state === "in" && danger.has(f.index);
+  const o = { stages: room.stages, total: room.participants.length, winners: room.results.length }, felt = luck?.tickets.includes(f.index) ? (luck.tone === "final" || luck.tone === "safe" ? "cheer" : "fell") : undefined;
   return (
     <button type="button" onClick={() => (onTap ?? point)(f.index)} aria-pressed={pointed === f.index} aria-label={`Ticket ${p.number}: ${hot ? "en peligro" : fateOf(f, o)}. Señalarlo en el escenario`}
-      className="show-tk nums" data-s={f.state} data-hot={hot || undefined} data-fell={fell || undefined} data-big={big || undefined}>
+      className="show-tk nums" data-s={f.state} data-hot={hot || undefined} data-felt={felt} data-big={big || undefined}>
       {f.state === "won" && <Icon name="trophy" className="h-3.5 w-3.5" />}
       <b>{p.number}</b>
-      {big ? <small>{hot ? "En peligro" : f.state === "in" ? "En juego" : f.state === "won" ? (o.winners > 1 ? `Puesto ${f.place}` : "Ganó") : `${tag} · ${f.place}.º`}</small> : tag && <small>{tag}</small>}
+      {big && <small>{hot ? "En peligro" : whereOf(f, o)}</small>}
     </button>
   );
 }
@@ -35,7 +35,7 @@ export function NoTicket({ wide }: { wide?: boolean }) {
 }
 
 /** The line over my tickets: what just happened to one of them, the one I pointed at, or how many are still in. */
-function useHeadline(): { text: ReactNode; tone: "calm" | "fall" | "bye" | "final" | "won"; key: string } {
+function useHeadline(): { text: ReactNode; tone: "calm" | "fall" | "bye" | "final" | "safe" | "won"; key: string } {
   const { room, fates, luck, pointed } = useUi(), ps = room.participants, o = { stages: room.stages, total: ps.length, winners: room.results.length };
   const at = pointed === null ? undefined : fates.find((f) => f.index === pointed);
   if (luck) return { text: luck.text, tone: luck.tone, key: luck.key };
@@ -44,7 +44,7 @@ function useHeadline(): { text: ReactNode; tone: "calm" | "fall" | "bye" | "fina
   if (room.status === "finished" && fates[0]) { const best = fates[0], n = ps[best.index].number; return best.state === "won" ? { text: `Ganó tu ticket ${n}`, tone: "won", key: "end" } : { text: <>{fates.length === 1 ? "Tu ticket" : "Tus tickets"}<span className="ml-1.5 font-semibold text-white/75">{fates.length === 1 ? "quedó" : `el ${n} quedó`} {best.place}.º de {o.total}</span></>, tone: "calm", key: "end" }; }
   return { text: <>{fates.length === 1 ? "Tu ticket" : "Tus tickets"}<span className="ml-1.5 font-semibold text-white/75">{room.status === "waiting" ? count(fates.length, "ticket") : tally(fates)}</span></>, tone: "calm", key: "tally" };
 }
-const TONE = { calm: "text-white", fall: "text-rose-200", bye: "text-white", final: "text-gold-200", won: "text-gold-200" }, ICON = { calm: "ticket", fall: "chevron-down", bye: "eye", final: "star", won: "trophy" };
+const TONE = { calm: "text-white", fall: "text-rose-200", bye: "text-white", final: "text-gold-200", safe: "text-emerald-300", won: "text-gold-200" }, ICON = { calm: "ticket", fall: "chevron-down", bye: "eye", final: "star", safe: "check-circle", won: "trophy" };
 
 /** Phones: my tickets in one row under the action, the ones still in first. One tap points a ticket out on stage. */
 export function MineStrip() {

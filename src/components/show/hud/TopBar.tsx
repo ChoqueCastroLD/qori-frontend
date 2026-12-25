@@ -17,7 +17,8 @@ export function Badge() {
 
 /** Which round of how many, with its whole name: on a phone the arena's own sign is out of sight during the action. */
 function Round() {
-  const { room } = useUi(), { stages, stage, status } = room, s = stages[stage], look = "flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/50 pl-1 pr-3 text-xs font-bold text-white";
+  // In the pause the next round is already on the sign, the scoreboard and the title card: here too.
+  const { room } = useUi(), { stages, status } = room, stage = room.next ? room.stage + 1 : room.stage, s = stages[stage], look = "flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-black/50 pl-1 pr-3 text-xs font-bold text-white";
   const disc = "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold-400 px-1 font-display text-[0.8125rem] font-extrabold leading-none text-slate-950";
   if (status === "waiting") return <p className={look}><span className={disc}>{stages.length}</span>{stages.length === 1 ? "ronda" : "rondas"}, {count(room.results.length, "ganador", "ganadores")}</p>;
   if (status === "finished") return <p className={look}><span className={disc}><Icon name="trophy" className="h-3 w-3" /></span>Fin del sorteo</p>;

@@ -46,7 +46,7 @@ export function PhotoButton({ className = "btn btn-gold" }: { className?: string
 /** The big line over the party: who won, with which ticket and what they had written, once the arena has crowned them. */
 export default function Finale() {
   const { room, arena, meId, open, l, fit } = useUi(), { won, mine } = useEnding(), ps = room.participants, { winners } = room, many = winners.length > 1, cents = Math.round(room.prizeUsd * 100);
-  const first = ps[winners[0]], numbers = winners.map((w) => ps[w].number), note = winners.map((w) => ps[w].comment).find(Boolean), snug = l.low || l.w < 360 ? "px-2 text-sm" : "";
+  const first = ps[winners[0]], myWin = winners.find((w) => room.mine.has(w)) ?? winners[0], numbers = winners.map((w) => ps[w].number), note = winners.map((w) => ps[w].comment).find(Boolean), snug = l.low || l.w < 360 ? "px-2 text-sm" : "";
   // Mine: the whole arena hears about it.
   useEffect(() => {
     if (!won) return;
@@ -57,11 +57,11 @@ export default function Finale() {
   return (
     <section aria-label="Resultado" className={`show-card hall-rise px-4 ${fit.tight ? "pb-2.5 pt-2.5" : "pb-3.5 pt-3"}`} data-won={won || undefined}>
       <div className="flex items-center gap-3">
-        <span className="flex shrink-0 -space-x-3">{winners.slice(0, 3).map((w) => <Avatar key={w} src={ps[w].avatarUrl} name={ps[w].nickname} size={48} className="ring-2 ring-gold-300" />)}</span>
+        <span className="flex shrink-0 -space-x-4">{(won ? winners.filter((w) => room.mine.has(w)) : winners).slice(0, 3).map((w) => <Avatar key={w} src={ps[w].avatarUrl} name={ps[w].nickname} size={many ? 40 : 48} className="ring-2 ring-gold-300" />)}</span>
         <div className="min-w-0 flex-1">
           <Kicker icon="trophy">{won ? "Ganaste" : many ? "Ganaron" : "Ganó"}</Kicker>
-          <p className="truncate font-display text-2xl font-extrabold leading-tight text-white">{won && !many ? `Tu ticket ${numbers[0]}` : names(winners.map((w) => ps[w].nickname || "Anónimo"))}</p>
-          <p className="nums truncate text-sm font-semibold text-white/80">{won && !many ? "Aguantó hasta el final" : many ? `Con los tickets ${numbers.slice(0, 4).join(", ")}${numbers.length > 4 ? ` y ${numbers.length - 4} más` : ""}` : `Con el ticket ${first.number}`}</p>
+          <p className={`line-clamp-2 font-display font-extrabold leading-tight text-white ${many && !won ? "text-xl" : "text-2xl"}`}>{won ? `Tu ticket ${ps[myWin].number}` : names(winners.map((w) => ps[w].nickname || "Anónimo"))}</p>
+          <p className="nums text-sm font-semibold leading-snug text-white/80">{won ? (many ? `Puesto ${winners.indexOf(myWin) + 1} de ${winners.length} ganadores` : "Aguantó hasta el final") : many ? `Con los tickets ${numbers.slice(0, 4).join(", ")}${numbers.length > 4 ? ` y ${numbers.length - 4} más` : ""}` : `Con el ticket ${first.number}`}</p>
         </div>
         {cents > 0 && <p className="nums shrink-0 font-display text-3xl font-extrabold leading-none text-gold-300">{usd(cents)}{many && <span className="block text-right font-sans text-xs font-bold text-white/75">en premios</span>}</p>}
       </div>
