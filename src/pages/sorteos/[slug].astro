@@ -10,11 +10,10 @@ import BuyPanel from "../../components/raffle/BuyPanel.tsx";
 import DrawStage from "../../components/raffle/DrawStage.tsx";
 import Participants from "../../components/raffle/Participants.tsx";
 import StickyBuy from "../../components/raffle/StickyBuy.tsx";
-import ShowPlayer from "../../components/ShowPlayer.tsx";
 import RaffleChat from "../../components/RaffleChat.tsx";
 import Share from "../../components/ui/Share.tsx";
 import { pageName, ssr, ssrGet, type Raffle } from "../../lib/api";
-import { GAME_DESC, GAME_ICON, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
+import { GAME_DESC, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
 import { limaDate, limaDay, timeLeft } from "../../lib/time";
 import { img } from "../../lib/img";
 
@@ -37,9 +36,8 @@ if (!r) return Astro.rewrite(down ? "/500" : "/404");
 if (Astro.url.searchParams.has("vivo") && r.status !== "DRAWING" && r.status !== "DRAWN") Astro.response.headers.set("cache-control", "no-store");
 
 const bingo = r.kind === "BINGO";
-// While a bingo is on, everybody belongs in the live room.
-if (bingo && r.status === "DRAWING") return Astro.redirect(`/bingo/${slug}?vivo=1`);
-const showing = !bingo && r.status === "DRAWING";
+// While it's being drawn, everybody belongs in the show.
+if (r.status === "DRAWING") return Astro.redirect(bingo ? `/bingo/${slug}?vivo=1` : `/sorteos/${slug}/show?vivo=1`);
 const open = r.status === "OPEN" && !r.blocked, closing = r.status === "CLOSED" && !r.blocked;
 const drawn = r.status === "DRAWN", cancelled = r.status === "CANCELLED", draft = r.status === "DRAFT";
 const free = r.ticketPrice === 0;
@@ -59,6 +57,11 @@ const facts = [
   r.maxTicketsPerUser && ["user", "Por persona", `Hasta ${r.maxTicketsPerUser}`],
 ].filter(Boolean) as [string, string, string | null][];
 const text = r.description.trim() === r.title.trim() ? "" : r.description;
+// How it goes, with a picture that leads to it: this one's replay or, before it's drawn, a trial.
+const steps: { name: string; text: string; last?: boolean }[] = bingo
+  ? [{ name: "Tus tarjetas", text: "24 números y el centro libre. Puedes elegirlos hasta 5 minutos antes." }, { name: "Se cantan las bolas", text: `Una cada ${r.bingoIntervalSec ?? 18} segundos. Tus tarjetas se marcan solas.` }, { name: "Gana quien llena una", text: "La primera tarjeta completa se lleva el premio. Si hay empate, se reparte." }]
+  : r.games.map((g) => ({ name: GAME_LABEL[g] ?? g, text: GAME_DESC[g] ?? "", last: g === r!.finale }));
+const watch = drawn ? { href: bingo ? `/bingo/${slug}` : `/sorteos/${slug}/show`, label: "Ver la repetición" } : bingo ? { href: "/bingo-demo", label: "Prueba una partida de demostración" } : { href: "/sorteo-demo", label: "Vive un sorteo de prueba" };
 
 const jsonLd = open && r.closesAt ? [{
   "@context": "https://schema.org", "@type": "Event", name: r.title, description: text || r.title, startDate: r.closesAt, eventStatus: "https://schema.org/EventScheduled",
@@ -69,10 +72,9 @@ const jsonLd = open && r.closesAt ? [{
 const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : ""}${free ? "Participar es gratis. " : ""}${open && r.closesAt ? `Se sortea en vivo el ${limaDate(r.closesAt)} (hora Perú).` : drawn && r.winners[0] ? `Ganó ${r.winners[0].nickname ?? "un participante"}. Mira la repetición y comprueba el resultado.` : "Sorteo en vivo que puedes comprobar tú mismo."}`;
 ---
 
-<Layout title={`${pageName(r, limaDay)} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft} bare={showing}>
+<Layout title={`${pageName(r, limaDay)} | qori`} description={description} image={r.images[0]} jsonLd={jsonLd} noindex={draft}>
   {draft && <p class="bg-gold-400 px-4 py-2.5 text-center text-sm font-bold text-slate-950">Borrador: solo tú puedes ver esta página. Publícalo desde el panel de administración.{bingo && <> <a href={`/bingo/${slug}`} class="underline">Mira cómo quedará su sala</a>.</>}</p>}
 
-  {showing ? <ShowPlayer client:only="react" slug={slug} /> : (
     <div class="wrap pt-2 lg:pt-6" data-raffle={r.slug} data-state={[r.status, r.blocked, r.closesAt].join()}>
       <a href="/sorteos" class="more -ml-1 text-sm text-slate-600 hover:text-slate-900 [&:hover_svg]:-translate-x-1"><Icon name="chevron-left" class="h-4 w-4" /> Sorteos</a>
 
@@ -156,20 +158,14 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
           {!r.legacy && !cancelled && (
             <section class="reveal">
               <h2 class="t-heading text-2xl text-slate-900">{drawn ? "Cómo fue" : "Cómo será"}</h2>
-              {bingo ? (
-                <div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-[15rem_1fr] sm:items-center">
-                  <a href={drawn ? `/bingo/${r.slug}` : "/bingo-demo"} class="group relative block overflow-hidden rounded-2xl bg-night-950" aria-label={drawn ? "Ver la repetición" : "Mira una partida de demostración"}><img src="/video/sala-s.webp" alt="" width="780" height="439" loading="lazy" class="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105" /><span class="absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110"><Icon name="play" class="h-4.5 w-4.5 translate-x-px" /></span></a>
-                  <ol class="rows">
-                    {[["Tus tarjetas", "24 números y el centro libre. Puedes elegirlos hasta 5 minutos antes."], ["Se cantan las bolas", `Una cada ${r.bingoIntervalSec ?? 18} segundos. Tus tarjetas se marcan solas.`], ["Gana quien llena una", "La primera tarjeta completa se lleva el premio. Si hay empate, se reparte."]].map(([t, d], i) => <li class="flex gap-3.5 py-3"><span class="nums w-5 shrink-0 font-display text-xl font-extrabold leading-tight text-emerald-700">{i + 1}</span><div><h3 class="font-sans font-bold text-slate-900">{t}</h3><p class="text-[0.9375rem] leading-relaxed text-slate-600">{d}</p></div></li>)}
-                  </ol>
-                </div>
-              ) : (
-                <ol class="rows mt-4">
-                  {r.games.map((g, i) => <li class="flex items-center gap-4 py-3.5"><span class="nums w-5 shrink-0 text-center font-display text-xl font-extrabold text-emerald-700">{i + 1}</span><div class="min-w-0 flex-1"><h3 class="flex flex-wrap items-center gap-2 font-sans font-bold text-slate-900">{GAME_LABEL[g] ?? g}{g === r.finale && <span class="tag bg-gold-400 text-slate-950">La final</span>}</h3><p class="text-[0.9375rem] text-slate-600">{GAME_DESC[g] ?? ""}</p></div><Icon name={GAME_ICON[g] ?? "star"} class="h-6 w-6 shrink-0 text-slate-400" /></li>)}
+              <div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-[15rem_1fr] sm:items-center">
+                <a href={watch.href} class="group relative block overflow-hidden rounded-2xl bg-night-950" aria-label={watch.label}><img src={bingo ? "/video/shows-s.webp" : "/video/show.webp"} alt="" width="780" height="439" loading="lazy" class="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105" /><span class="absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110"><Icon name="play" class="h-4.5 w-4.5 translate-x-px" /></span></a>
+                <ol class="rows">
+                  {steps.map(({ name, text, last }, i) => <li class="flex gap-3.5 py-3"><span class="nums w-5 shrink-0 font-display text-xl font-extrabold leading-tight text-emerald-700">{i + 1}</span><div><h3 class="flex flex-wrap items-center gap-2 font-sans font-bold text-slate-900">{name}{last && <span class="tag bg-gold-400 text-slate-950">La final</span>}</h3><p class="text-[0.9375rem] leading-relaxed text-slate-600">{text}</p></div></li>)}
                 </ol>
-              )}
+              </div>
               {!bingo && r.winnersCount > 1 && !drawn && <p class="mt-4 text-slate-600">Hay {r.winnersCount} ganadores. Cada ticket gana una sola vez; quien tiene varios puede llevarse más de un premio.</p>}
-              {bingo && !drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href="/bingo-demo" class="link">Mira una partida de demostración</a>.</p>}
+              {!drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href={bingo ? "/bingo-demo" : "/sorteo-demo"} class="link">{bingo ? "Prueba una partida de demostración" : "Vive un sorteo de prueba, con cinco tickets"}</a>.</p>}
             </section>
           )}
 
@@ -206,7 +202,6 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
       {open && <StickyBuy client:idle slug={r.slug} closesAt={r.closesAt} price={r.ticketPrice} kind={r.kind} label={free ? "Participar gratis" : "Participar"} />}
       {open && <div class="h-20 md:hidden" aria-hidden="true"></div>}
     </div>
-  )}
 
   <script>
     // Gallery thumbnails swap the main photo (and its blurred backdrop).

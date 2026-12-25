@@ -8,7 +8,7 @@ import { serverNow, syncClock } from "../../lib/time";
 import { scaleFor, type Pulse } from "./clock";
 import { useBeat, type Frame } from "./engine";
 import { useMoments } from "./moments";
-import { themeOf, yearOf } from "./theme";
+import { themeOf, yearOf } from "../hall/theme";
 import { ballOf, perLetter, type MyWin, type Room } from "./types";
 import { useGuess, type GuessState } from "./useGuess";
 

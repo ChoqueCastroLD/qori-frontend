@@ -8,9 +8,9 @@ import { usd } from "../../../lib/format";
 import { openByClosing, raffleHref, subscribeRaffles, type RaffleLite } from "../../../lib/rafflesStore";
 import { useUi } from "./ctx";
 import { myEnding, PhotoButton } from "./Finale";
-import { count, isYou, Kicker } from "./kit";
+import { count, isYou, Kicker } from "../../hall/kit";
 import PlayCard from "./PlayCard";
-import Sheet from "./Sheet";
+import Sheet from "../../hall/Sheet";
 
 const LINE = "btn border border-white/25 text-white hover:bg-white/10";
 

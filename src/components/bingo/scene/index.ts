@@ -3,33 +3,26 @@
 // exactly that instant, so pausing, fast-forwarding or jumping just works.
 import { Color, Scene, Vector3, WebGLRenderer } from "three";
 import type { Hall, HallOptions, Insets, Participant } from "../types";
-import { Rig, shot } from "./camera";
+import { Rig, shot } from "../../hall/scene/camera";
 import { Crowd, type Change } from "./crowd";
 import { direct, glance, type Cue } from "./direct";
-import { Faces } from "./faces";
+import { Faces } from "../../hall/scene/faces";
 import { Finale } from "./finale";
-import { Governor } from "./govern";
-import { makeShared, rgb } from "./kit";
-import { GOLD, LOOKS } from "./look";
+import { Governor } from "../../hall/scene/govern";
+import { makeShared, rgb } from "../../hall/scene/kit";
+import { GOLD, LOOKS } from "../../hall/scene/look";
 import { Machine } from "./machine";
 import { Mood, type Desk } from "./mood";
 import { makeNow, readNow } from "./now";
-import { Particles } from "./particles";
-import { Props } from "./props";
-import { crowdSize, ROWS } from "./seats";
+import { Particles } from "../../hall/scene/particles";
+import { Props } from "../../hall/scene/props";
+import { crowdSize, ROWS } from "../../hall/scene/seats";
 import { Sign } from "./sign";
-import { Countdown, Emojis, Glows, Ring, THROW } from "./sprites";
-import { SIGN, Stage } from "./stage";
-import { watchFonts } from "./text";
+import { Countdown, Emojis, Glows, Ring, THROW } from "../../hall/scene/sprites";
+import { SIGN, Stage } from "../../hall/scene/stage";
+import { watchFonts } from "../../hall/scene/text";
 
-export function webglAvailable(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    // The probe's context is given back at once: browsers only allow a handful.
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return !!gl;
-  } catch { return false; }
-}
+export { webglAvailable } from "../../hall/scene/govern";
 
 /** What the lab reads to print the cost of a frame. */
 export interface HallInfo { calls: number; triangles: number; points: number; programs: number; textures: number; geometries: number; rung: number; level: number; ratio: number; people: number; }

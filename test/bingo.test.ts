@@ -4,10 +4,11 @@ import { describe, expect, test } from "bun:test";
 import { finaleAt, phaseAt, REVEAL, scaleFor, type Pulse } from "../src/components/bingo/clock";
 import { DEMO_ME, demoGame } from "../src/components/bingo/demo";
 import { framesOf, winningCard } from "../src/components/bingo/engine";
-import { feedOf, mentions, phrasesFor, splitMentions } from "../src/components/bingo/feed";
-import { magicOf } from "../src/components/bingo/magic";
+import { phrasesFor } from "../src/components/bingo/phrases";
 import { endMoment, momentsOf, names } from "../src/components/bingo/moments";
-import { themeOf, yearOf } from "../src/components/bingo/theme";
+import { feedOf, mentions, splitMentions } from "../src/components/hall/chat/story";
+import { magicOf } from "../src/components/hall/magic";
+import { themeOf, yearOf } from "../src/components/hall/theme";
 import { lettersLeft } from "../src/components/bingo/useGuess";
 
 const at = "2026-12-31T01:50:00.000Z";
@@ -34,7 +35,7 @@ describe("the narrator", () => {
     expect(all.map((l) => l[0].ball!.number)).toEqual(game.balls.slice(0, game.last + 1));
     const ids = all.flat().map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(all.flat().some((m) => m.kind === "bingo")).toBe(false);
+    expect(all.flat().some((m) => m.kind === "win")).toBe(false);
   });
   test("each person is one number away only once", () => {
     const near = all.flat().filter((m) => m.kind === "near").flatMap((m) => m.userIds!);
@@ -75,7 +76,7 @@ describe("the chat", () => {
   const ball = (n: number, s: number) => ({ id: `b${n}`, at: new Date(Date.parse(at) + s * 1000).toISOString(), kind: "ball" as const, text: "" });
   test("mixes what's said with what happens, and keeps quiet balls together", () => {
     const feed = feedOf([msg("1", 15), msg("2", 16), msg("3", 99)], [ball(1, 10), ball(2, 14), ball(3, 20), { ...ball(4, 20), id: "x", kind: "near" }, ball(5, 30)]);
-    expect(feed.map((f) => (f.type === "balls" ? f.balls.map((b) => b.id).join("+") : f.type === "message" ? f.message.id : "suceso"))).toEqual(["b1+b2", "1", "2", "b3", "suceso", "b5", "3"]);
+    expect(feed.map((f) => (f.type === "run" ? f.moments.map((b) => b.id).join("+") : f.type === "message" ? f.message.id : "suceso"))).toEqual(["b1+b2", "1", "2", "b3", "suceso", "b5", "3"]);
   });
   test("finds who is being called, spaces and accents included", () => {
     expect(splitMentions("oye @Ana María, y @ana también. @nadie", ["Ana", "Ana María"]).filter((p) => p.name).map((p) => p.name)).toEqual(["Ana María", "Ana"]);

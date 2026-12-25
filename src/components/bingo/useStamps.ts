@@ -2,7 +2,7 @@
 // is pure pleasure: whoever does it in time builds a streak, and whoever
 // doesn't loses nothing, the number stamps itself when the next ball comes out.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { playSfx } from "./audio";
+import { playSfx } from "../hall/sound/desk";
 import { columnsOf, type Room } from "./types";
 
 export interface Stamps {

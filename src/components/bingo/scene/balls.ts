@@ -2,8 +2,8 @@
 // one side and the number on the other. All 75 share one sheet of labels.
 import { Vector4, type CanvasTexture, type IUniform, type ShaderMaterial } from "three";
 import { LETTERS, LETTER_COLORS, letterOf } from "../types";
-import { canvasTexture, LIGHT, rgb, shader, type Shared } from "./kit";
-import { DISPLAY, fitText, type Fonts } from "./text";
+import { canvasTexture, LIGHT, rgb, shader, type Shared } from "../../hall/scene/kit";
+import { DISPLAY, fitText, type Fonts } from "../../hall/scene/text";
 
 const COLS = 16, ROWS = 5, CELL = 128;
 

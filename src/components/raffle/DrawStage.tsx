@@ -10,8 +10,8 @@ import { localDate, syncClock } from "../../lib/time";
 
 interface Props { slug: string; kind: string; closesAt: string; status: string; round: string | null; roundAt: string | null; root: string | null; }
 
-const player = () => import("../ShowPlayer");
-const ShowPlayer = lazy(player);
+const show = () => import("../show/ShowPage");
+const ShowPage = lazy(show);
 
 /**
  * From the countdown to the first frame of the show. The half minute between
@@ -29,7 +29,7 @@ export default function DrawStage(p: Props) {
   useEffect(() => setAgain(justTried()), []);
   // Have the show downloaded by the time it's needed.
   const soon = left <= 60_000;
-  useEffect(() => { if (soon) void (p.kind === "BINGO" ? import("../bingo/BingoPage") : player()).catch(() => {}); }, [soon, p.kind]);
+  useEffect(() => { if (soon) void (p.kind === "BINGO" ? import("../bingo/BingoPage") : show()).catch(() => {}); }, [soon, p.kind]);
 
   useEffect(() => { if (here) document.documentElement.style.overflow = "hidden"; }, [here]);
 
@@ -71,7 +71,7 @@ export default function DrawStage(p: Props) {
     return () => { window.clearInterval(id); document.title = title.current; };
   }, [calling]);
 
-  if (here) return createPortal(<div className="fixed inset-0 z-[60] overflow-y-auto bg-white"><Suspense fallback={null}><ShowPlayer slug={p.slug} /></Suspense></div>, document.body);
+  if (here) return createPortal(<div className="fixed inset-0 z-[60] bg-[#05050f]"><Suspense fallback={null}><ShowPage slug={p.slug} /></Suspense></div>, document.body);
 
   if (over) {
     const sealed = r.status === "CLOSED" || r.status === "DRAWING";

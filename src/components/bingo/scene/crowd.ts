@@ -4,9 +4,9 @@
 // and, when they are 3, 2 or 1 away, a sign over the head.
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LatheGeometry, Mesh, SphereGeometry, Vector2, Vector3, type IUniform, type ShaderMaterial } from "three";
 import { LETTERS, LETTER_COLORS, type Participant } from "../types";
-import { DIGITS_ROW, Faces, shirtOf, TAG_GRID, TAGS, type TagKind } from "./faces";
-import { hash, LIGHT, rgb, shader, type Shared } from "./kit";
-import { crowdSize, Seating, type Seat } from "./seats";
+import { DIGITS_ROW, Faces, shirtOf, TAG_GRID, TAGS, type TagKind } from "../../hall/scene/faces";
+import { hash, LIGHT, rgb, shader, type Shared } from "../../hall/scene/kit";
+import { crowdSize, Seating, type Seat } from "../../hall/scene/seats";
 
 export const CAPACITY = 384;
 /** Height of the top of a head over the seat, for a person of size 1. */

@@ -8,7 +8,8 @@ import { colsToCard, completionIndex, type BingoCols } from "../../lib/fair/bing
 import BingoRoom, { type Gate } from "./BingoRoom";
 import { DEMO_LINES, DEMO_ME, DEMO_PRIZE, demoGame, demoVotes } from "./demo";
 import { winningCard, type Game, type GamePlayer } from "./engine";
-import { themeOf } from "./theme";
+import { useReactions, useSaidBy } from "../hall/chat/useLiveChat";
+import { themeOf } from "../hall/theme";
 import { preloadHall } from "./useHall";
 import { useLive } from "./useLive";
 import { useTape } from "./useTape";
@@ -23,13 +24,8 @@ export default function BingoPage({ slug }: { slug: string }) {
   return replay ? <Replay slug={slug} onExit={() => setReplay(false)} /> : <Live slug={slug} onReplay={() => setReplay(true)} />;
 }
 
-const Loading = ({ text }: { text: string }) => <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-slate-950 text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" className="h-16 w-16 animate-bounce" />{text}</div>;
-
-function useReactions(slug: string): Reaction[] {
-  const [list, setList] = useState<Reaction[]>([]), id = useRef(1);
-  useEffect(() => live().on((e) => { if ("t" in e && e.t === "react" && e.slug === slug) setList((l) => [...l.slice(-40), { id: id.current++, emoji: e.emoji, from: e.userId, to: e.to ?? null }]); }), [slug]);
-  return list;
-}
+/** The same as hall/Loading.astro, that was there while this arrived. */
+const Loading = ({ text }: { text: string }) => <div className="flex h-[100dvh] flex-col items-center justify-center gap-5 bg-night-950 px-4 text-center text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" className="pixel h-16 w-16 animate-bounce" /><p>{text}</p></div>;
 
 function Live({ slug, onReplay }: { slug: string; onReplay: () => void }) {
   const { room, state, late } = useLive(slug), reactions = useReactions(slug), back = `/sorteos/${slug}`;
@@ -61,19 +57,6 @@ function Tape({ slug, a, me }: { slug: string; a: Audit; me: HallChat["me"] }) {
   const talk = useChat(slug), messages = useSaidBy(talk.messages, startsAt ? playedAt : null);
   return <BingoRoom room={room} backHref={`/sorteos/${slug}`} chat={{ ...talk, messages, closed: true, me }} onReplay={() => room.tape!.seek(0)} />;
 }
-/** A replay is lived again with its chat: each message shows up when it was said. */
-function useSaidBy(all: ChatMessage[], playedAt: (() => number) | null): ChatMessage[] {
-  const [n, setN] = useState(0), latest = useRef({ all, playedAt });
-  latest.current = { all, playedAt };
-  useEffect(() => {
-    const look = () => { const { all, playedAt } = latest.current, t = playedAt ? new Date(playedAt()).toISOString() : "9"; let k = 0; while (k < all.length && all[k].createdAt <= t) k++; setN(k); };
-    look();
-    const id = window.setInterval(look, 250);
-    return () => window.clearInterval(id);
-  }, []);
-  return useMemo(() => all.slice(0, n), [all, n]);
-}
-
 /** /bingo-demo: an invented game, close to the end so it gets exciting fast.
  * The address can ask for something else: ?desde=0 from the entrance, ?sala=30
  * with half a minute in the lobby, ?semilla=8 another game, ?tema=navidad. */

@@ -1,5 +1,6 @@
 ---
 import Bare from "../../layouts/Bare.astro";
+import Loading from "../../components/hall/Loading.astro";
 import BingoPage from "../../components/bingo/BingoPage.tsx";
 import { pageName, ssr, type Raffle } from "../../lib/api";
 import { usd } from "../../lib/format";
@@ -18,5 +19,5 @@ if (r.kind !== "BINGO" || !["DRAFT", "OPEN", "CLOSED", "DRAWING", "DRAWN"].inclu
 const drawn = r.status === "DRAWN", live = r.status === "DRAWING", prize = r.prizeValue > 0 ? `, con un premio de ${usd(r.prizeValue)}` : "";
 ---
 <Bare title={`${drawn ? "Repetición del bingo" : live ? "Bingo en vivo" : "La sala del bingo"}: ${pageName(r, limaDay)} | qori`} description={drawn || live ? `${drawn ? "Así se jugó" : "Se está jugando"} ${r.title}${prize}. Mira las bolas, las tarjetas y a los jugadores en la sala.` : `La sala de ${r.title}${prize} ya está abierta. Mira quién va llegando y conversa mientras empieza.`} image={r.images[0]} noindex={!drawn}>
-  <BingoPage client:only="react" slug={slug} />
+  <BingoPage client:only="react" slug={slug}><Loading slot="fallback" text="Abriendo la sala" /></BingoPage>
 </Bare>

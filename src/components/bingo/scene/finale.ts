@@ -4,7 +4,7 @@
 // shows the after-party.
 import { CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Quaternion, SphereGeometry, TorusGeometry, Vector3, type ShaderMaterial, type Vector4 } from "three";
 import type { Crowd } from "./crowd";
-import { at, inOut, lerp, ramp, sat, solid, Weld, type Shared } from "./kit";
+import { at, inOut, lerp, ramp, sat, solid, Weld, type Shared } from "../../hall/scene/kit";
 import type { Now } from "./now";
 
 /** When things happen, in ms of party. They follow the music: its three opening accents switch the spots on, and

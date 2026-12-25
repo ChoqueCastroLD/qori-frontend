@@ -52,9 +52,9 @@ export const GAME_DESC: Record<string, string> = {
   DIGIT_REVEAL: "Se descubren los dígitos del número ganador uno a uno.",
   SQUID: "En cada luz roja cae un grupo de tickets.",
   HORSE_RACE: "Los tickets corren; los que se quedan atrás salen.",
-  BOMBS: "Las bombas recorren el tablero y borran filas y columnas enteras.",
+  BOMBS: "Una bomba en cruz, una piñata y una papa caliente van sacando gente del tablero.",
   ICE_FLOOR: "El hielo se agrieta en oleadas bajo los tickets.",
   MUSICAL_CHAIRS: "Quien se queda sin silla cuando para la música, sale.",
-  ROCKETS: "Los tickets orbitan mientras caen meteoritos sobre los más cercanos.",
-  ROULETTE: "Los finalistas giran frente al revólver hasta que queda el ganador.",
+  ROCKETS: "Una luz recorre el escenario, se detiene y cae un meteorito. Sale quien quede dentro del círculo.",
+  ROULETTE: "Los finalistas giran frente a un cañón de confeti. Si dispara, salen; si hace clic, siguen.",
 };

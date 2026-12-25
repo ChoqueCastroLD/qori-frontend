@@ -5,9 +5,9 @@
 import { CircleGeometry, CylinderGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3, AdditiveBlending, BackSide, BoxGeometry, type CanvasTexture, type IUniform, type ShaderMaterial } from "three";
 import { REVEAL } from "../clock";
 import { ballMaterial, ballSheet } from "./balls";
-import { at, canvasTexture, inOut, lerp, LIGHT, outBack, outCubic, ramp, rng, sat, shader, solid, Weld, type Shared } from "./kit";
+import { at, canvasTexture, inOut, lerp, LIGHT, outBack, outCubic, ramp, rng, sat, shader, solid, Weld, type Shared } from "../../hall/scene/kit";
 import type { Now } from "./now";
-import type { Fonts } from "./text";
+import type { Fonts } from "../../hall/scene/text";
 
 const CX = 0, CY = 3.3, GLOBE = 1.32, BR = 0.19, WALL = GLOBE - 0.04 - BR;
 /** Where the ball leaves the machine. */

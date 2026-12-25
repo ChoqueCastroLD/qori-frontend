@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "../../Icon";
-import { LETTER_COLORS, LETTERS } from "../types";
+import { count } from "../../hall/kit";
+import Sheet from "../../hall/Sheet";
+import { LETTER_COLORS, LETTERS, type Moment } from "../types";
 import { useUi } from "./ctx";
 import { Ball, INK } from "./kit";
-import Sheet from "./Sheet";
 
 /** The balls called so far, the newest next to the clock that brings the next one. Tap to see all 75. */
 export function CalledStrip() {
@@ -54,5 +55,17 @@ export function BallBoard() {
       </div>
       <p className="mt-4 text-sm text-white/65">Quedan {75 - room.balls.length} en la máquina. La última en salir tiene el borde dorado.</p>
     </Sheet>
+  );
+}
+
+/** Balls nobody talked over, in one line of the chat. */
+export function Came({ balls }: { balls: Moment[] }) {
+  const one = balls.length === 1 ? balls[0] : null;
+  return (
+    <p className="flex flex-wrap items-center gap-1 px-2.5 py-0.5 text-xs font-medium text-white/65">
+      <span className="mr-0.5">{one ? "Salió" : "Salieron"}</span>
+      {balls.map((b) => <Ball key={b.id} n={b.ball!.number} size={22} />)}
+      {one?.cards ? <span className="ml-0.5">en {count(one.cards, "tarjeta")}</span> : null}
+    </p>
   );
 }
