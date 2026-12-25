@@ -158,8 +158,8 @@ export class Floor {
 
   /** One texel per tile: there or gone, in danger, on fire, the one everything turns around. */
   private board(p: Play, ms: number): void {
-    const { m, plan, turned } = p.mines!, e = m.epochAt(ms), ep = plan.epochs[e], size = m.size(e), now = m.event(ms), d = this.data;
-    this.u.uBoard.value.set(size.wide, size.deep, p.R, turned ? 1 : 0);
+    const { m, plan } = p.mines!, e = m.epochAt(ms), ep = plan.epochs[e], size = m.size(e), now = m.event(ms), d = this.data;
+    this.u.uBoard.value.set(size.wide, size.deep, p.R, m.turned(e) ? 1 : 0);
     ep.ids.forEach((id, slot) => {
       const k = (Math.floor(slot / plan.cols) * DATA_W + (slot % plan.cols)) * 4, t = plan.elimAt.get(id), gone = t !== undefined && ms >= t;
       d[k] = gone ? 128 : 255; d[k + 1] = gone ? 0 : p.danger(id, ms) * 255; d[k + 2] = gone ? Math.max(0, 1 - (ms - t!) / 480) * 255 : 0;

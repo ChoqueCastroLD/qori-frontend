@@ -4,7 +4,7 @@
 // falls, when something hits, who is in danger and where to look.
 import type { ShowStage } from "../../../lib/fair/show";
 import { BOMBS, bombsPlan, rocketsPlan, roulettePlan, stagePlan, type BombsPlan, type RocketsPlan, type RoulettePlan } from "../timeline";
-import { meteors, mines, springs, wheel, type Meteors, type Mines, type Spot, type Springs, type Wheel } from "./blocking";
+import { meteors, mines, springs, wheel, type Turn, type Meteors, type Mines, type Spot, type Springs, type Wheel } from "./blocking";
 
 /** Something lands: when (ms of the round), where and how hard (0 to 1). */
 export interface Hit { t: number; x: number; z: number; power: number; }
@@ -31,7 +31,7 @@ export interface Play {
   focus: (ms: number, out: Focus) => boolean;
   meteors?: { m: Meteors; plan: RocketsPlan };
   springs?: Springs;
-  mines?: { m: Mines; plan: BombsPlan; turned: boolean };
+  mines?: { m: Mines; plan: BombsPlan };
   wheel?: { w: Wheel; plan: RoulettePlan };
 }
 const ramp = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -63,12 +63,19 @@ function disc(stage: ShowStage, idx: number): Play {
   };
 }
 
-function board(stage: ShowStage, idx: number, turned: boolean): Play {
-  const m = mines(stage, idx, turned), plan = bombsPlan(stage), s0 = m.size(0), u = Math.min(1.45, 4.5 / Math.hypot(s0.wide / 2, s0.deep / 2)), size = Math.min(1.4, u / 1.12);
+/** How big a tile can be in a space `view` times taller than wide. Depth is foreshortened, and whoever stands at the back needs their height. */
+const tileIn = (view: number, wide: number, deep: number): number => Math.min(1 / wide, view / (deep * 0.6 + 1.2));
+/** A layout turns when that makes people clearly bigger, but never into a queue where they hide each other. */
+export const turnFor = (view: number): Turn => (cols, rows) => rows > 2 && tileIn(view, rows, cols) > tileIn(view, cols, rows) * 1.15;
+/** How every board of the show would lie in that space: to know when it's worth laying them out again. */
+export const turnsIn = (stages: ShowStage[], view: number): string => stages.map((s, i) => { if (s.game !== "BOMBS") return ""; const m = mines(s, i, turnFor(view)); return bombsPlan(s).epochs.map((_, e) => +m.turned(e)).join(""); }).join();
+
+function board(stage: ShowStage, idx: number, view: number): Play {
+  const m = mines(stage, idx, turnFor(view)), plan = bombsPlan(stage), s0 = m.size(0), u = Math.min(1.45, 4.5 / Math.hypot(s0.wide / 2, s0.deep / 2)), size = Math.min(1.4, u / 1.12);
   const at = (id: number, ms: number, out: Spot): Spot => { m.at(id, ms, out); out.x *= u; out.z *= u; return out; };
   const hits = plan.evs.map((ev): Hit => { at(ev.type === "cross" ? ev.target : ev.type === "pine" ? ev.host : ev.victims[0], ev.detAt, q); return { t: ev.detAt, x: q.x, z: q.z, power: ev.type === "cross" ? 1 : 0.6 }; });
   return {
-    kind: "board", stage, idx, ms: plan.ms, size, R: u, at, fallAt: plan.elimAt, hits, mines: { m, plan, turned },
+    kind: "board", stage, idx, ms: plan.ms, size, R: u, at, fallAt: plan.elimAt, hits, mines: { m, plan },
     // The board shrinks as people fall, and the camera closes in with it.
     span(ms, out) {
       const e = m.epochAt(ms), now = m.size(e), was = m.size(Math.max(0, e - 1)), k = ramp(plan.epochs[e].t, plan.epochs[e].t + BOMBS.RELERP * 2, ms);
@@ -112,10 +119,10 @@ function ring(stage: ShowStage, idx: number): Play {
   };
 }
 
-/** `tall`: the free part of the screen is taller than wide, so boards run to the back. */
-export function makePlays(stages: ShowStage[], tall: boolean): Play[] {
+/** `view`: how many times taller than wide the free part of the screen is. */
+export function makePlays(stages: ShowStage[], view: number): Play[] {
   return stages.map((s, i) => {
-    const p = s.game === "BOMBS" ? board(s, i, tall) : s.game === "ROULETTE" ? ring(s, i) : disc(s, i);
+    const p = s.game === "BOMBS" ? board(s, i, view) : s.game === "ROULETTE" ? ring(s, i) : disc(s, i);
     // Whoever the round takes without saying when leaves as it ends.
     for (const id of s.eliminated) if (!p.fallAt.has(id)) p.fallAt.set(id, p.ms);
     return p;

@@ -24,7 +24,7 @@ import { Fx } from "./fx";
 import { MineProps } from "./mineprops";
 import { Party, PARTY } from "./party";
 import { People } from "./people";
-import { boardGap, makePlays, type Focus, type Play, type Span } from "./plays";
+import { boardGap, makePlays, turnsIn, type Focus, type Play, type Span } from "./plays";
 import { Marquee, Scoreboard } from "./signs";
 import { Sky } from "./sky";
 import type { Arena, ArenaOptions, Insets } from "./types";
@@ -48,7 +48,7 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
 
   const shared = makeShared(), fonts = watchFonts(), scene = new Scene(), clock = new Clock(stages, calm), now = clock.now;
   const capacity = Math.min(o.participants.length, SEATS.length), faces = new Faces(fonts), people = new People(shared, faces, fonts, calm, capacity);
-  let tall = false, plays = makePlays(stages, tall), mine = o.mine, cast = new Cast(o.participants, stages, winners, mine, clock.tl, plays, faces, people, capacity);
+  let shape = 1, turns = turnsIn(stages, shape), plays = makePlays(stages, shape), mine = o.mine, cast = new Cast(o.participants, stages, winners, mine, clock.tl, plays, faces, people, capacity);
   const stage = new Stage(shared, look, true), floor = new Floor(shared, look), marquee = new Marquee(shared, fonts, stages, calm), board = new Scoreboard(shared, fonts);
   const sky = new Sky(shared), mines = new MineProps(shared), cannon = new Cannon(shared), party = new Party(shared, fonts), extras = cast.rest.length ? new Extras(shared, cast.dots) : null;
   const glows = new Glows(shared), fx = new Fx(shared, look, calm), particles = new Particles(shared, look, calm, FIREWORKS), emojis = new Emojis(shared), props = new Props(shared, look, o.theme, fonts, o.year, SIDES);
@@ -101,8 +101,9 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
   const compose = (dt: number): void => {
     clock.read(o.read(), dt);
     shared.uTime.value = now.amb;
-    // A screen much taller than wide: the board of tiles runs to the back.
-    if (rig.view.v / rig.view.h > 1.3 !== tall) { tall = !tall; plays = makePlays(stages, tall); cast.setPlays(plays); }
+    // What the panels leave free changed shape: the boards may lie better the other way.
+    const view = rig.view.v / rig.view.h;
+    if (Math.abs(view - shape) > 0.04) { shape = view; const t = turnsIn(stages, view); if (t !== turns) { turns = t; plays = makePlays(stages, view); cast.setPlays(plays); } }
     const play = plays[now.stage], next = now.gap > 0 ? plays[now.stage + 1] : null, on = !now.gap && now.party < 0 && now.T >= 0;
     cast.frame(now, people); people.commit(ratio);
     const hot = cast.hot >= 0 ? cast.hot : cast.flying;

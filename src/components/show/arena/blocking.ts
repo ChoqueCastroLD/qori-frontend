@@ -117,6 +117,7 @@ export function springs(stage: ShowStage, stageIdx: number): Springs {
 export interface Mines {
   /** Tiles across and towards the back, in a layout. */
   size: (epoch: number) => { wide: number; deep: number; count: number };
+  turned: (epoch: number) => boolean;
   epochAt: (ms: number) => number;
   tile: (epoch: number, slot: number, out: Spot) => Spot;
   /** The tile of a ticket in a layout; -1 once out. */
@@ -133,11 +134,14 @@ export interface Mines {
   /** The hopping one: from which ticket to which, and how far in the jump. `left`: hops to go. */
   hop: (i: number, ms: number) => { from: number; to: number; k: number; left: number; landed: boolean };
 }
-/** `turned`: rows run to the back instead of across. For tall screens. */
-export function mines(stage: ShowStage, stageIdx: number, turned = false): Mines {
+/** Whether a layout lies with its rows running to the back instead of across, by its columns and rows: tall screens
+ * may prefer it. Which tickets share a row or a column stays the same. */
+export type Turn = boolean | ((cols: number, rows: number) => boolean);
+export function mines(stage: ShowStage, stageIdx: number, turn: Turn = false): Mines {
   const { evs, epochs, cols } = bombsPlan(stage);
-  const size = (e: number) => { const ep = epochs[e], across = ep.rows > 1 ? cols : Math.max(1, ep.ids.length); return turned ? { wide: ep.rows, deep: across, count: ep.ids.length } : { wide: across, deep: ep.rows, count: ep.ids.length }; };
-  const tile = (e: number, slot: number, out: Spot): Spot => { const { wide, deep } = size(e), c = slot % cols, r = Math.floor(slot / cols); out.x = (turned ? r : c) - (wide - 1) / 2; out.z = (turned ? c : r) - (deep - 1) / 2; return out; };
+  const across = epochs.map((ep) => (ep.rows > 1 ? cols : Math.max(1, ep.ids.length))), turned = epochs.map((ep, e) => (typeof turn === "function" ? turn(across[e], ep.rows) : turn));
+  const size = (e: number) => { const { rows, ids } = epochs[e]; return turned[e] ? { wide: rows, deep: across[e], count: ids.length } : { wide: across[e], deep: rows, count: ids.length }; };
+  const tile = (e: number, slot: number, out: Spot): Spot => { const { wide, deep } = size(e), c = slot % cols, r = Math.floor(slot / cols); out.x = (turned[e] ? r : c) - (wide - 1) / 2; out.z = (turned[e] ? c : r) - (deep - 1) / 2; return out; };
   const epochAt = (ms: number): number => { let e = 0; while (e + 1 < epochs.length && epochs[e + 1].t <= ms) e++; return e; };
   const slotOf = (e: number, id: number): number => epochs[e].slot.get(id) ?? -1;
   // Stops the cross makes before settling, the same for every viewer.
@@ -155,7 +159,7 @@ export function mines(stage: ShowStage, stageIdx: number, turned = false): Mines
   };
   const event = (ms: number) => { const i = evs.findIndex((v) => ms >= v.t0 && ms < v.tEnd); return i < 0 ? null : { ev: evs[i], i, announcing: ms < evs[i].annEnd }; };
   return {
-    size, tile, epochAt, slotOf, at, event,
+    size, tile, epochAt, slotOf, at, event, turned: (e) => turned[e],
     cross(i, ms) {
       const ev = evs[i], way = roam[i], rel = ms - ev.annEnd, settle = (ev.detAt - ev.annEnd) * 0.8, k = part(ms, ev.annEnd, ev.detAt), out = { x: 0, z: 0, over: ev.target, settled: true, k, hop: 1, beat: Math.max(1, Math.min(3, Math.ceil((ev.detAt - ms) / BOMBS.COUNT_EACH))) };
       if (rel >= settle || way.length < 2) { at(ev.target, ms, out); return out; }
