@@ -1,5 +1,5 @@
 import Icon from "../../Icon";
-import { Switch } from "../../hall/kit";
+import { Range, Switch } from "../../hall/kit";
 import Sheet from "../../hall/Sheet";
 import { useUi } from "./ctx";
 
@@ -27,7 +27,7 @@ export default function Options() {
     <>
       <Sheet open={panel === "options"} onClose={() => shut("options")} title="Sonido y opciones">
         <label className="block font-semibold text-white">Volumen
-          <span className="mt-2 flex items-center gap-3"><Icon name={prefs.volume ? "volume" : "volume-off"} className="h-5 w-5 shrink-0 text-white/75" /><input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => { soundOn(); setPrefs({ volume: Number(e.target.value) / 100 }); }} className="hall-range w-full" /></span>
+          <span className="mt-2 flex items-center gap-3"><Icon name={prefs.volume ? "volume" : "volume-off"} className="h-5 w-5 shrink-0 text-white/75" /><Range value={Math.round(prefs.volume * 100)} max={100} set={(v) => { soundOn(); setPrefs({ volume: v / 100 }); }} /></span>
         </label>
         <div className="mt-3 divide-y divide-white/10">
           <Switch label="Música" hint="Los sonidos del escenario siguen sonando." on={prefs.music} set={(music) => setPrefs({ music })} />
