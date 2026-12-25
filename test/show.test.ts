@@ -262,7 +262,7 @@ describe("what the panels say", () => {
     expect([whereOf(first, o), whereOf(last, o), whereOf(all[0], o)]).toEqual([`Ronda 1, ${s.ticketCount}.º`, `Final, ${s.winnersCount + 1}.º`, "Puesto 1"]);
     const live = fatesOf([fallen[0], s.winners[0], fallen[1]], { stages: s.stages, fallen: fallen.slice(0, 1), winners: [], total: s.ticketCount });
     expect(fateOf(live[0], o)).toBe("En juego");
-    expect([tally(live), tally(live.slice(2)), tally(live.slice(0, 1)), tally(all.slice(-2))]).toEqual(["2 de 3 en juego", "Ya está en la tribuna", "En juego", "Todos en la tribuna"]);
+    expect([tally(live), tally(live.slice(2)), tally(live.slice(0, 1)), tally(all.slice(-2))]).toEqual(["2 de 3 en juego", "ya está en la tribuna", "en juego", "todos en la tribuna"]);
   });
   test("the goodbye says where it got and invites to stay; the final is celebrated", () => {
     expect(byeLine({ number: 45, lone: true, place: 12, total: 60 })).toBe("Tu ticket 45 ya está en la tribuna: quedó 12.º de 60. Quédate a ver quién gana.");

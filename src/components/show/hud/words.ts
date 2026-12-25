@@ -26,10 +26,10 @@ export function fateOf(f: Fate, o: { stages: Stage[]; total: number; winners: nu
 /** The same under a ticket's number, where there's room for it: "Ronda 1, 36.º". */
 export const whereOf = (f: Fate, o: { stages: Stage[]; winners: number }): string => (f.state === "in" ? "En juego" : f.state === "won" ? (o.winners > 1 ? `Puesto ${f.place}` : "Ganó") : `${o.stages[f.stage]?.isFinale ? "Final" : `Ronda ${f.stage + 1}`}, ${f.place}.º`);
 
-/** My tickets while the show is on, in a glance. */
+/** My tickets while the show is on, in a glance: it follows "Tus tickets". */
 export function tally(fates: Fate[]): string {
   const n = fates.length, on = fates.filter((f) => f.state !== "out").length;
-  return !on ? (n === 1 ? "Ya está en la tribuna" : "Todos en la tribuna") : n === 1 ? "En juego" : `${on} de ${n} en juego`;
+  return !on ? (n === 1 ? "ya está en la tribuna" : "todos en la tribuna") : n === 1 ? "en juego" : `${on} de ${n} en juego`;
 }
 /** The last one fell: say it as it is, and why it's worth staying. */
 export const byeLine = (o: { number: number; lone: boolean; place: number; total: number }): string => `${o.lone ? `Tu ticket ${o.number}` : `Tu último ticket, el ${o.number},`} ya está en la tribuna: quedó ${o.place}.º de ${o.total}. Quédate a ver quién gana.`;
