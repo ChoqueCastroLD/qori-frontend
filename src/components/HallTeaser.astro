@@ -1,6 +1,7 @@
 ---
-// The bingo hall, playing: seeing it says more than any text. A still picture
-// first; the silent loop is only fetched once the page has settled (when it
+// The two shows, playing (a ball called in the bingo hall, a meteor and the
+// cannon of a raffle, somebody crowned): seeing them says more than any text. A
+// still picture first; the silent loop is only fetched once the page has settled (when it
 // opens the page) or when somebody gets near it. What is said next to it is
 // the slot.
 import Icon from "./Icon.astro";
@@ -10,9 +11,9 @@ const { hero = false } = Astro.props;
 <section class:list={["stage", !hero && "mt-18 md:mt-28"]} style="background:#060a1a" data-hall data-hero={hero ? "" : undefined}>
   <div class="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[68%]">
     <div class="relative aspect-video w-full lg:aspect-auto lg:h-full">
-      <img src="/video/sala.webp" srcset="/video/sala-s.webp 780w, /video/sala.webp 1280w" sizes="(min-width:1024px) 80vw, 100vw" width="1280" height="720" alt="La sala del bingo: el público en las gradas, la máquina con las bolas y una bola que se revela" class="absolute inset-0 h-full w-full object-cover" loading={hero ? "eager" : "lazy"} fetchpriority={hero ? "high" : undefined} decoding="async" />
+      <img src="/video/shows.webp" srcset="/video/shows-s.webp 780w, /video/shows.webp 1280w" sizes="(min-width:1024px) 80vw, 100vw" width="1280" height="720" alt="La sala en vivo: el público en las gradas, alrededor de la máquina con las bolas del bingo" class="absolute inset-0 h-full w-full object-cover" loading={hero ? "eager" : "lazy"} fetchpriority={hero ? "high" : undefined} decoding="async" />
       {/* A hair smaller than the picture under it: as big, the browsers would say the page took as long to show as the video to arrive. */}
-      <video class="absolute inset-px h-[calc(100%-2px)] w-[calc(100%-2px)] object-cover opacity-0 transition-opacity duration-700 data-on:opacity-100" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="/video/sala.webm" type="video/webm" /><source src="/video/sala.mp4" type="video/mp4" /></video>
+      <video class="absolute inset-px h-[calc(100%-2px)] w-[calc(100%-2px)] object-cover opacity-0 transition-opacity duration-700 data-on:opacity-100" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source src="/video/shows.webm" type="video/webm" /><source src="/video/shows.mp4" type="video/mp4" /></video>
     </div>
     <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,#060a1a_2%,transparent_42%)] lg:bg-[linear-gradient(to_right,#060a1a_0%,rgb(6_10_26/.78)_22%,transparent_52%)]"></div>
     <button type="button" aria-label="Pausar el video" class="btn btn-icon btn-dim absolute right-3 top-3 hidden bg-slate-950/60 data-on:flex lg:bottom-5 lg:right-5 lg:top-auto [&[data-paused]>:first-child]:hidden [&:not([data-paused])>:last-child]:hidden"><Icon name="pause" class="h-5 w-5" /><Icon name="play" class="h-5 w-5" /></button>

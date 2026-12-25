@@ -13,7 +13,7 @@ import StickyBuy from "../../components/raffle/StickyBuy.tsx";
 import RaffleChat from "../../components/RaffleChat.tsx";
 import Share from "../../components/ui/Share.tsx";
 import { pageName, ssr, ssrGet, type Raffle } from "../../lib/api";
-import { GAME_DESC, GAME_ICON, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
+import { GAME_DESC, GAME_LABEL, num, pct, unitName, units, usd } from "../../lib/format";
 import { limaDate, limaDay, timeLeft } from "../../lib/time";
 import { img } from "../../lib/img";
 
@@ -57,6 +57,11 @@ const facts = [
   r.maxTicketsPerUser && ["user", "Por persona", `Hasta ${r.maxTicketsPerUser}`],
 ].filter(Boolean) as [string, string, string | null][];
 const text = r.description.trim() === r.title.trim() ? "" : r.description;
+// How it goes, with a picture that leads to it: this one's replay or, before it's drawn, a trial.
+const steps: { name: string; text: string; last?: boolean }[] = bingo
+  ? [{ name: "Tus tarjetas", text: "24 números y el centro libre. Puedes elegirlos hasta 5 minutos antes." }, { name: "Se cantan las bolas", text: `Una cada ${r.bingoIntervalSec ?? 18} segundos. Tus tarjetas se marcan solas.` }, { name: "Gana quien llena una", text: "La primera tarjeta completa se lleva el premio. Si hay empate, se reparte." }]
+  : r.games.map((g) => ({ name: GAME_LABEL[g] ?? g, text: GAME_DESC[g] ?? "", last: g === r!.finale }));
+const watch = drawn ? { href: bingo ? `/bingo/${slug}` : `/sorteos/${slug}/show`, label: "Ver la repetición" } : bingo ? { href: "/bingo-demo", label: "Prueba una partida de demostración" } : { href: "/sorteo-demo", label: "Vive un sorteo de prueba" };
 
 const jsonLd = open && r.closesAt ? [{
   "@context": "https://schema.org", "@type": "Event", name: r.title, description: text || r.title, startDate: r.closesAt, eventStatus: "https://schema.org/EventScheduled",
@@ -153,18 +158,12 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
           {!r.legacy && !cancelled && (
             <section class="reveal">
               <h2 class="t-heading text-2xl text-slate-900">{drawn ? "Cómo fue" : "Cómo será"}</h2>
-              {bingo ? (
-                <div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-[15rem_1fr] sm:items-center">
-                  <a href={drawn ? `/bingo/${r.slug}` : "/bingo-demo"} class="group relative block overflow-hidden rounded-2xl bg-night-950" aria-label={drawn ? "Ver la repetición" : "Mira una partida de demostración"}><img src="/video/sala-s.webp" alt="" width="780" height="439" loading="lazy" class="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105" /><span class="absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110"><Icon name="play" class="h-4.5 w-4.5 translate-x-px" /></span></a>
-                  <ol class="rows">
-                    {[["Tus tarjetas", "24 números y el centro libre. Puedes elegirlos hasta 5 minutos antes."], ["Se cantan las bolas", `Una cada ${r.bingoIntervalSec ?? 18} segundos. Tus tarjetas se marcan solas.`], ["Gana quien llena una", "La primera tarjeta completa se lleva el premio. Si hay empate, se reparte."]].map(([t, d], i) => <li class="flex gap-3.5 py-3"><span class="nums w-5 shrink-0 font-display text-xl font-extrabold leading-tight text-emerald-700">{i + 1}</span><div><h3 class="font-sans font-bold text-slate-900">{t}</h3><p class="text-[0.9375rem] leading-relaxed text-slate-600">{d}</p></div></li>)}
-                  </ol>
-                </div>
-              ) : (
-                <ol class="rows mt-4">
-                  {r.games.map((g, i) => <li class="flex items-center gap-4 py-3.5"><span class="nums w-5 shrink-0 text-center font-display text-xl font-extrabold text-emerald-700">{i + 1}</span><div class="min-w-0 flex-1"><h3 class="flex flex-wrap items-center gap-2 font-sans font-bold text-slate-900">{GAME_LABEL[g] ?? g}{g === r.finale && <span class="tag bg-gold-400 text-slate-950">La final</span>}</h3><p class="text-[0.9375rem] text-slate-600">{GAME_DESC[g] ?? ""}</p></div><Icon name={GAME_ICON[g] ?? "star"} class="h-6 w-6 shrink-0 text-slate-400" /></li>)}
+              <div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-[15rem_1fr] sm:items-center">
+                <a href={watch.href} class="group relative block overflow-hidden rounded-2xl bg-night-950" aria-label={watch.label}><img src={bingo ? "/video/shows-s.webp" : "/video/show.webp"} alt="" width="780" height="439" loading="lazy" class="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105" /><span class="absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-950 transition-transform duration-300 group-hover:scale-110"><Icon name="play" class="h-4.5 w-4.5 translate-x-px" /></span></a>
+                <ol class="rows">
+                  {steps.map(({ name, text, last }, i) => <li class="flex gap-3.5 py-3"><span class="nums w-5 shrink-0 font-display text-xl font-extrabold leading-tight text-emerald-700">{i + 1}</span><div><h3 class="flex flex-wrap items-center gap-2 font-sans font-bold text-slate-900">{name}{last && <span class="tag bg-gold-400 text-slate-950">La final</span>}</h3><p class="text-[0.9375rem] leading-relaxed text-slate-600">{text}</p></div></li>)}
                 </ol>
-              )}
+              </div>
               {!bingo && r.winnersCount > 1 && !drawn && <p class="mt-4 text-slate-600">Hay {r.winnersCount} ganadores. Cada ticket gana una sola vez; quien tiene varios puede llevarse más de un premio.</p>}
               {!drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href={bingo ? "/bingo-demo" : "/sorteo-demo"} class="link">{bingo ? "Prueba una partida de demostración" : "Vive un sorteo de prueba, con cinco tickets"}</a>.</p>}
             </section>

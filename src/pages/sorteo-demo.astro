@@ -3,6 +3,6 @@ import Bare from "../layouts/Bare.astro";
 import Loading from "../components/hall/Loading.astro";
 import { ShowDemo } from "../components/show/ShowPage.tsx";
 ---
-<Bare title="Demo de un sorteo en vivo | qori" description="Así se sortea en qori: cada ticket es un personaje en el escenario, tres rondas los van sacando y queda quien gana. Pruébalo con cinco tickets, sin cuenta." image="/video/og.jpg">
+<Bare title="Demo de un sorteo en vivo | qori" description="Así se sortea en qori: cada ticket es un personaje en el escenario, tres rondas los van sacando y queda quien gana. Pruébalo con cinco tickets, sin cuenta." image="/video/og-show.jpg">
   <ShowDemo client:only="react"><Loading slot="fallback" text="Preparando el escenario" /></ShowDemo>
 </Bare>
