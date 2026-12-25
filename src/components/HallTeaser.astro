@@ -37,6 +37,10 @@ const { hero = false } = Astro.props;
       video.addEventListener("playing", () => video.toggleAttribute("data-on", true), { once: true });
       button.addEventListener("click", () => { stopped = !video.paused; ready = true; if (stopped) video.pause(); else void video.play().catch(() => {}); });
       new IntersectionObserver(([e]) => { inSight = e.isIntersecting; if (!inSight) video.pause(); else play(); }, { threshold: 0.35 }).observe(video);
+      // Leaving with it still running, Firefox takes ten seconds to call the next page loaded.
+      const here = new AbortController(), leave = () => { video.pause(); here.abort(); };
+      addEventListener("pagehide", () => video.pause(), { signal: here.signal }); addEventListener("pageshow", (e) => { if (e.persisted) play(); }, { signal: here.signal });
+      document.addEventListener("astro:before-swap", leave, { once: true, signal: here.signal });
       // Opening the page, the words, the photo and the buttons go first.
       if (!ready) {
         const go = () => window.setTimeout(() => { ready = true; play(); }, 600);
