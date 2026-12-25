@@ -1,5 +1,6 @@
 ---
 import Bare from "../../../layouts/Bare.astro";
+import Loading from "../../../components/hall/Loading.astro";
 import ShowPage from "../../../components/show/ShowPage.tsx";
 import { pageName, ssr, type Raffle } from "../../../lib/api";
 import { num, usd } from "../../../lib/format";
@@ -13,5 +14,5 @@ if (r.legacy || (r.status !== "DRAWN" && r.status !== "DRAWING")) return Astro.r
 const live = r.status === "DRAWING", prize = r.prizeValue > 0 ? ` de ${usd(r.prizeValue)}` : "";
 ---
 <Bare title={`${live ? "Sorteo en vivo" : "Repetición"}: ${pageName(r, limaDay)} | qori`} description={live ? `Se está sorteando ${r.title}. Cada ticket es un personaje en el escenario: mira quién queda.` : `Así se sorteó ${r.title}, un premio${prize} entre ${num(r.ticketsSold)} tickets, ronda por ronda.`} image={r.images[0]} noindex={live}>
-  <ShowPage client:only="react" slug={slug} />
+  <ShowPage client:only="react" slug={slug}><Loading slot="fallback" text="Preparando el escenario" /></ShowPage>
 </Bare>

@@ -166,7 +166,7 @@ const description = `${r.prizeValue > 0 ? `Premio de ${usd(r.prizeValue)}. ` : "
                 </ol>
               )}
               {!bingo && r.winnersCount > 1 && !drawn && <p class="mt-4 text-slate-600">Hay {r.winnersCount} ganadores. Cada ticket gana una sola vez; quien tiene varios puede llevarse más de un premio.</p>}
-              {bingo && !drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href="/bingo-demo" class="link">Mira una partida de demostración</a>.</p>}
+              {!drawn && <p class="mt-4 text-slate-600">¿Primera vez? <a href={bingo ? "/bingo-demo" : "/sorteo-demo"} class="link">{bingo ? "Prueba una partida de demostración" : "Vive un sorteo de prueba, con cinco tickets"}</a>.</p>}
             </section>
           )}
 

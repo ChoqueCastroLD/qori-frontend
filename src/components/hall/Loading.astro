@@ -1,0 +1,7 @@
+---
+// What a full-screen show looks like while its code arrives: the same as its
+// first moment, so nothing jumps when it does. Goes in slot="fallback".
+interface Props { text: string; }
+const { text } = Astro.props;
+---
+<div class="flex h-[100dvh] flex-col items-center justify-center gap-5 bg-night-950 px-4 text-center text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" class="pixel h-16 w-16 animate-bounce" /><p>{text}</p></div>

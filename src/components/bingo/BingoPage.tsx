@@ -24,7 +24,8 @@ export default function BingoPage({ slug }: { slug: string }) {
   return replay ? <Replay slug={slug} onExit={() => setReplay(false)} /> : <Live slug={slug} onReplay={() => setReplay(true)} />;
 }
 
-const Loading = ({ text }: { text: string }) => <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-slate-950 text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" className="h-16 w-16 animate-bounce" />{text}</div>;
+/** The same as hall/Loading.astro, that was there while this arrived. */
+const Loading = ({ text }: { text: string }) => <div className="flex h-[100dvh] flex-col items-center justify-center gap-5 bg-night-950 px-4 text-center text-lg font-semibold text-white/80"><img src="/logo.png" alt="" width="64" height="64" className="pixel h-16 w-16 animate-bounce" /><p>{text}</p></div>;
 
 function Live({ slug, onReplay }: { slug: string; onReplay: () => void }) {
   const { room, state, late } = useLive(slug), reactions = useReactions(slug), back = `/sorteos/${slug}`;
