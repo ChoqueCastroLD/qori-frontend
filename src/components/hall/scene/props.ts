@@ -59,7 +59,8 @@ export class Props {
   readonly group = new Group();
   private mats: ShaderMaterial[] = []; private texs: CanvasTexture[] = []; private extras: (Mesh | Points)[] = [];
 
-  constructor(shared: Shared, look: Look, theme: Theme, fonts: Fonts, year: number) {
+  /** `sides`: where the two groups stand on the floor. */
+  constructor(shared: Shared, look: Look, theme: Theme, fonts: Fonts, year: number, sides = SIDES) {
     const r = rng(theme.length * 977), keep = (m: ShaderMaterial) => { this.mats.push(m); return m; };
     // Strings of lights hanging in swags from the rig.
     const pos: number[] = [], col: number[] = [], seed: number[] = [], palette = [...look.beams, look.trim].map((c) => rgb(c));
@@ -76,7 +77,7 @@ export class Props {
     let any = false;
     if (theme === "navidad") {
       any = true;
-      for (const [x, z] of SIDES) {
+      for (const [x, z] of sides) {
         w.add(new CylinderGeometry(0.16, 0.2, 0.5, 8), at(x, 0.25, z), "#6b3d1c");
         [[1.15, 1.3, 1.0], [0.9, 1.2, 1.75], [0.62, 1.1, 2.45]].forEach(([rad, h, y]) => w.add(new CylinderGeometry(0.05, rad, h, 12), at(x, y, z), "#0f8a4f"));
         w.add(new SphereGeometry(0.2, 8, 6), at(x, 3.15, z, { s: [1, 1.25, 0.6] }), "#ffd23f", 1);
@@ -86,7 +87,7 @@ export class Props {
     } else if (theme === "ano-nuevo") {
       any = true;
       const tones = ["#f5b301", "#fff2c2", "#2a1c66", "#ffd76a", "#c9a227"];
-      for (const [x, z] of SIDES) {
+      for (const [x, z] of sides) {
         // A column of balloons, tied in fours, with a big gold one on top.
         for (let k = 0; k < 16; k++) { const a = (k % 4) * 1.5708 + Math.floor(k / 4) * 0.785, y = 0.5 + Math.floor(k / 4) * 0.66; w.add(new SphereGeometry(0.4, 12, 9), at(x + Math.sin(a) * 0.36, y, z + Math.cos(a) * 0.36, { s: [1, 1.12, 1] }), tones[(k + Math.floor(k / 4)) % tones.length], 0.06); }
         w.add(new SphereGeometry(0.62, 14, 10), at(x, 3.45, z, { s: [1, 1.1, 1] }), "#ffd23f", 0.2);
@@ -104,7 +105,7 @@ void main() { vec4 t = texture2D(uMap, vUv); float sh = 0.75 + 0.25 * sin(vUv.x 
       }
     } else if (theme === "halloween") {
       any = true;
-      for (const [x, z] of SIDES) for (const [dx, dz, s] of [[0, 0, 0.78], [0.95 * Math.sign(x), 0.55, 0.52], [-0.6 * Math.sign(x), 0.75, 0.4]]) {
+      for (const [x, z] of sides) for (const [dx, dz, s] of [[0, 0, 0.78], [0.95 * Math.sign(x), 0.55, 0.52], [-0.6 * Math.sign(x), 0.75, 0.4]]) {
         const px = x + dx, pz = z + dz;
         w.add(new SphereGeometry(s, 14, 10), at(px, s * 0.8, pz, { s: [1, 0.8, 1] }), "#f97316");
         w.add(new CylinderGeometry(s * 0.07, s * 0.12, s * 0.35, 6), at(px, s * 1.68, pz, { rz: 0.2 }), "#3f6212");
