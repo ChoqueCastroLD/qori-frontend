@@ -13,21 +13,27 @@ export class Glows {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private at = new InstancedBufferAttribute(new Float32Array(MAX_GLOWS * 4), 4); private tone = new InstancedBufferAttribute(new Float32Array(MAX_GLOWS * 4), 4);
   private n = 0;
-  constructor(shared: Shared) {
+  /** `grounded`: they fade out as they reach the floor. A big one near it would be cut by it in a straight line. */
+  constructor(shared: Shared, grounded = false) {
     const g = new InstancedBufferGeometry();
     g.setAttribute("position", new BufferAttribute(QUAD, 3)); g.setAttribute("aAt", this.at.setUsage(DynamicDrawUsage)); g.setAttribute("aTone", this.tone.setUsage(DynamicDrawUsage));
-    this.mesh = new Mesh(g, shader(shared, /* glsl */ `attribute vec4 aAt; attribute vec4 aTone; varying vec2 vP; varying vec4 vTone;
+    this.mesh = new Mesh(g, shader(shared, /* glsl */ `attribute vec4 aAt; attribute vec4 aTone; varying vec2 vP; varying vec4 vTone; varying float vY;
 void main() {
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   vP = position.xy; vTone = aTone;
-  gl_Position = projectionMatrix * viewMatrix * vec4(aAt.xyz + (r * position.x + u * position.y) * aAt.w, 1.0);
-}`, /* glsl */ `uniform float uTime; varying vec2 vP; varying vec4 vTone;
+  vec3 w = aAt.xyz + (r * position.x + u * position.y) * aAt.w; vY = w.y;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`, /* glsl */ `uniform float uTime; varying vec2 vP; varying vec4 vTone; varying float vY;
 void main() {
-  float k = max(0.0, 1.0 - length(vP)), soft = k * k * sqrt(k);
+  float k = max(0.0, 1.0 - length(vP));
+#ifdef GROUNDED
+  k *= smoothstep(-0.05, 1.1, vY);
+#endif
+  float soft = k * k * sqrt(k);
   // With a shape, the glow gets rays that turn slowly: a flare.
   if (vTone.a > 0.01) { float a = atan(vP.y, vP.x) + uTime * 0.25, c4 = cos(a * 4.0), c2 = cos(a * 2.0 + 0.6); c4 *= c4; c4 *= c4; c4 *= c4; c4 *= c4; c2 *= c2; c2 *= c2; c2 *= c2; c2 *= c2; c2 *= c2; soft += (c4 * c4 * k * sqrt(k) + c2 * c2 * k) * vTone.a; }
   gl_FragColor = vec4(vTone.rgb * soft, 1.0);
-}`, {}, { transparent: true, depthWrite: false, blending: AdditiveBlending }));
+}`, {}, { transparent: true, depthWrite: false, blending: AdditiveBlending, defines: grounded ? { GROUNDED: "" } : {} }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
   }
   begin(): void { this.n = 0; }

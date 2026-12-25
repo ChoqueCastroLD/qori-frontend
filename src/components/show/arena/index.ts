@@ -51,7 +51,7 @@ export function createArena(canvas: HTMLCanvasElement, o: ArenaOptions): Arena &
   let shape = 1, turns = turnsIn(stages, shape), plays = makePlays(stages, shape), mine = o.mine, cast = new Cast(o.participants, stages, winners, mine, clock.tl, plays, faces, people, capacity);
   const stage = new Stage(shared, look, true), floor = new Floor(shared, look), marquee = new Marquee(shared, fonts, stages, calm), board = new Scoreboard(shared, fonts);
   const sky = new Sky(shared), mines = new MineProps(shared), cannon = new Cannon(shared), party = new Party(shared, fonts), extras = cast.rest.length ? new Extras(shared, cast.dots) : null;
-  const glows = new Glows(shared), fx = new Fx(shared, look, calm), particles = new Particles(shared, look, calm, FIREWORKS), emojis = new Emojis(shared), props = new Props(shared, look, o.theme, fonts, o.year, SIDES);
+  const glows = new Glows(shared, true), fx = new Fx(shared, look, calm), particles = new Particles(shared, look, calm, FIREWORKS), emojis = new Emojis(shared), props = new Props(shared, look, o.theme, fonts, o.year, SIDES);
   const countdown = new Countdown(shared, fonts, new Vector3(), calm);
   scene.add(stage.group, props.group, floor.mesh, marquee.group, board.group, people.mesh, sky.group, mines.group, cannon.group, party.group, ...particles.list, fx.points, glows.mesh, emojis.points, countdown.mesh);
   if (extras) scene.add(extras.points);
