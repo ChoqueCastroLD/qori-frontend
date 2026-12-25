@@ -6,7 +6,7 @@ import { podiumOf } from "../src/components/show/arena/party";
 import { makePlays, turnFor, type Span } from "../src/components/show/arena/plays";
 import { captionOf } from "../src/components/show/captions";
 import { DEMO_ME, demoShow } from "../src/components/show/demo";
-import { tell } from "../src/components/show/facts";
+import { tell, toldBy } from "../src/components/show/facts";
 import { endingOf, fatesOf } from "../src/components/show/fates";
 import { wallFit } from "../src/components/show/hud/wall";
 import { byeLine, clockOf, fateOf, finalLine, roundOf, ruleOf, safeLine, savedIn, tally, whereOf } from "../src/components/show/hud/words";
@@ -155,7 +155,7 @@ describe("the rounds on the studio's floor", () => {
 
 describe("the narrator", () => {
   const people = (s: Show) => Array.from({ length: s.ticketCount }, (_, i) => ({ number: i + 1, nickname: `P${i % 11}`, ownerId: `u${i % 11}`, avatarUrl: null, comment: null }));
-  const told = (s: Show, upTo: number, mine: number[] = []) => tell({ stages: s.stages, timeline: timelineOf(s.stages), participants: people(s), mine: new Set(mine), winners: s.winners, upTo, startsAt: 0 });
+  const told = (s: Show, upTo: number, mine: number[] = []) => { const all = tell({ stages: s.stages, timeline: timelineOf(s.stages), participants: people(s), mine: new Set(mine), winners: s.winners, startsAt: 0 }); return all.slice(0, toldBy(all, upTo)); };
   test("never says who wins before the end", () => {
     for (const s of SHOWS) { const ms = timelineOf(s.stages).ms; expect(told(s, ms - 1).some((f) => f.kind === "win")).toBe(false); expect(told(s, ms + 1).filter((f) => f.kind === "win")).toHaveLength(1); }
   });

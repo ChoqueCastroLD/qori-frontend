@@ -7,11 +7,9 @@ const nfEs = new Intl.NumberFormat("es-PE");
 /** 1234 -> "1,234". */
 export const num = (n: number | null | undefined): string => nfEs.format(n ?? 0);
 
+const nfWhole = new Intl.NumberFormat("en-US"), nfCents = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** USD cents -> "$50" or "$2.50": cents only when there are any. */
-export function usd(cents: number): string {
-  const whole = cents % 100 === 0;
-  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
-}
+export const usd = (cents: number): string => `$${(cents % 100 ? nfCents : nfWhole).format(cents / 100)}`;
 export const lingotesToUsd = (l: number): string => usd(l * 10);
 
 export const pct = (part: number, total: number): number => (total ? Math.min(100, Math.round((part / total) * 100)) : 0);

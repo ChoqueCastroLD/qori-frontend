@@ -100,7 +100,7 @@ export default function ShowRoom({ room, chat, reactions, meId, backHref, onRepl
   const ui: ShowUi = { room, chat, meId, arena, flat, l, fit, insets, prefs, setPrefs, sound: sound || !entered /* the door turns it on */, soundOn, panel, open, shut, talking, talk, pick, mention, say, fates, caption, danger, luck, pointed, point, intro, banner, scrub, setScrub, backHref, onReplay };
   return (
     <Ui.Provider value={ui}><Talk.Provider value={talkUi}>
-      <div className="hall-ui relative h-[100dvh] w-full overflow-hidden font-sans" style={{ "--free-l": `${insets.left}px`, "--free-r": `${insets.right}px` } as CSSProperties}>
+      <div className="hall-ui relative h-[100dvh] w-full overflow-clip font-sans" style={{ "--free-l": `${insets.left}px`, "--free-r": `${insets.right}px` } as CSSProperties}>
         {flat ? <FlatStage /> : <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block h-full w-full" />}
         <div className="contents" inert={!entered}>
           <Bubbles />

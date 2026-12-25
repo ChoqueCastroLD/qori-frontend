@@ -97,7 +97,7 @@ export default function BingoRoom({ room, chat, reactions = NONE, gate, onReplay
 
   return (
     <Ui.Provider value={ui}><Talk.Provider value={talkUi}>
-      <div className="hall-ui relative h-[100dvh] w-full overflow-hidden font-sans" style={vars}>
+      <div className="hall-ui relative h-[100dvh] w-full overflow-clip font-sans" style={vars}>
         {flat ? <FlatStage /> : <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block h-full w-full" />}
         <div className="contents" inert={!entered}>
           <Bubbles />

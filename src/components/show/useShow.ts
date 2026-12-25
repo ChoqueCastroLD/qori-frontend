@@ -10,7 +10,7 @@ import { themeOf, yearOf } from "../hall/theme";
 import type { Theme } from "../hall/types";
 import type { Instant } from "./arena/types";
 import { WARM_UP_MS } from "./demo";
-import { tell, type Fact } from "./facts";
+import { tell, toldBy, type Fact } from "./facts";
 import { Playhead } from "./playhead";
 import type { Participant } from "./shared";
 import { playCue } from "./sounds";
@@ -110,7 +110,8 @@ export function useShow(d: ShowData, me: Pick<Me, "id"> | null | undefined, demo
   const out = useMemo(() => new Set(fallen), [fallen]);
   const mine = useMemo(() => new Set(participants.flatMap((p, i) => (me && p.ownerId === me.id ? [i] : []))), [participants, me?.id]);
   const alive = useMemo(() => [...mine].filter((i) => !out.has(i)), [mine, out]);
-  const facts = useMemo(() => tell({ stages, timeline: tl, participants, mine, winners: d.show.winners, upTo: Math.min(at.ms, tl.ms + 1), startsAt }), [stages, tl, participants, mine, Math.floor(at.ms / 250), over]);
+  // Written once; what has been told so far is the start of it, and the same list until there's something new.
+  const story = useMemo(() => tell({ stages, timeline: tl, participants, mine, winners: d.show.winners, startsAt }), [stages, tl, participants, mine]), told = toldBy(story, at.ms), facts = useMemo(() => story.slice(0, told), [story, told]);
   const here = tl.stages[at.stage], act = (fn: () => void) => { fn(); cued.current = head.now(); redraw((n) => n + 1); };
   return {
     slug: raffle.slug, title: raffle.title, image: raffle.image, prizeUsd: raffle.prizeValue / 100, paid: raffle.ticketPrice > 0, theme: themeOf(raffle.title, startsAt), year: yearOf(raffle.title, startsAt),
